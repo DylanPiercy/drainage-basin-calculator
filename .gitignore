@@ -1,0 +1,70 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# C extensions
+*.so
+
+# Virtual environment
+venv/
+.env/
+.envrc
+
+# Jupyter Notebook checkpoints
+.ipynb_checkpoints/
+
+# VSCode settings
+.vscode/
+
+# PyCharm settings
+.idea/
+
+# Windows thumbnail cache
+Thumbs.db
+
+# Data cache
+data/raw/
+data/processed/
+
+# Log files
+*.log
+
+# Map tile caches or temp files
+*.mxd
+*.aux.xml
+*.tif
+*.tiff
+*.shp
+*.shx
+*.dbf
+*.prj
+
+# GIS export formats
+*.geojson
+*.gpkg
+*.gpx
+*.kml
+
+# Exported images
+*.png
+*.jpg
+*.jpeg
+*.svg
+
+# Test reports
+htmlcov/
+coverage.xml
+.cache/
+.tox/
+.pytest_cache/
+nosetests.xml
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+
+# Notebooks saved output
+notebooks/*.ipynb
