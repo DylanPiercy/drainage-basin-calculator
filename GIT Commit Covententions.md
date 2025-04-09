@@ -22,6 +22,7 @@ To keep commit history clean, meaningful, and consistent, commit messages follow
 | `docs`     | Changes to **documentation** and **comments**.                              |
 | `feat`     | Introduces or changes a **feature** of the project.                         |
 | `fix`      | Fixes a **bug** or unintended behavior.                                     |
+| `git`      | Changes to **Git settings**, etc.                                           |
 | `merge`    | Merge of git branches.                                                      |
 | `perf`     | Improves **performance** of the codebase.                                   |
 | `refactor` | **Code restructuring** without changing behavior or adding features.        |
