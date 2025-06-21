@@ -10,6 +10,8 @@ __pycache__/
 venv/
 .env/
 .envrc
+drainage_env/
+
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
