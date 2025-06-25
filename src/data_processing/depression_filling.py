@@ -17,7 +17,7 @@ def fill_all_dems():
     src_dir = Path(__file__).resolve().parent
     project_root = src_dir.parents[1]
     data_dir = project_root / "data"
-    processed_dir = data_dir / "processed"
+    processed_dir = data_dir / "filled"
 
     # Create the processed directory if it doesn't exist
     processed_dir.mkdir(exist_ok=True)
