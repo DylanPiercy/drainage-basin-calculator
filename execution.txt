@@ -1,9 +1,17 @@
 # Run app
 python src/app.py 1000
 
-# Show elevation map
-python src/gui/display_elevation.py data/filled/N00E006_filled.tif
-
 # Fill depressions
 python src/data_processing/depression_filling.py
+
+# Show elevation on a map.
+python src/gui/display_elevation.py data/N00E006.tif
+python src/gui/display_elevation.py data/filled/N00E006_filled.tif
+
+# Show flow direction on a map.
+python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_filled_flow_angle.tif
+
+# Show flow accumulation on a map.
+python src/gui/display_flow_accumulation.py outputs/flow_accumulation/N00E006_filled_flow_acc.tif
+
 
