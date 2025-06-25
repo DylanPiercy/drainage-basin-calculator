@@ -18,10 +18,21 @@ def process_dem(filled_tif: Path,
       3. Plot → map_<stem>.html
     """
     stem = filled_tif.stem  # e.g. 'N00E006_filled'
-    angle_tif = work_dir / f"{stem}_flow_angle.tif"
-    acc_tif   = work_dir / f"{stem}_flow_acc.tif"
-    basin_geo = work_dir / f"{stem}_basins.geojson"
-    map_html  = work_dir / f"{stem}_map.html"
+
+    fd_dir = work_dir / "flow_direction"
+    fa_dir = work_dir / "flow_accumulation"
+    bg_dir = work_dir / "basins"
+    map_dir = work_dir / "maps"
+
+    fd_dir.mkdir(parents=True, exist_ok=True)
+    fa_dir.mkdir(parents=True, exist_ok=True)
+    bg_dir.mkdir(parents=True, exist_ok=True)
+    map_dir.mkdir(parents=True, exist_ok=True)
+
+    angle_tif = fd_dir / f"{stem}_flow_angle.tif"
+    acc_tif   = fa_dir / f"{stem}_flow_acc.tif"
+    basin_geo = bg_dir / f"{stem}_basin.geojson"
+    map_html  = map_dir / f"{stem}_map.html"
 
     # --- 1. Load DEM and grab metadata/profile
     with rasterio.open(filled_tif) as src:
@@ -53,7 +64,15 @@ def process_dem(filled_tif: Path,
         dst.write(acc, 1)
 
     # --- 6. Delineate basins (labels array)
-    labels = delineate_basins(dem, nodata, li, lj, ui, uj, acc, threshold)
+    # --- 6. Delineate basins (new signature)
+    labels = delineate_basins(
+        dem, nodata,
+        li, lj, ui, uj,    # your two receiver arrays
+        w_low, w_up,       # the two split-weight arrays
+        acc,               # flow accumulation
+        threshold          # channel threshold
+    )
+
 
     # --- 7. Write GeoJSON
     basin_geo.parent.mkdir(parents=True, exist_ok=True)
