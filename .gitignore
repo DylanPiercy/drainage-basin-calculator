@@ -12,6 +12,9 @@ venv/
 .envrc
 drainage_env/
 
+# Outputs
+outputs/
+
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/
