@@ -23,5 +23,15 @@ python src/gui/display_flow_accumulation.py outputs/flow_accumulation/N00E006_fi
 
 
 
+# Run delineation with flow direction and accumulation
+python src/delineation/basin_delineation.py   outputs/flow_direction/N00E006_flow_angle.tif   outputs/flow_accumulation/N00E006_flow_acc.tif   1000   outputs/basins/N00E006_basins.geojson
+
+
+
+# Map basin using geojson
+python src/gui/plot_geojson.py outputs/basins/N00E006_basins.geojson
+
+
+
 # Run app
 python src/app.py 1000
