@@ -1,45 +1,113 @@
-# basin_delineation.py
-# Delineate drainage basins from a filled DEM using D-infinity outputs
-
+#!/usr/bin/env python3
 import sys
 import json
 import numpy as np
 import rasterio
+from pathlib import Path
 from rasterio.features import shapes
-from d_infinity.flow_direction import d_infinity_flow_direction
-from d_infinity.flow_accumulation import flow_accumulation
+
+# Neighbor offsets for 8 compass directions (clockwise from North)
+nbr_offsets = np.array([
+    (-1,  0),  # N
+    (-1, +1),  # NE
+    ( 0, +1),  # E
+    (+1, +1),  # SE
+    (+1,  0),  # S
+    (+1, -1),  # SW
+    ( 0, -1),  # W
+    (-1, -1)   # NW
+], dtype=np.int32)
 
 
-def delineate_basins(dem, nodata, li, lj, ui, uj, acc, threshold):
+def reconstruct_receivers(angle, nodata):
     """
-    Label each cell by which outlet (flow_accumulation > threshold) it drains to.
-    Returns a 2D integer array `labels` with values 0 (no basin) or 1..N (basin IDs).
+    From a continuous flow-angle array, reconstruct the two discrete
+    receivers (lower/upper) and split-weights for D-infinity.
     """
-    nrows, ncols = dem.shape
+    nrows, ncols = angle.shape
+    lower_i = np.full((nrows, ncols), -1, dtype=np.int32)
+    lower_j = np.full((nrows, ncols), -1, dtype=np.int32)
+    upper_i = np.full((nrows, ncols), -1, dtype=np.int32)
+    upper_j = np.full((nrows, ncols), -1, dtype=np.int32)
+    w_low   = np.zeros((nrows, ncols), dtype=np.float64)
+    w_up    = np.zeros((nrows, ncols), dtype=np.float64)
+
+    for i in range(nrows):
+        for j in range(ncols):
+            a = angle[i, j]
+            if a == nodata or np.isnan(a):
+                continue
+            k = int(a // 45) % 8
+            k2 = (k + 1) % 8
+            delta = (a % 45.0) / 45.0
+            w_low[i, j] = 1.0 - delta
+            w_up[i, j]  = delta
+            di_low, dj_low = nbr_offsets[k]
+            di_up,   dj_up = nbr_offsets[k2]
+            lower_i[i, j] = i + di_low
+            lower_j[i, j] = j + dj_low
+            upper_i[i, j] = i + di_up
+            upper_j[i, j] = j + dj_up
+
+    return lower_i, lower_j, upper_i, upper_j, w_low, w_up
+
+
+def delineate_basins(angle_tif, acc_tif, threshold, out_geojson):
+    """
+    Delineate basins using precomputed flow-angle and flow-accumulation TIFFs.
+    """
+    # Load flow-angle
+    with rasterio.open(angle_tif) as src:
+        angle = src.read(1)
+        nodata = src.nodata
+        transform = src.transform
+        crs = src.crs
+
+    # Load accumulation
+    with rasterio.open(acc_tif) as src:
+        acc = src.read(1)
+
+    # Mask ocean or no-data
+    mask = (acc <= 0) | np.isnan(acc)
+
+    # Reconstruct receivers & weights
+    lower_i, lower_j, upper_i, upper_j, w_low, w_up = reconstruct_receivers(angle, nodata)
+
+    nrows, ncols = angle.shape
     size = nrows * ncols
 
-    # Build reverse-flow adjacency: for each cell index, list of upstream indices
+    # Identify outlets
+    outlets = []
+    for i in range(nrows):
+        for j in range(ncols):
+            if mask[i, j] or acc[i, j] <= threshold:
+                continue
+            # check downstream terminus
+            coords = [(lower_i[i,j], lower_j[i,j]), (upper_i[i,j], upper_j[i,j])]
+            if all(
+                (ri < 0 or ri >= nrows or rj < 0 or rj >= ncols
+                or mask[ri, rj] or acc[ri, rj] <= threshold)
+                for ri, rj in coords
+            ):
+                outlets.append(i * ncols + j)
+
+    # Build reverse adjacency
     upstream = [[] for _ in range(size)]
     for i in range(nrows):
         for j in range(ncols):
-            if dem[i, j] == nodata:
-                continue
             idx = i * ncols + j
-            # two downstream receivers
-            for ri, rj in ((li[i,j], lj[i,j]), (ui[i,j], uj[i,j])):
-                if 0 <= ri < nrows and 0 <= rj < ncols:
-                    ridx = ri * ncols + rj
-                    upstream[ridx].append(idx)
+            if mask[i, j]:
+                continue
+            for ri, rj in [(lower_i[i,j], lower_j[i,j]), (upper_i[i,j], upper_j[i,j])]:
+                if 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
+                    upstream[ri*ncols + rj].append(idx)
 
-    # Identify outlets
-    outlets = [i * ncols + j for i, j in zip(*np.where(acc > threshold))]
-
+    # Flood-fill upstream
     labels = np.zeros(size, dtype=np.int32)
     label_id = 1
     for out_idx in outlets:
         if labels[out_idx] != 0:
             continue
-        # flood upstream from this outlet
         stack = [out_idx]
         while stack:
             cur = stack.pop()
@@ -50,53 +118,30 @@ def delineate_basins(dem, nodata, li, lj, ui, uj, acc, threshold):
                 if labels[up] == 0:
                     stack.append(up)
         label_id += 1
+    labels = labels.reshape((nrows, ncols))
 
-    return labels.reshape((nrows, ncols))
-
-
-def main(dem_path, threshold_str, out_geojson):
-    threshold = float(threshold_str)
-    # Load DEM
-    with rasterio.open(dem_path) as src:
-        dem = src.read(1)
-        nodata = src.nodata
-        transform = src.transform
-        crs = src.crs
-
-    # Compute flow direction & weights
-    angle, li, lj, ui, uj, w_low, w_up = \
-        d_infinity_flow_direction(dem, transform.a, -transform.e, nodata)
-
-    # Compute flow accumulation
-    acc = flow_accumulation(dem, nodata, li, lj, ui, uj, w_low, w_up)
-
-    # Delineate basins
-    labels = delineate_basins(dem, nodata, li, lj, ui, uj, acc, threshold)
-
-    # Polygonize
-    mask = labels > 0
+    # Polygonize features
     features = []
-    for geom, val in shapes(labels.astype('int32'), mask=mask, transform=transform):
+    for geom, val in shapes(labels.astype('int32'), mask=(labels>0), transform=transform):
         features.append({
-            'type': 'Feature',
-            'properties': {'basin_id': int(val)},
-            'geometry': geom
+            'type':'Feature',
+            'properties':{'basin_id':int(val)},
+            'geometry':geom
         })
+    geojson = {'type':'FeatureCollection', 'crs':{'type':'name','properties':{'name':crs.to_string()}}, 'features':features}
 
-    # Write GeoJSON
-    geojson = {
-        'type': 'FeatureCollection',
-        'crs': {'type': 'name', 'properties': {'name': crs.to_string()}},
-        'features': features
-    }
+    # Ensure output directory exists
+    out_dir = Path(out_geojson).parent
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Write output
     with open(out_geojson, 'w') as f:
         json.dump(geojson, f)
-
     print(f"Wrote {len(features)} basin polygons to {out_geojson}")
 
-
 if __name__ == '__main__':
-    if len(sys.argv) != 4:
-        print('Usage: python basin_delineation.py <filled_dem.tif> <threshold> <output.geojson>')
+    if len(sys.argv) != 5:
+        print('Usage: python basin_delineation.py <flow_angle.tif> <flow_acc.tif> <threshold> <output.geojson>')
         sys.exit(1)
-    main(*sys.argv[1:])
+    _, angle_path, acc_path, thresh_str, out_geojson = sys.argv
+    delineate_basins(angle_path, acc_path, float(thresh_str), out_geojson)
