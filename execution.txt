@@ -1,3 +1,8 @@
+# Show test map
+python src/gui/test_map.py data/N00E006.tif
+
+
+
 # Fill depressions
 python src/data_processing/depression_filling.py
 
