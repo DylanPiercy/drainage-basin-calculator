@@ -23,35 +23,39 @@ def flow_accumulation(dem, nodata, lower_i, lower_j, upper_i, upper_j, w_low, w_
     # Initialize accumulation: each cell contributes 1 unit of flow (e.g., rainfall)
     acc = np.ones((nrows, ncols), dtype=np.float64)
 
-    # Flatten the DEM to 1D and replace nodata with a very high elevation so that no real cell will be processed after nodata cells in elevation order.
+    # Flatten the DEM, tagging nodata as very low so they sort last
     flat = dem.ravel().copy()
 
-    # Compute the maximum valid elevation (ignore nodata)
-    max_e = np.nanmax(np.where(flat != nodata, flat, np.nan))
-    
-    # Replace nodata entries with max_e + 1, ensuring they sort last
+    # Use a value lower than any real elevation for nodata
+    min_e = np.nanmin(np.where(flat != nodata, flat, np.nan))
     for idx in range(flat.shape[0]):
         if flat[idx] == nodata:
-            flat[idx] = max_e + 1.0
+            flat[idx] = min_e - 1.0
 
-    # Obtain the processing order: lowest elevation first - creating a topological ordering so that upstream cells accumulate.
-    order = np.argsort(flat)
+    # Sort by elevation descending: highest elevations first
+    order = np.argsort(flat)[::-1]
 
-    # Loop through cells in ascending elevation order
+    # Route flow from high to low
     for idx in order:
-        # Convert 1D index back to 2D coordinates
         i = idx // ncols
         j = idx % ncols
 
         # Skip any nodata cells
-        if dem[i, j] == nodata:
+        z0 = dem[i, j]
+        if z0 == nodata or z0 <= 0:
             continue
 
         # Get the two downstream receivers and their split weights
         li, lj = lower_i[i, j], lower_j[i, j]
         ui, uj = upper_i[i, j], upper_j[i, j]
 
-        # Accumulate flow: push current cell's accumulated flow multiplied by split weights to each downstream neighbor.
+        # Skip pushing into ocean or out-of-bounds
+        if not (0 <= li < nrows and 0 <= lj < ncols): continue
+        if not (0 <= ui < nrows and 0 <= uj < ncols): continue
+        if dem[li, lj] == nodata or dem[li, lj] <= 0.0: continue
+        if dem[ui, uj] == nodata or dem[ui, uj] <= 0.0: continue
+
+        # Accumulate flow
         acc[li, lj] += acc[i, j] * w_low[i, j]
         acc[ui, uj] += acc[i, j] * w_up[i, j]
 
