@@ -1,12 +1,14 @@
-# Run app
-python src/app.py 1000
-
 # Fill depressions
 python src/data_processing/depression_filling.py
 
 # Show elevation on a map.
 python src/gui/display_elevation.py data/N00E006.tif
 python src/gui/display_elevation.py data/filled/N00E006_filled.tif
+
+
+
+# Run D-infinity (flow direction and flow accumulation)
+python src/d_infinity/d_infinity.py -i data/filled/N00E006_filled.tif
 
 # Show flow direction on a map.
 python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_filled_flow_angle.tif
@@ -15,3 +17,6 @@ python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_filled_f
 python src/gui/display_flow_accumulation.py outputs/flow_accumulation/N00E006_filled_flow_acc.tif
 
 
+
+# Run app
+python src/app.py 1000
