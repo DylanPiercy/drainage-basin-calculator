@@ -1,0 +1,13 @@
+# Create environment
+python3.9 -m venv drainage_env
+
+# Activate:
+# On Linux/Mac:
+source drainage_env/bin/activate
+# On Windows:
+drainage_env\Scripts\activate
+
+# Then install packages:
+pip install whitebox rasterio geopandas matplotlib tqdm numba folium
+
+
