@@ -10,4 +10,6 @@ drainage_env\Scripts\activate
 # Then install packages:
 pip install whitebox rasterio geopandas matplotlib tqdm numba folium
 
+pip install -r requirements.txt
+
 
