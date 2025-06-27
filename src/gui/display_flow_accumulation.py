@@ -38,16 +38,16 @@ def create_flow_accum_overlay(tif_path: Path,
         stem = tif_path.stem
         out_path = out_dir / f"{stem}_flow_accumulation_map.html"
 
-    # 1. Read accumulation as masked array
+    # Read accumulation as masked array
     with rasterio.open(tif_path) as src:
         acc_ma = src.read(1, masked=True)
         bounds = src.bounds  # left, bottom, right, top
 
-    # 2. Mask zeros and nodata to transparent
+    # Mask zeros and nodata to transparent
     data = acc_ma.data
     mask = acc_ma.mask | (data <= 0)
 
-    # 3. Log-scale accumulation for visualization
+    # Log-scale accumulation for visualization
     # add 1 to avoid log(0)
     log_data = np.log1p(data)
     # normalize to [0,1]
@@ -56,11 +56,11 @@ def create_flow_accum_overlay(tif_path: Path,
     norm = (log_data - vmin) / (vmax - vmin) if vmax > vmin else np.zeros_like(log_data)
     norm = np.clip(norm, 0, 1)
 
-    # 4. Map to grayscale: darker = higher accumulation
+    # Map to grayscale: darker = higher accumulation
     gray = (1.0 - norm) * 255
     gray_uint8 = np.nan_to_num(gray, nan=0).astype(np.uint8)
 
-    # 5. Create RGBA image: gray in R,G,B, alpha=0 for masked
+    # Create RGBA image: gray in R,G,B, alpha=0 for masked
     rows, cols = gray_uint8.shape
     rgba = np.zeros((rows, cols, 4), dtype=np.uint8)
     rgba[..., 0] = gray_uint8
@@ -68,7 +68,7 @@ def create_flow_accum_overlay(tif_path: Path,
     rgba[..., 2] = gray_uint8
     rgba[..., 3] = np.where(mask, 0, 255)
 
-    # 6. Create PNG overlay in-memory
+    # Create PNG overlay in-memory
     img = Image.fromarray(rgba, mode='RGBA')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
@@ -77,7 +77,7 @@ def create_flow_accum_overlay(tif_path: Path,
     img_b64 = base64.b64encode(img_data).decode('utf-8')
     img_uri = 'data:image/png;base64,' + img_b64
 
-    # 7. Generate Folium map
+    # Generate Folium map
     south, west, north, east = bounds.bottom, bounds.left, bounds.top, bounds.right
     center_lat = (south + north) / 2.0
     center_lon = (west + east) / 2.0

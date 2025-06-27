@@ -39,12 +39,12 @@ def create_flow_dir_overlay(tif_path: Path,
         stem = tif_path.stem
         out_path = out_dir / f"{stem}_flow_direction_map.html"
 
-    # 1. Read flow-angle raster as masked array
+    # Read flow-angle raster as masked array
     with rasterio.open(tif_path) as src:
         angle_ma = src.read(1, masked=True)  # values in degrees 0–360
         bounds = src.bounds  # left, bottom, right, top
 
-    # 2. Prepare HSV -> RGBA image
+    # Prepare HSV -> RGBA image
     hue = angle_ma.data / 360.0
     mask = angle_ma.mask | np.isnan(angle_ma.data)
 
@@ -63,7 +63,7 @@ def create_flow_dir_overlay(tif_path: Path,
             rgba[i, j, 2] = int(b * 255)
             rgba[i, j, 3] = 255  # opaque
 
-    # 3. Create PNG overlay in-memory
+    # Create PNG overlay in-memory
     img = Image.fromarray(rgba, mode='RGBA')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
@@ -72,7 +72,7 @@ def create_flow_dir_overlay(tif_path: Path,
     img_b64 = base64.b64encode(img_data).decode('utf-8')
     img_uri = 'data:image/png;base64,' + img_b64
 
-    # 4. Generate Folium map
+    # Generate Folium map
     south, west, north, east = bounds.bottom, bounds.left, bounds.top, bounds.right
     center_lat = (south + north) / 2.0
     center_lon = (west + east) / 2.0

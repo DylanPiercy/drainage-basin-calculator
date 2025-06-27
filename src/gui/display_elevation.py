@@ -39,23 +39,23 @@ def create_elevation_overlay(tif_path: Path,
         stem = tif_path.stem
         out_path = out_dir / f"{stem}_elevation_map.html"
 
-    # 1. Read DEM
+    # Read DEM
     with rasterio.open(tif_path) as src:
         dem = src.read(1)
         nodata = src.nodata
         bounds = src.bounds  # left, bottom, right, top
 
-    # 2. Mask nodata and normalize to [0,1]
+    # Mask nodata and normalize to [0,1]
     dem_masked = np.where(dem == nodata, np.nan, dem)
     min_val = np.nanmin(dem_masked)
     max_val = np.nanmax(dem_masked)
     norm = (dem_masked - min_val) / (max_val - min_val)
 
-    # 3. Invert for darker=high and scale to 0-255
+    # Invert for darker=high and scale to 0-255
     gray = (1.0 - norm) * 255
     gray_uint8 = np.nan_to_num(gray, nan=0).astype(np.uint8)
 
-    # 4. Create grayscale PNG in-memory
+    # Create grayscale PNG in-memory
     img = Image.fromarray(gray_uint8, mode='L')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
@@ -64,13 +64,13 @@ def create_elevation_overlay(tif_path: Path,
     img_b64 = base64.b64encode(img_data).decode('utf-8')
     img_uri = 'data:image/png;base64,' + img_b64
 
-    # 5. Prepare map centered on DEM extent
+    # Prepare map centered on DEM extent
     south, west, north, east = bounds.bottom, bounds.left, bounds.top, bounds.right
     center_lat = (south + north) / 2.0
     center_lon = (west + east) / 2.0
     m = folium.Map(location=[center_lat, center_lon], zoom_start=zoom_start)
 
-    # 6. Add the DEM overlay
+    # Add the DEM overlay
     folium.raster_layers.ImageOverlay(
         image=img_uri,
         bounds=[[south, west], [north, east]],
@@ -78,7 +78,7 @@ def create_elevation_overlay(tif_path: Path,
         name='Elevation'
     ).add_to(m)
 
-    # 7. Layer control & save
+    # Layer control & save
     folium.LayerControl().add_to(m)
     m.save(out_path)
     print(f"Map saved to {out_path}")
