@@ -6,6 +6,8 @@ import rasterio
 from pathlib import Path
 from rasterio.features import shapes
 
+# TODO: make all ocean cells nodata, not 0, and make ocean cells that have land neighbor cells 0.
+
 # Neighbor offsets for 8 compass directions (clockwise from North)
 nbr_offsets = np.array([
     (-1,  0),  # N
