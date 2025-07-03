@@ -1,26 +1,24 @@
 import numpy as np
 from numba import njit
 
-@njit
-def flow_accumulation(dem, nodata, lower_i, lower_j, upper_i, upper_j, w_low, w_up):
+# @njit
+def flow_accumulation(dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight):
     """
     Compute flow accumulation for a DEM using D-infinity split-weights.
 
     Parameters:
-        dem       2D array of elevations
-        nodata    value representing missing data in dem
-        lower_i, lower_j  arrays of downstream row/col for the "lower" receiver
-        upper_i, upper_j  arrays of downstream row/col for the "upper" receiver
-        w_low, w_up        split weights toward each receiver
+
 
     Returns:
-        acc       2D array of accumulated flow (each cell starts with 1 unit)
+        acc         2D array of accumulated flow (each cell starts with 1 unit)
     """
+
+    print("Computing D-infinity flow accumulation...")
 
     # Dimensions of the DEM
     nrows, ncols = dem.shape
 
-    # Initialize accumulation: each cell contributes 1 unit of flow (e.g., rainfall)
+    # Initialize accumulation: each cell contributes 1 unit of flow
     acc = np.ones((nrows, ncols), dtype=np.float64)
 
     # Flatten the DEM, tagging nodata as very low so they sort last
@@ -28,9 +26,7 @@ def flow_accumulation(dem, nodata, lower_i, lower_j, upper_i, upper_j, w_low, w_
 
     # Use a value lower than any real elevation for nodata
     min_e = np.nanmin(np.where(flat != nodata, flat, np.nan))
-    for idx in range(flat.shape[0]):
-        if flat[idx] == nodata:
-            flat[idx] = min_e - 1.0
+    flat[flat == nodata] = min_e - 1.0
 
     # Sort by elevation descending: highest elevations first
     order = np.argsort(flat)[::-1]
@@ -42,21 +38,30 @@ def flow_accumulation(dem, nodata, lower_i, lower_j, upper_i, upper_j, w_low, w_
 
         # Skip any nodata cells
         z0 = dem[i, j]
-        if z0 == nodata or z0 <= 0:
+        if z0 == nodata or z0 <= 0.0:
             continue
 
-        # Get the two downstream receivers and their split weights
-        li, lj = lower_i[i, j], lower_j[i, j]
-        ui, uj = upper_i[i, j], upper_j[i, j]
+        # Read downstream receiver indices & weight
+        r1_row = receivers1_row[i, j]
+        r1_col = receivers1_col[i, j]
+        r1_weight = receivers1_weight[i, j]
 
-        # Skip pushing into ocean or out-of-bounds
-        if not (0 <= li < nrows and 0 <= lj < ncols): continue
-        if not (0 <= ui < nrows and 0 <= uj < ncols): continue
-        if dem[li, lj] == nodata or dem[li, lj] <= 0.0: continue
-        if dem[ui, uj] == nodata or dem[ui, uj] <= 0.0: continue
+        r2_row = receivers2_row[i, j]
+        r2_col = receivers2_col[i, j]
+        r2_weight = receivers2_weight[i, j]
 
-        # Accumulate flow
-        acc[li, lj] += acc[i, j] * w_low[i, j]
-        acc[ui, uj] += acc[i, j] * w_up[i, j]
+        # Bounds + nodata/ocean checks
+        if not (0 <= r1_row < nrows and 0 <= r1_col < ncols):
+            continue
+        if not (0 <= r2_row < nrows and 0 <= r2_col < ncols):
+            continue
+        if dem[r1_row, r1_col] == nodata or dem[r1_row, r1_col] <= 0.0:
+            continue
+        if dem[r2_row, r2_col] == nodata or dem[r2_row, r2_col] <= 0.0:
+            continue
+
+        # Accumulate
+        acc[r1_row, r1_col] += acc[i, j] * r1_weight
+        acc[r2_row, r2_col] += acc[i, j] * r2_weight
 
     return acc

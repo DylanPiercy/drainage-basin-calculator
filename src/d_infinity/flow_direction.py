@@ -1,12 +1,9 @@
 import numpy as np
 import math
 from numba import njit, prange
+# from utils.geo_utils import neighbour_offsets
 
-
-# Offsets to the eight neighboring cells relative to a central cell,
-# ordered clockwise starting from North (0°).
-# Each tuple is (drow, dcol).
-nbr_offsets = np.array([
+neighbour_offsets = np.array([
     (-1,  0),  # North
     (-1, +1),  # Northeast
     ( 0, +1),  # East
@@ -17,130 +14,144 @@ nbr_offsets = np.array([
     (-1, -1)   # Northwest
 ], dtype=np.int64)
 
-
 @njit
-def compute_plane_gradient(z0, x1, y1, z1, x2, y2, z2):
+def compute_plane_gradient(elev_center, dx1, dy1, elev1, dx2, dy2, elev2):
     """
-    Given three points on a plane: (0,0,z0), (x1,y1,z1), (x2,y2,z2),
-    solve for the plane coefficients p and q in z = p*x + q*y + c.
-    Returns gradients p (∂z/∂x) and q (∂z/∂y).
+    Finds the gradient of the plane in the x and y direction from the centre point to two specified neighbour points.
+
+    Returns:
+        slope_x: Gradient in the x direction
+        slope_y: Gradient in the y direction
     """
-    # Determinant of the 2×2 matrix [[x1, y1], [x2, y2]]
-    det = x1 * y2 - x2 * y1
+    det = dx1 * dy2 - dx2 * dy1
     if det == 0.0:
-        # Points are collinear or repeated; no defined slope
+        # Degenerate triangle; no well-defined slope
         return 0.0, 0.0
 
-    # Differences in elevation from the central point
-    dz1 = z1 - z0
-    dz2 = z2 - z0
+    dz1 = elev1 - elev_center
+    dz2 = elev2 - elev_center
 
-    # Solve linear system for p and q
-    p = ( y2 * dz1 - y1 * dz2 ) / det  # ∂z/∂x component
-    q = (-x2 * dz1 + x1 * dz2 ) / det  # ∂z/∂y component
-    return p, q
+    slope_x = (dy2 * dz1 - dy1 * dz2) / det
+    slope_y = (-dx2 * dz1 + dx1 * dz2) / det
 
+    return slope_x, slope_y
 
 @njit(parallel=True)
-def d_infinity_flow_direction(dem, cellsize_x, cellsize_y, nodata):
+def d_infinity_flow_direction(dem, cellsize_x, cellsize_y, nodata_value):
     """
-    Compute D-infinity flow directions for each cell in a DEM.
+    Computes the D-infinity flow direction for each cell in a DEM.
 
     Parameters:
-      dem          2D numpy array of elevations
-      cellsize_x   east-west pixel resolution (map units)
-      cellsize_y   north-south pixel resolution (map units)
-      nodata       value indicating missing data in dem
+        dem (2D array): Elevation values.
+        cellsize_x (float): Horizontal cell size.
+        cellsize_y (float): Vertical cell size.
+        nodata_value (scalar): Value representing no data.
 
-    Returns tuple of 7 arrays:
-      flow_angle   continuous flow direction in degrees (0 = North, clockwise)
-      lower_i,j    indices of the "lower" neighbor for flow split
-      upper_i,j    indices of the "upper" neighbor for flow split
-      weight_lower split proportion toward the lower neighbor
-      weight_upper split proportion toward the upper neighbor
+    Returns:
 
-    Uses Tarboton (1997) D-infinity algorithm:
-      - Fits a plane across each triangular facet formed by center+two adjacent neighbors
-      - Picks the facet with the steepest downward slope
-      - Records a continuous flow angle and splits flow to the two bounding neighbors
     """
+
+    # print("Computing D-infinity flow direction...") 
+
     nrows, ncols = dem.shape
 
-    # Initialize output arrays
-    flow_angle   = np.full((nrows, ncols), np.nan,        dtype=np.float64)
-    lower_i      = np.full((nrows, ncols), -1,           dtype=np.int64)
-    lower_j      = np.full((nrows, ncols), -1,           dtype=np.int64)
-    upper_i      = np.full((nrows, ncols), -1,           dtype=np.int64)
-    upper_j      = np.full((nrows, ncols), -1,           dtype=np.int64)
-    weight_lower = np.zeros((nrows, ncols),              dtype=np.float64)
-    weight_upper = np.zeros((nrows, ncols),              dtype=np.float64)
+    # Initialise flow angle array
+    flow_angles = np.zeros((nrows, ncols), dtype=np.float64)
 
-    # Process interior cells in parallel; skip the outermost border
-    for i in prange(1, nrows - 1):
-        for j in range(1, ncols - 1):
-            z0 = dem[i, j]
-            # Skip cells that are nodata
-            if z0 == nodata:
+    # Create object arrays to hold receiver tuples
+    # receivers1 = np.empty((nrows, ncols), dtype=object)
+    # receivers2 = np.empty((nrows, ncols), dtype=object)
+
+    receivers1_row = np.empty((nrows,ncols), dtype=np.int32)
+    receivers1_col = np.empty((nrows,ncols), dtype=np.int32)
+    receivers1_weight = np.empty((nrows,ncols), dtype=np.float64)
+
+    receivers2_row = np.empty((nrows,ncols), dtype=np.int32)
+    receivers2_col = np.empty((nrows,ncols), dtype=np.int32)
+    receivers2_weight = np.empty((nrows,ncols), dtype=np.float64)
+
+
+
+    # Iterate over interior cells only (skips borders as they don't have 3x3 neighbours)
+    # TODO: Include border cells and get neighbours from the next DEM
+    for row in prange(1, nrows - 1):
+        for col in range(1, ncols - 1):
+            elev_center = dem[row, col]
+
+            # Skip nodata cells
+            if elev_center == nodata_value:
                 continue
 
-            # Track the steepest slope & corresponding facet index
-            best_slope = 0.0
-            best_angle = 0.0
-            best_k     = 0
+            max_slope = 0.0
+            max_angle = 0.0
+            best_facet = 0
 
-            # Loop over each triangular facet (neighbor k and k+1)
-            for k in range(nbr_offsets.shape[0]):
-                di1, dj1 = nbr_offsets[k]
-                di2, dj2 = nbr_offsets[(k + 1) % nbr_offsets.shape[0]]
+            # Examine each triangular facet (8 facets per cell)
+            for facet in range(neighbour_offsets.shape[0]):
+                drow1, dcol1 = neighbour_offsets[facet]
+                drow2, dcol2 = neighbour_offsets[(facet + 1) % neighbour_offsets.shape[0]]
 
-                # Elevations at the two neighboring points
-                z1 = dem[i + di1, j + dj1]
-                z2 = dem[i + di2, j + dj2]
-                # Skip if any is nodata
-                if z1 == nodata or z2 == nodata:
+                elev1 = dem[row + drow1, col + dcol1]
+                elev2 = dem[row + drow2, col + dcol2]
+                if elev1 == nodata_value or elev2 == nodata_value:
                     continue
 
-                # Convert neighbor offsets to map distances
-                x1 = dj1 * cellsize_x
-                y1 = di1 * cellsize_y
-                x2 = dj2 * cellsize_x
-                y2 = di2 * cellsize_y
+                dx1 = dcol1 * cellsize_x
+                dy1 = drow1 * cellsize_y
+                dx2 = dcol2 * cellsize_x
+                dy2 = drow2 * cellsize_y
 
-                # Compute plane gradient for this facet
-                p, q = compute_plane_gradient(z0, x1, y1, z1, x2, y2, z2)
-                slope = math.hypot(p, q)  # magnitude of the gradient
+                slope_x, slope_y = compute_plane_gradient(
+                    elev_center, dx1, dy1, elev1, dx2, dy2, elev2
+                )
+                slope_magnitude = math.hypot(slope_x, slope_y)
 
-                # Update if this facet is steeper
-                if slope > best_slope:
-                    best_slope = slope
-                    # Convert gradient vector (p, q) to compass azimuth
-                    # arctan2(q,p) gives angle from +x axis CCW; adjust to 0=N CW
-                    best_angle = (90.0 - (math.degrees(math.atan2(q, p)))) % 360.0
-                    best_k     = k
+                if slope_magnitude > max_slope:
+                    max_slope = slope_magnitude
 
-            # If a valid downslope was found, record results
-            if best_slope > 0.0:
-                flow_angle[i, j] = best_angle
+                    # Convert gradient (slope_x, slope_y) to compass azimuth
+                    max_angle = (90.0 - math.degrees(math.atan2(slope_y, slope_x))) % 360.0
+                    best_facet = facet
 
-                # Determine the two discrete neighbors that straddle best_angle
-                low_idx = best_k
-                up_idx  = (best_k + 1) % nbr_offsets.shape[0]
-                di_low, dj_low = nbr_offsets[low_idx]
-                di_up,  dj_up  = nbr_offsets[up_idx]
+            # If a valid downward facet identified, store the flow direction and receivers
+            if max_slope > 0.0:
+                flow_angles[row, col] = max_angle
 
-                # Compute integer indices of receiver cells
-                lower_i[i, j] = i + di_low
-                lower_j[i, j] = j + dj_low
-                upper_i[i, j] = i + di_up
-                upper_j[i, j] = j + dj_up
+                # Compute receiver indices and weights
+                r1_row, r1_col, r1_w, r2_row, r2_col, r2_w = compute_receivers(
+                    max_angle, best_facet, row, col
+                )
+                receivers1_row[row, col]    = r1_row
+                receivers1_col[row, col]    = r1_col
+                receivers1_weight[row, col] = r1_w
+                receivers2_row[row, col]    = r2_row
+                receivers2_col[row, col]    = r2_col
+                receivers2_weight[row, col] = r2_w
 
-                # Split weights based on where the angle falls within the 45° sector
-                # delta = fractional distance between low_idx*45° and angle
-                delta = (best_angle % 45.0) / 45.0
-                weight_lower[i, j] = 1.0 - delta
-                weight_upper[i, j] = delta
+    return (
+        flow_angles, 
+        receivers1_row, receivers1_col, receivers1_weight, 
+        receivers2_row, receivers2_col, receivers2_weight
+    )
 
-    return (flow_angle,
-            lower_i, lower_j,
-            upper_i, upper_j,
-            weight_lower, weight_upper)
+
+# Helper to compute receiver indices and split weights
+# based on flow angle and the best facet index.
+@njit
+def compute_receivers(angle, facet, row, col):
+    # Determine the two neighbour indices bounding the angle
+    r1 = facet
+    r2 = (facet + 1) % neighbour_offsets.shape[0]
+    drow1, dcol1 = neighbour_offsets[r1]
+    drow2, dcol2 = neighbour_offsets[r2]
+
+    # Compute split weight within the 45° sector
+    sector_fraction = (angle % 45.0) / 45.0
+    r1_w = 1.0 - sector_fraction
+    r2_w = sector_fraction
+
+    r1_row = row + drow1
+    r1_col = col + dcol1
+    r2_row = row + drow2
+    r2_col = col + dcol2
+    return r1_row, r1_col, r1_w, r2_row, r2_col, r2_w

@@ -64,12 +64,14 @@ def main():
     cellsize_y = -transform.e
 
     # Compute flow directions and weights
-    directions, li, lj, ui, uj, w_low, w_up = d_infinity_flow_direction(
+    directions, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight = d_infinity_flow_direction(
         dem, cellsize_x, cellsize_y, nodata
-    )
+        )
 
     # Compute flow accumulation
-    accumulations = flow_accumulation(dem, nodata, li, lj, ui, uj, w_low, w_up)
+    accumulations = flow_accumulation(
+        dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight
+        )
 
     # Write flow direction GeoTIFF
     profile.update(**{
