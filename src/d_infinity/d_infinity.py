@@ -69,6 +69,17 @@ def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsi
     """
     print('Computing D-infinity flow direction...')
     angles, recs1, recs2 = calc_flow_direction(dem, cellsize_x, cellsize_y, nodata)
+
+    # TODO: Remove the below check after testing.
+    r1_rows, r1_cols, r1_wts = recs1
+    r2_rows, r2_cols, r2_wts = recs2
+
+    mask = ~np.isnan(angles)
+    bad  = np.logical_and(mask, np.abs((r1_wts + r2_wts) - 1.0) > 1e-6)
+    if np.any(bad):
+        cnt = np.count_nonzero(bad)
+        raise ValueError(f"{cnt} cells have weights ≠ 1.0")
+
     return angles, recs1, recs2
 
 
