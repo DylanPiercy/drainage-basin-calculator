@@ -12,8 +12,8 @@ from pathlib import Path
 import argparse
 import rasterio
 import numpy as np
-from flow_direction import d_infinity_flow_direction
-from flow_accumulation import flow_accumulation
+from flow_direction import calc_flow_direction
+from flow_accumulation import calc_flow_accumulation
 
 
 def parse_args():
@@ -64,13 +64,14 @@ def main():
     cellsize_y = -transform.e
 
     # Compute flow directions and weights
-    directions, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight = d_infinity_flow_direction(
+    directions, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts = calc_flow_direction(
         dem, cellsize_x, cellsize_y, nodata
         )
 
     # Compute flow accumulation
-    accumulations = flow_accumulation(
-        dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight
+    print("Computing D-infinity flow accumulation...")
+    accumulations = calc_flow_accumulation(
+        dem, nodata, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts
         )
 
     # Write flow direction GeoTIFF

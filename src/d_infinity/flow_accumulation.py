@@ -2,18 +2,10 @@ import numpy as np
 from numba import njit
 
 # @njit
-def flow_accumulation(dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight):
+def calc_flow_accumulation(dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight):
     """
     Compute flow accumulation for a DEM using D-infinity split-weights.
-
-    Parameters:
-
-
-    Returns:
-        acc         2D array of accumulated flow (each cell starts with 1 unit)
     """
-
-    print("Computing D-infinity flow accumulation...")
 
     # Dimensions of the DEM
     nrows, ncols = dem.shape
