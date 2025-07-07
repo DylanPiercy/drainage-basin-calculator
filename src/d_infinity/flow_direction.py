@@ -162,5 +162,4 @@ def calc_flow_direction(dem, cellsize_x, cellsize_y, nodata):
     '''
     Wrapper for Numba-accelerated D-infinity flow direction.
     '''
-    print("Computing D-infinity flow direction...")
     return _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata)
