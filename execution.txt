@@ -17,8 +17,8 @@ python src/d_infinity/d_infinity.py -i data/filled/N00E006_filled.tif
 python src/d_infinity/d_infinity.py -i data/N00E006.tif
 
 # Show flow direction on a map.
-python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_filled_flow_angle.tif
-python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_flow_angle.tif
+python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_filled_flow_dir.tif
+python src/gui/display_flow_direction.py outputs/flow_direction/N00E006_flow_dir.tif
 
 # Show flow accumulation on a map.
 python src/gui/display_flow_accumulation.py outputs/flow_accumulation/N00E006_filled_flow_acc.tif
@@ -27,7 +27,7 @@ python src/gui/display_flow_accumulation.py outputs/flow_accumulation/N00E006_fl
 
 
 # Run delineation with flow direction and accumulation
-python src/delineation/basin_delineation.py   outputs/flow_direction/N00E006_flow_angle.tif   outputs/flow_accumulation/N00E006_flow_acc.tif   1000   outputs/basins/N00E006_basins.geojson
+python src/delineation/basin_delineation.py   outputs/flow_direction/N00E006_flow_dir.tif   outputs/flow_accumulation/N00E006_flow_acc.tif   1000   outputs/basins/N00E006_basins.geojson
 
 
 
