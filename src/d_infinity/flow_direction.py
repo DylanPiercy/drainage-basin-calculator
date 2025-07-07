@@ -155,7 +155,7 @@ def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
             # Assign receivers based on angle
             _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts, i, j)
 
-    return angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts
+    return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
 
 
 def calc_flow_direction(dem, cellsize_x, cellsize_y, nodata):

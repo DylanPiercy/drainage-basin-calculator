@@ -68,8 +68,8 @@ def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsi
     Compute D-infinity flow-direction and return angles and receiver tuples.
     """
     print('Computing D-infinity flow direction...')
-    angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts = calc_flow_direction(dem, cellsize_x, cellsize_y, nodata)
-    return angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts
+    angles, recs1, recs2 = calc_flow_direction(dem, cellsize_x, cellsize_y, nodata)
+    return angles, recs1, recs2
 
 
 def _compute_accumulation(dem: np.ndarray, nodata: float, rec1: tuple, rec2: tuple):
@@ -113,8 +113,8 @@ def main():
     cellsize_y = -transform.e
 
     # Compute D-infinity flow direction and accumulation
-    angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts = _compute_direction(dem, nodata, cellsize_x, cellsize_y)
-    accumulations = _compute_accumulation(dem, nodata, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts)
+    angles, recs1, recs2 = _compute_direction(dem, nodata, cellsize_x, cellsize_y)
+    accumulations = _compute_accumulation(dem, nodata, recs1, recs2)
 
     # Write the results to GeoTIFFs
     _write_tiff(direction_tif, angles, profile, rasterio.float32, np.nan)
