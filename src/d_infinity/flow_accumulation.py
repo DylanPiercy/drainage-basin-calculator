@@ -2,7 +2,7 @@ import numpy as np
 from numba import njit
 
 # @njit
-def calc_flow_accumulation(dem, nodata, receivers1_row, receivers1_col, receivers1_weight, receivers2_row, receivers2_col, receivers2_weight):
+def calc_flow_accumulation(dem, nodata, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts):
     """
     Compute flow accumulation for a DEM using D-infinity split-weights.
     """
@@ -34,13 +34,13 @@ def calc_flow_accumulation(dem, nodata, receivers1_row, receivers1_col, receiver
             continue
 
         # Read downstream receiver indices & weight
-        r1_row = receivers1_row[i, j]
-        r1_col = receivers1_col[i, j]
-        r1_weight = receivers1_weight[i, j]
+        r1_row = r1_rows[i, j]
+        r1_col = r1_cols[i, j]
+        r1_weight = r1_wts[i, j]
 
-        r2_row = receivers2_row[i, j]
-        r2_col = receivers2_col[i, j]
-        r2_weight = receivers2_weight[i, j]
+        r2_row = r2_rows[i, j]
+        r2_col = r2_cols[i, j]
+        r2_weight = r2_wts[i, j]
 
         # Bounds + nodata/ocean checks
         if not (0 <= r1_row < nrows and 0 <= r1_col < ncols):
