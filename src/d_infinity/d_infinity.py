@@ -13,6 +13,7 @@ import numpy as np
 import rasterio
 from flow_direction import calc_flow_direction
 from flow_accumulation import calc_flow_accumulation
+import matplotlib.pyplot as plt
 
 
 def _parse_args():
@@ -130,6 +131,12 @@ def main():
     # Write the results to GeoTIFFs
     _write_tiff(direction_tif, angles, profile, rasterio.float32, np.nan)
     _write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
+
+    # TODO: Remove the below plotting code after testing.
+    # Plot the flow accumulation
+    plt.imshow(np.log1p(accumulations),  cmap='viridis')
+    plt.colorbar(label='log(1 + accumulation)')
+    plt.show()
 
 
 if __name__ == '__main__':
