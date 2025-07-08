@@ -29,6 +29,19 @@ def _initialise_dirs():
     return data_dir, filled_dir, out_dir
 
 
+def _get_dem_files(data_dir):
+    """
+    Get all DEM files from the data directory.
+    """
+    dem_files = list(data_dir.glob("*.tif"))
+    
+    if not dem_files:
+        print(f"No DEM files found in {data_dir}")
+        sys.exit(1)
+
+    return sorted(dem_files)
+
+
 def _process_dem(dem_path, filled_dir, out_dir):
     """
     Process a single DEM file: fill, compute D8, compute D-infinity,
@@ -72,13 +85,7 @@ def main():
     data_dir, filled_dir, out_dir = _initialise_dirs()
 
     # Gather all DEM files
-    dem_files = sorted(data_dir.glob("*.tif"))
-
-    if not dem_files:
-        print(f"No filled DEMs found in {data_dir}")
-        sys.exit(1)
-
-    print(f"\nFound {len(dem_files)} DEMs in {data_dir}")
+    dem_files = _get_dem_files(data_dir)
 
     # Process each DEM file
     for dem in dem_files:
