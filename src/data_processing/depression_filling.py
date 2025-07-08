@@ -1,7 +1,9 @@
 import whitebox
 import rasterio
+import numpy as np
 
 from pathlib import Path
+from scipy import ndimage
 
 
 # Initialize WhiteboxTools
@@ -47,19 +49,35 @@ def _fill_dem(dem_path, out_path):
     """
     Fill depressions in a single DEM file using WhiteboxTools.
     """
-    # Run WhiteboxTools fill
+    # Read original DEM to preserve ocean mask
+    with rasterio.open(dem_path) as src:
+        orig_arr = src.read(1)
+        orig_nodata = src.nodata
+
+    # Fill depressions with WhiteboxTools
     _wbt.fill_depressions(
-        dem      = str(dem_path),
-        output   = str(out_path),
-        callback = _my_callback
+        dem=str(dem_path),
+        output=str(out_path),
+        callback=_my_callback
     )
 
-    # Set any values at or below sea level to nodata
+    # Restore ocean and nodata areas in the filled DEM
     with rasterio.open(out_path, 'r+') as dst:
         arr = dst.read(1)
         nod = dst.nodata
-        mask = arr <= 0.0
-        arr[mask] = nod
+
+        # Mask ocean where original DEM was nodata or at/below sea level
+        ocean_mask = (orig_arr == orig_nodata) | (orig_arr <= 0.0)
+
+        # Find coastal ocean cells (ocean cells with ≥1 land neighbour)
+        kernel = np.ones((3, 3), dtype=int)
+        land_mask = ~ocean_mask
+        land_neighbors = ndimage.convolve(land_mask.astype(int), kernel, mode='constant', cval=0)
+        coastal_ocean = ocean_mask & (land_neighbors > 0)
+
+        arr[coastal_ocean] = 0
+        arr[ocean_mask & ~coastal_ocean] = nod
+
         dst.write(arr, 1)
 
 
