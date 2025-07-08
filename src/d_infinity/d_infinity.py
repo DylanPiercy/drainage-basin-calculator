@@ -5,8 +5,8 @@ import numpy as np
 import matplotlib.pyplot as plt
 from pathlib import Path
 
-from .flow_direction import calc_flow_direction
-from .flow_accumulation import calc_flow_accumulation
+from .flow_dir_dinf import calc_flow_direction
+from .flow_acc_dinf import calc_flow_accumulation
 from utils import parse_args, setup_output_dirs, read_dem, write_tiff
 
 
