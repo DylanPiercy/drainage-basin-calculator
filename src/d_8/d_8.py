@@ -4,28 +4,23 @@ import rasterio
 import numpy as np
 from pathlib import Path
 
-from flow_direction_d8 import calc_flow_direction
-from flow_accumulation_d8 import calc_flow_accumulation
+from .flow_direction_d8 import calc_flow_direction
+from .flow_accumulation_d8 import calc_flow_accumulation
 from utils import parse_args, setup_output_dirs, read_dem, write_tiff
 
 
-def compute_d8():
+def compute_d8(in_dem: Path, out_dir: Path):
     """
     Main function to compute D8 flow direction and accumulation
     and save the results as GeoTIFFs.
     """
-    # Parse command-line arguments
-    args = parse_args("d8")
-    inp = Path(args.input)
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
-    stem = args.prefix or inp.stem
+    print("\nComputing D8...")
 
     # Setup output directories
-    dir_tif, acc_tif = setup_output_dirs(out_dir, stem, "d8")
+    dir_tif, acc_tif = setup_output_dirs(out_dir, in_dem.stem, "d8")
 
     # Read the input DEM
-    dem, nodata, transform, profile = read_dem(inp)
+    dem, nodata, transform, profile = read_dem(in_dem)
     cellsize_x = transform.a
     cellsize_y = -transform.e
 
@@ -37,7 +32,7 @@ def compute_d8():
     acc = calc_flow_accumulation(dem, nodata, r_rows, r_cols)
 
     # Write the results to GeoTIFFs
-    print('Writing output GeoTIFFs...')
+    print('\nWriting output GeoTIFFs for D8...')
     write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
     write_tiff(acc_tif, acc, profile, rasterio.float64, None)
 
@@ -48,4 +43,11 @@ if __name__ == '__main__':
     """
     Run the main function when this script is executed.
     """
-    compute_d8()
+    # Parse command-line arguments
+    args = parse_args("d8")
+    in_dem = Path(args.input)
+    out_dir = Path(args.out_dir)
+    out_dir.mkdir(parents=True, exist_ok=True)
+
+    # Compute D8 flow direction and accumulation
+    dir_tif, acc_tif = compute_d8(in_dem, out_dir)
