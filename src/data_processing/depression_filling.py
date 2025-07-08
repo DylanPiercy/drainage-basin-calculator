@@ -108,7 +108,7 @@ def process_single_dem(dem_path, filled_dir):
     # Fill depressions in the specified DEM file
     filled_dem = filled_dir / (dem_path.stem + "_filled.tif")
     _fill_dem(dem_path, filled_dem)
-    print(f"Filled depressions in {dem_path}. Output saved to {filled_dir}.")
+    print(f"Filled depressions in {dem_path}.\nOutput saved to {filled_dir}.")
 
     return filled_dem
 
