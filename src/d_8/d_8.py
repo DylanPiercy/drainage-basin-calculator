@@ -41,6 +41,8 @@ def compute_d8():
     write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
     write_tiff(acc_tif, acc, profile, rasterio.float64, None)
 
+    return dir_tif, acc_tif
+
 
 if __name__ == '__main__':
     """
