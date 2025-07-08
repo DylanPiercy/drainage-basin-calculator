@@ -104,12 +104,10 @@ def _identify_outlets(acc_dem, threshold, mask):
     return outlets
 
 
-def _build_reverse_adjacency(dir_dem, r1s, r2s, mask):
+def _build_reverse_adjacency(nrows, ncols, r1s, r2s, mask):
     """
     Build reverse adjacency list for upstream cells.
     """
-    nrows, ncols = dir_dem.shape
-
     r1_rows, r1_cols, _ = r1s
     r2_rows, r2_cols, _ = r2s
 
@@ -128,12 +126,11 @@ def _build_reverse_adjacency(dir_dem, r1s, r2s, mask):
     return upstream
 
 
-def _flood_fill_upstream(upstream, outlets):
+def _flood_fill_upstream(nrows, ncols, upstream, outlets):
     """
     Flood-fill upstream from outlet cells.
     Returns a label array where each basin has a unique label.
     """
-    nrows, ncols = upstream.shape
     size = nrows * ncols
     labels = np.zeros(size, dtype=np.int32)
     label_id = 1
@@ -194,11 +191,14 @@ def delineate_basin(dir_tif, acc_tif, threshold, out_geojson):
     # Identify outlets
     outlets = _identify_outlets(acc_dem, threshold, mask)
 
+    # Dimensions of the direction array
+    nrows, ncols = dir_dem.shape
+
     # Build reverse adjacency
-    upstream = _build_reverse_adjacency(dir_dem, r1s, r2s, mask)
+    upstream = _build_reverse_adjacency(nrows, ncols, r1s, r2s, mask)
 
     # Flood-fill upstream
-    labels = _flood_fill_upstream(upstream, outlets)
+    labels = _flood_fill_upstream(nrows, ncols, upstream, outlets)
 
     # Polygonize features
     features_count, geojson = _polygonise_features(labels, transform, crs)
