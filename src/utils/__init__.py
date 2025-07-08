@@ -1,5 +1,5 @@
 
-from .geo_utils import neighbour_offsets
+from .constants import neighbour_offsets
 from .d_utils import *
 
 __all__ = [
