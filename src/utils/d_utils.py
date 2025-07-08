@@ -43,10 +43,10 @@ def setup_output_dirs(base_dir: Path, stem: str, method: str = "dinfinity"):
         dir_suffix  = "_d8_dir"
         acc_suffix  = "_d8_acc"
     elif method in ("dinfinity", "d-infinity", "dinf"):
-        dir_name    = "flow_direction"
-        acc_name    = "flow_accumulation"
-        dir_suffix  = "_flow_dir"
-        acc_suffix  = "_flow_acc"
+        dir_name    = "dinf_direction"
+        acc_name    = "dinf_accumulation"
+        dir_suffix  = "_dinf_dir"
+        acc_suffix  = "_dinf_acc"
     else:
         raise ValueError(f"Unknown method '{method}'; expected 'd8' or 'dinfinity'")
 
