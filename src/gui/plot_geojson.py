@@ -32,16 +32,9 @@ def get_geojson_center(geojson_path):
 def plot_geojson(geojson_path, output_html=None, tiles='OpenStreetMap', zoom_start=10):
     """
     Load a polygon GeoJSON and plot it on a Folium map, saving to HTML.
-
-    Args:
-        geojson_path: Path to the input GeoJSON file.
-        output_html: Path to the output HTML (defaults to outputs/maps/<stem>_map.html).
-        tiles: Basemap tileset name or URL.
-        zoom_start: Initial zoom level.
-
-    Returns:
-        The Folium Map object.
     """
+    print(f"\nPlotting GeoJSON: {geojson_path}")
+
     geojson_path = Path(geojson_path)
     if not geojson_path.exists():
         raise FileNotFoundError(f"GeoJSON not found: {geojson_path}")
