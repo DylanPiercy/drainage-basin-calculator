@@ -98,6 +98,21 @@ def _fill_all_dems(dem_files, processed_dir):
             continue        
 
 
+def process_single_dem(dem_path, filled_dir):
+    """
+    Public function to fill depressions in a single DEM file.
+    """
+    # Check if the processed directory exists, create if not
+    filled_dir.mkdir(exist_ok=True)
+
+    # Fill depressions in the specified DEM file
+    filled_dem = filled_dir / (dem_path.stem + "_filled.tif")
+    _fill_dem(dem_path, filled_dem)
+    print(f"Filled depressions in {dem_path}. Output saved to {filled_dir}.")
+
+    return filled_dem
+
+
 def process_dems():
     """
     Public function to initiate the depression filling process.
