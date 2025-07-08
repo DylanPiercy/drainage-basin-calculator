@@ -52,7 +52,7 @@ def compute_d_infinity():
     stem = args.prefix or input_path.stem
 
     # Setup output directories
-    direction_tif, acc_tif = setup_output_dirs(out_dir, stem)
+    dir_tif, acc_tif = setup_output_dirs(out_dir, stem)
 
     # Read the input DEM
     dem, nodata, transform, profile = read_dem(input_path)
@@ -65,7 +65,7 @@ def compute_d_infinity():
 
     # Write the results to GeoTIFFs
     print('Writing output GeoTIFFs...')
-    write_tiff(direction_tif, angles, profile, rasterio.float32, np.nan)
+    write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
     write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
 
     # TODO: Remove the below plotting code after testing.
@@ -74,6 +74,8 @@ def compute_d_infinity():
     plt.colorbar(label='log(1 + accumulation)')
     plt.show()
     # End of plotting code
+
+    return dir_tif, acc_tif
 
 
 if __name__ == '__main__':
