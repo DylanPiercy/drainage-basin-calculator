@@ -6,7 +6,6 @@ def calc_flow_accumulation(dem, nodata, recs1, recs2):
     """
     Compute flow accumulation for a DEM using D-infinity split-weights.
     """
-
     # Unpack receiver arrays
     r1_rows, r1_cols, r1_wts = recs1
     r2_rows, r2_cols, r2_wts = recs2

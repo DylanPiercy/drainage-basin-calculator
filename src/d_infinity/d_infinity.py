@@ -1,67 +1,13 @@
 #!/usr/bin/env python3
 
-"""
-Command-line tool to run D-infinity flow-direction and flow-accumulation
-and save the results as GeoTIFFs.
-Usage:
-    python -m d_infinity_runner -i <input.tif> [--out-dir <dir>]
-"""
-
-import argparse
-from pathlib import Path
-import numpy as np
 import rasterio
+import numpy as np
+import matplotlib.pyplot as plt
+from pathlib import Path
+
 from flow_direction import calc_flow_direction
 from flow_accumulation import calc_flow_accumulation
-import matplotlib.pyplot as plt
-
-
-def _parse_args():
-    parser = argparse.ArgumentParser(
-        description="Compute D-infinity flow-direction and accumulation and save GeoTIFFs"
-    )
-    parser.add_argument(
-        '-i', '--input', required=True,
-        help='Input depression-filled DEM GeoTIFF'
-    )
-    parser.add_argument(
-        '-o', '--out-dir', default='outputs',
-        help='Directory to write flow_angle and flow_acc GeoTIFFs'
-    )
-    parser.add_argument(
-        '--prefix', default=None,
-        help='Optional prefix for output filenames'
-    )
-    return parser.parse_args()
-
-
-def _setup_output_dirs(base_dir: Path, stem: str):
-    """
-    Create and return output directories for flow direction and accumulation.
-    """
-    direction_dir = base_dir / "flow_direction"
-    acc_dir = base_dir / "flow_accumulation"
-
-    direction_dir.mkdir(parents=True, exist_ok=True)
-    acc_dir.mkdir(parents=True, exist_ok=True)
-
-    direction_tif = direction_dir / f"{stem}_flow_dir.tif"
-    acc_tif = acc_dir / f"{stem}_flow_acc.tif"
-
-    return direction_tif, acc_tif
-
-
-def _read_dem(input_path: Path):
-    """
-    Read DEM array, nodata, affine transform, and profile from GeoTIFF.
-    """
-    with rasterio.open(input_path) as src:
-        dem = src.read(1)
-        nodata = src.nodata
-        transform = src.transform
-        profile = src.profile.copy()
-
-    return dem, nodata, transform, profile
+from utils import parse_args, setup_output_dirs, read_dem, write_tiff
 
 
 def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float):
@@ -80,6 +26,7 @@ def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsi
     if np.any(bad):
         cnt = np.count_nonzero(bad)
         raise ValueError(f"{cnt} cells have weights ≠ 1.0")
+    # End of check
 
     return angles, recs1, recs2
 
@@ -92,35 +39,23 @@ def _compute_accumulation(dem: np.ndarray, nodata: float, rec1: tuple, rec2: tup
     return calc_flow_accumulation(dem, nodata, rec1, rec2)
 
 
-def _write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata):
-    """
-    Write a single-band GeoTIFF with updated profile settings.
-    """
-    profile.update({
-        'dtype': dtype,
-        'count': 1,
-        'nodata': nodata
-    })
-
-    with rasterio.open(path, 'w', **profile) as dst:
-        dst.write(array.astype(dtype), 1)
-
-    print(f"Wrote {path}")
-
-
 def main():
+    """
+    Main function to compute D-infinity flow direction and accumulation
+    and save the results as GeoTIFFs.
+    """
     # Parse command-line arguments
-    args = _parse_args()
+    args = parse_args()
     input_path = Path(args.input)
     out_dir = Path(args.out_dir)
     out_dir.mkdir(parents=True, exist_ok=True)
     stem = args.prefix or input_path.stem
 
     # Setup output directories
-    direction_tif, acc_tif = _setup_output_dirs(out_dir, stem)
+    direction_tif, acc_tif = setup_output_dirs(out_dir, stem)
 
     # Read the input DEM
-    dem, nodata, transform, profile = _read_dem(input_path)
+    dem, nodata, transform, profile = read_dem(input_path)
     cellsize_x = transform.a
     cellsize_y = -transform.e
 
@@ -129,15 +64,20 @@ def main():
     accumulations = _compute_accumulation(dem, nodata, recs1, recs2)
 
     # Write the results to GeoTIFFs
-    _write_tiff(direction_tif, angles, profile, rasterio.float32, np.nan)
-    _write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
+    print('Writing output GeoTIFFs...')
+    write_tiff(direction_tif, angles, profile, rasterio.float32, np.nan)
+    write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
 
     # TODO: Remove the below plotting code after testing.
     # Plot the flow accumulation
     plt.imshow(np.log1p(accumulations),  cmap='viridis')
     plt.colorbar(label='log(1 + accumulation)')
     plt.show()
+    # End of plotting code
 
 
 if __name__ == '__main__':
+    """
+    Run the main function when this script is executed.
+    """
     main()

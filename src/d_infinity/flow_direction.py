@@ -1,20 +1,8 @@
-import numpy as np
 import math
+import numpy as np
+
 from numba import njit, prange
-# from utils import neighbour_offsets
-
-
-# TODO: Move this to a shared utils module
-neighbour_offsets = np.array([
-    (-1,  0),  # North
-    (-1, +1),  # Northeast
-    ( 0, +1),  # East
-    (+1, +1),  # Southeast
-    (+1,  0),  # South
-    (+1, -1),  # Southwest
-    ( 0, -1),  # West
-    (-1, -1)   # Northwest
-], dtype=np.int64)
+from utils import neighbour_offsets
 
 
 @njit
