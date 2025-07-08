@@ -74,7 +74,7 @@ def _process_dem(dem_path, filled_dir, out_dir):
     plot_geojson(d8_out_geojson)
     # plot_geojson(dinf_out_geojson)
     
-    print(f"\nFinished processing {dem_path.name}")
+    print(f"\nFinished processing {dem_path.name}\n")
 
 
 def main():
