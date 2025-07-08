@@ -1,5 +1,9 @@
 """
 Package for DEM preprocessing
 """
-# currently contains depression-filling routines
-from .depression_filling import *
+
+from .depression_filling import process_dems
+
+__all__ = [
+    "process_dems"
+]
