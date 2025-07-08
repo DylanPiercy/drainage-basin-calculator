@@ -39,7 +39,7 @@ def _compute_accumulation(dem: np.ndarray, nodata: float, rec1: tuple, rec2: tup
     return calc_flow_accumulation(dem, nodata, rec1, rec2)
 
 
-def main():
+def compute_d_infinity():
     """
     Main function to compute D-infinity flow direction and accumulation
     and save the results as GeoTIFFs.
@@ -80,4 +80,4 @@ if __name__ == '__main__':
     """
     Run the main function when this script is executed.
     """
-    main()
+    compute_d_infinity()

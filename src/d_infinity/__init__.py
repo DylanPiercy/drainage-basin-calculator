@@ -1,11 +1,9 @@
 """
-Package for D-infinity flow algorithms
+Package for D-infinity flow algorithms.
 """
-# from .d_infinity import 
-from .flow_direction import calc_flow_direction
-from .flow_accumulation import calc_flow_accumulation
+
+from .d_infinity import compute_d_infinity
 
 __all__ = [
-    "calc_flow_direction",
-    "calc_flow_accumulation"
+    "compute_d_infinity"
 ]
