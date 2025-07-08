@@ -24,7 +24,8 @@ def get_geojson_center(geojson_path):
         ys.append(lon)
 
     if not xs or not ys:
-        raise ValueError(f"No valid features in {geojson_path}")
+        print(f"No features found in GeoJSON: {geojson_path}. Cannot plot map.")
+        return None
 
     return [sum(xs) / len(xs), sum(ys) / len(ys)]
 
@@ -51,6 +52,10 @@ def plot_geojson(geojson_path, output_html=None, tiles='OpenStreetMap', zoom_sta
 
     # Compute map center
     center = get_geojson_center(geojson_path)
+    if center is None:
+        print("Could not determine map center. Exiting.")
+        return None
+
     m = folium.Map(location=center, zoom_start=zoom_start, tiles=tiles)
 
     # Add GeoJSON layer
