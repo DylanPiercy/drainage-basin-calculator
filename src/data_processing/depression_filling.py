@@ -105,8 +105,15 @@ def process_single_dem(dem_path, filled_dir):
     # Check if the processed directory exists, create if not
     filled_dir.mkdir(exist_ok=True)
 
-    # Fill depressions in the specified DEM file
+    # Set output path for the filled DEM
     filled_dem = filled_dir / (dem_path.stem + "_filled.tif")
+
+    # If the filled DEM already exists, skip processing
+    if filled_dem.exists():
+        print(f"Filled DEM already exists: {filled_dem}. Skipping...")
+        return filled_dem
+
+    # Fill depressions in the specified DEM file
     _fill_dem(dem_path, filled_dem)
     print(f"Filled depressions in {dem_path}.\nOutput saved to {filled_dir}.")
 
