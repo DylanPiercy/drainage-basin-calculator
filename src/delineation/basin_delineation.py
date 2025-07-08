@@ -175,10 +175,12 @@ def _polygonise_features(labels, transform, crs):
     return len(features), geojson
 
 
-def delineate_basins(dir_tif, acc_tif, threshold, out_geojson):
+def delineate_basin(dir_tif, acc_tif, threshold, out_geojson):
     """
-    Delineate basins using precomputed flow-angle and flow-accumulation TIFFs.
+    Delineate a basin using precomputed flow-direction and flow-accumulation TIFFs.
     """
+    print(f"\nDelineating basin from {dir_tif} and {acc_tif} with threshold {threshold}...")
+
     # Load direction and accumulation arrays
     dir_dem, acc_dem, nodata, transform, crs = _load_geotiffs(dir_tif, acc_tif)
 
@@ -222,4 +224,4 @@ if __name__ == '__main__':
         sys.exit(1)
     _, angle_path, acc_path, thresh_str, out_geojson = sys.argv
 
-    delineate_basins(angle_path, acc_path, float(thresh_str), out_geojson)
+    delineate_basin(angle_path, acc_path, float(thresh_str), out_geojson)

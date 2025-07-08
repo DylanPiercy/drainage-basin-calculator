@@ -1,8 +1,8 @@
 """
 Package for basin delineation routines
 """
-from .basin_delineation import delineate_basins
+from .basin_delineation import delineate_basin
 
 __all__ = [
-    "delineate_basins"
+    "delineate_basin"
 ]
