@@ -1,53 +1,126 @@
-from pathlib import Path
 import whitebox
-from tqdm import tqdm
+import rasterio
 
-# TODO - Improve output format 
+from pathlib import Path
+
 
 # Initialize WhiteboxTools
-wbt = whitebox.WhiteboxTools()
+_wbt = whitebox.WhiteboxTools()
 
-def fill_all_dems():
+
+def _find_dems():
     """
-    Scan the ../data directory for all .tif DEM files, 
-    process each by filling depressions, and write outputs
-    to ../data/processed with a '_filled' suffix.
+    Scan the ../data directory for all .tif DEM files to process.
+    Creates a directory for processed files if it doesn't exist.
     """
-    # Determine paths relative to this script
+    # Determine path of the project root
     src_dir = Path(__file__).resolve().parent
     project_root = src_dir.parents[1]
+
+    # Define data directories
     data_dir = project_root / "data"
     processed_dir = data_dir / "filled"
 
     # Create the processed directory if it doesn't exist
     processed_dir.mkdir(exist_ok=True)
 
+    # Find all .tif files in the data directory
     dem_files = list(data_dir.glob("*.tif"))
+
+    # If no DEM files found, print a message and return
     if not dem_files:
         print("No DEM files found in:", data_dir)
         return
 
-    print(f"Processing {len(dem_files)} DEMs...")
+    return dem_files, processed_dir
 
-    # Loop over all .tif files in data_dir (non-recursive)
-    for dem_path in tqdm(dem_files, desc="DEM Depression Filling", unit="DEM"):
-        out_name = dem_path.stem + "_filled.tif"
-        out_path = processed_dir / out_name
 
-        if out_path.exists():
-            continue  # already processed
-
-        # Run WhiteboxTools fill, with quiet=True to suppress banners
-        wbt.fill_depressions(
-            dem=str(dem_path),
-            output=str(out_path),
-            callback=my_callback
-        )
-
-def my_callback(value):
+def _my_callback(value):
+    """
+    Custom callback function to handle progress updates - Limits output.
+    """
     if not "%" in value:
         print(value)
 
+
+def _fill_dem(dem_path, out_path):
+    """
+    Fill depressions in a single DEM file using WhiteboxTools.
+    """
+    # Run WhiteboxTools fill
+    _wbt.fill_depressions(
+        dem      = str(dem_path),
+        output   = str(out_path),
+        callback = _my_callback
+    )
+
+    # Set any values at or below sea level to nodata
+    with rasterio.open(out_path, 'r+') as dst:
+        arr = dst.read(1)
+        nod = dst.nodata
+        mask = arr <= 0.0
+        arr[mask] = nod
+        dst.write(arr, 1)
+
+
+def _fill_all_dems(dem_files, processed_dir):
+    """
+    Fill depressions in all DEM files found in the data directory.
+    Outputs are saved in the processed directory with a '_filled' suffix.
+    """
+    dem_num = 0
+    all_dems_count = len(dem_files)
+
+    print(f"Processing {all_dems_count} DEMs...")
+
+    # Loop over all .tif files in data_dir (non-recursive)
+    for dem_path in dem_files:
+        dem_num += 1
+
+        print(f"[{dem_num} / {all_dems_count}] Filling depressions in {dem_path}...")
+
+        # Set output path
+        out_name = dem_path.stem + "_filled.tif"
+        out_path = processed_dir / out_name
+
+        # Check if output already exists
+        if out_path.exists():
+            print(f"[{dem_num} / {all_dems_count}] Done: Output already exists: {out_path}. Skipping...")
+            continue
+
+        # Fill depressions in the DEM
+        try:
+            _fill_dem(dem_path, out_path)
+            print(f"[{dem_num} / {all_dems_count}] Done: Filled depressions saved to {out_path}.")
+
+        except Exception as e:
+            print(f"[{dem_num} / {all_dems_count}] Error: Failed to process {dem_path}: {e}")
+            continue        
+
+
+def process_dems():
+    """
+    Public function to initiate the depression filling process.
+    Scans for DEM files and processes them.
+    """
+    # Find all DEM files in the data directory
+    dem_files, processed_dir = _find_dems()
+
+    # If no DEM files found, print a message and return
+    if dem_files is None:
+        print("No DEM files found to process.")
+        return
+    
+    print(f"Found {len(dem_files)} DEM files to process in {processed_dir}.")
+
+    # Fill depressions in all DEMs
+    _fill_all_dems(dem_files, processed_dir)
+
+    print(f"All DEMs processed. Filled DEMs saved to {processed_dir}.")
+
+
 if __name__ == "__main__":
-    fill_all_dems()
-    print("All DEMs processed and filled depressions saved.")
+    """
+    Run the depression filling process.
+    """
+    process_dems()
