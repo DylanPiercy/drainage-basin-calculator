@@ -9,7 +9,7 @@ from data_processing import process_single_dem
 from d_8 import compute_d8
 from d_infinity import compute_d_infinity
 from delineation import delineate_basin
-from gui import create_dir_map, create_acc_map, plot_geojson
+from gui import create_dir_map, create_acc_map, plot_geojson, plot_combined_map
 
 
 def _initialise_dirs():
@@ -79,6 +79,11 @@ def _process_dem(dem_path, filled_dir, out_dir):
     # Plot the basins
     plot_geojson(d8_out_geojson)
     # plot_geojson(dinf_out_geojson)
+
+    # Plot combined map with basin and flow accumulation
+    print("\nPlotting combined map with basins and flow accumulation...")
+    plot_combined_map(d8_out_geojson, d8_acc_path)
+    # plot_combined_map(dinf_out_geojson, d_inf_acc_path)
     
     print(f"\nFinished processing {dem_path.name}\n")
 
