@@ -79,15 +79,6 @@ def _image_to_data_uri(rgba: np.ndarray) -> str:
     Encode an RGBA array as a PNG Data URI.
     """
 
-    # # Create PNG overlay in-memory
-    # img = Image.fromarray(rgba, mode='RGBA')
-    # buf = io.BytesIO()
-    # img.save(buf, format='PNG')
-    # buf.seek(0)
-    # img_data = buf.read()
-    # img_b64 = base64.b64encode(img_data).decode('utf-8')
-    # img_uri = 'data:image/png;base64,' + img_b64
-
     img = Image.fromarray(rgba, mode='RGBA')
     buf = io.BytesIO()
     img.save(buf, format='PNG')
