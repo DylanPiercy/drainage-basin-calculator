@@ -9,7 +9,7 @@ from data_processing import process_single_dem
 from d_8 import compute_d8
 from d_infinity import compute_d_infinity
 from delineation import delineate_basin
-from gui import plot_geojson
+from gui import create_dir_map, create_acc_map, plot_geojson
 
 
 def _initialise_dirs():
@@ -55,20 +55,26 @@ def _process_dem(dem_path, filled_dir, out_dir):
     # Compute D8 flow direction
     d8_dir_path, d8_acc_path = compute_d8(filled_dem, out_dir)
 
+    # Create D8 flow direction and accumulation maps
+    print("\nCreating D8 flow direction and accumulation maps...")
+    create_dir_map(d8_dir_path)
+    create_acc_map(d8_acc_path)
+
     # Compute D-infinity flow direction
     # d_inf_dir_path, d_inf_acc_path = compute_d_infinity(filled_dem, out_dir)
 
-    # TODO: Make this dynamic?
-    # Set accumulation threshold for basin outlets
-    threshold = 10
+    # Create D-infinity flow direction and accumulation maps
+    # print("\nCreating D-infinity flow direction and accumulation maps...")
+    # create_dir_map(d_inf_dir_path)
+    # create_acc_map(d_inf_acc_path)
 
     # Set output GeoJSON path
     d8_out_geojson = out_dir / "basins" / f"{dem_path.stem}_d8_basin.geojson"
     dinf_out_geojson = out_dir / "basins" / f"{dem_path.stem}_dinf_basin.geojson"
 
     # Delineate basins
-    delineate_basin(d8_dir_path, d8_acc_path, threshold, d8_out_geojson)
-    # delineate_basin(d_inf_dir_path, d_inf_acc_path, threshold, dinf_out_geojson)
+    delineate_basin(d8_dir_path, d8_acc_path, d8_out_geojson)
+    # delineate_basin(d_inf_dir_path, d_inf_acc_path, dinf_out_geojson)
 
     # Plot the basins
     plot_geojson(d8_out_geojson)
