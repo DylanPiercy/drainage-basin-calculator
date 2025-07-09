@@ -9,8 +9,7 @@ from data_processing import process_single_dem
 from d_8 import compute_d8
 from d_infinity import compute_d_infinity
 from delineation import delineate_basin
-from gui import create_dir_map, create_acc_map, plot_geojson, plot_combined_map
-
+from gui import create_master_map
 
 def _initialise_dirs():
     """
@@ -55,34 +54,26 @@ def _process_dem(dem_path, filled_dir, out_dir):
     # Compute D8 flow direction
     d8_dir_path, d8_acc_path = compute_d8(filled_dem, out_dir)
 
-    # Create D8 flow direction and accumulation maps
-    print("\nCreating D8 flow direction and accumulation maps...")
-    create_dir_map(d8_dir_path)
-    create_acc_map(d8_acc_path)
-
     # Compute D-infinity flow direction
     # d_inf_dir_path, d_inf_acc_path = compute_d_infinity(filled_dem, out_dir)
 
-    # Create D-infinity flow direction and accumulation maps
-    # print("\nCreating D-infinity flow direction and accumulation maps...")
-    # create_dir_map(d_inf_dir_path)
-    # create_acc_map(d_inf_acc_path)
-
     # Set output GeoJSON path
     d8_out_geojson = out_dir / "basins" / f"{dem_path.stem}_d8_basin.geojson"
-    dinf_out_geojson = out_dir / "basins" / f"{dem_path.stem}_dinf_basin.geojson"
+    # dinf_out_geojson = out_dir / "basins" / f"{dem_path.stem}_dinf_basin.geojson"
 
     # Delineate basins
     delineate_basin(d8_dir_path, d8_acc_path, d8_out_geojson)
     # delineate_basin(d_inf_dir_path, d_inf_acc_path, dinf_out_geojson)
 
-    # Plot the basins
-    plot_geojson(d8_out_geojson)
-    # plot_geojson(dinf_out_geojson)
+    # Plot the maps for D8
+    create_master_map(
+        dem_path=dem_path,
+        dir_path=d8_dir_path,
+        acc_path=d8_acc_path,
+        basins_path=d8_out_geojson
+    )
 
-    # Plot combined map with basin and flow accumulation
-    print("\nPlotting combined map with basins and flow accumulation...")
-    plot_combined_map(d8_out_geojson, d8_acc_path)
+    # Plot the maps for D-infinity
     # plot_combined_map(dinf_out_geojson, d_inf_acc_path)
     
     print(f"\nFinished processing {dem_path.name}\n")
