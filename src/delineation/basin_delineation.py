@@ -3,27 +3,14 @@
 import sys
 import json
 import rasterio
+import math
 import numpy as np
 
 from pathlib import Path
 from rasterio.features import shapes
+from utils import nbr_offsets
 
-# from utils import neighbour_offsets
-
-# TODO: make all ocean cells nodata, not 0, and make ocean cells that have land neighbor cells 0.
-
-# TODO: Move to geo_utils.py
-nbr_offsets = np.array([
-    (-1,  0),  # N
-    (-1, +1),  # NE
-    ( 0, +1),  # E
-    (+1, +1),  # SE
-    (+1,  0),  # S
-    (+1, -1),  # SW
-    ( 0, -1),  # W
-    (-1, -1)   # NW
-], dtype=np.int32)
-
+# TODO: Make compatible with D-infinity
 
 
 def _load_geotiffs(dir_tif, acc_tif):
@@ -45,83 +32,97 @@ def _load_geotiffs(dir_tif, acc_tif):
     return dir_dem, acc_dem, nodata, transform, crs
 
 
-def _reconstruct_receivers(dir_dem, nodata):
+def _reconstruct_receivers(dir_dem):
     """
-    From a continuous flow-angle array, reconstruct the two discrete
-    receivers (lower/upper) and split-weights for D-infinity.
+    From a D8 flow-direction angle raster (0,45,…315°), pick each cell’s single downstream neighbor by
+    flooring the angle to the nearest 45° sector.
     """
     nrows, ncols = dir_dem.shape
 
-    r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)
-    r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)
-    r1_wts  = np.zeros((nrows, ncols), dtype=np.float64)
-    
-    r2_rows = np.full((nrows, ncols), -1, dtype=np.int32)
-    r2_cols = np.full((nrows, ncols), -1, dtype=np.int32)
-    r2_wts  = np.zeros((nrows, ncols), dtype=np.float64)
+    r_rows = np.zeros((nrows ,ncols), dtype=int)
+    r_cols = np.zeros((nrows, ncols), dtype=int)
 
+    # Loop over every cell except the border cells
     for i in range(nrows):
         for j in range(ncols):
-            a = dir_dem[i, j]
-            if a == nodata or np.isnan(a):
-                continue
-            k = int(a // 45) % 8
-            k2 = (k + 1) % 8
-            delta = (a % 45.0) / 45.0
-            r1_wts[i, j] = 1.0 - delta
-            r2_wts[i, j]  = delta
-            di_low, dj_low = nbr_offsets[k]
-            di_up,   dj_up = nbr_offsets[k2]
-            r1_rows[i, j] = i + di_low
-            r1_cols[i, j] = j + dj_low
-            r2_rows[i, j] = i + di_up
-            r2_cols[i, j] = j + dj_up
 
-    return (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
+            angle = dir_dem[i, j]
+
+            if math.isnan(angle):
+                # If angle is NaN, set to self-receive
+                r_rows[i, j] = i
+                r_cols[i, j] = j
+            else:
+                # Convert angle to neighbour offset
+                facet = int(angle // 45) % 8
+
+                # Get offset
+                di, dj = nbr_offsets[facet]
+
+                r_rows[i, j] = i + di
+                r_cols[i, j] = j + dj
+
+    return r_rows, r_cols
 
 
-def _identify_outlets(acc_dem, threshold, mask):
+def _identify_outlets(dir_dem, acc_dem, r_rows, r_cols, mask, threshold):
     """
-    Identify outlet cells based on flow accumulation and a threshold.
-    Returns a list of outlet indices.
+    Identify outlet cells as those whose flow receiver lies outside the grid or on masked ground,
+    or are pits/flats with sufficient accumulation.
+    Returns a flat list of outlet indices (i*ncols + j).
     """
-    nrows, ncols = acc_dem.shape
+    nrows, ncols = dir_dem.shape
     outlets = []
-    
+
     for i in range(nrows):
         for j in range(ncols):
-            if mask[i, j] or acc_dem[i, j] <= threshold:
+            # Skip masked cells
+            if mask[i,j]:
+                continue
+            # Skip cells with low flow accumulation
+            if acc_dem[i,j] < threshold:
                 continue
 
-            # Check if downstream terminus is out of bounds or masked
-            coords = [(i + di, j + dj) for di, dj in nbr_offsets]
-            if all(
-                (ri < 0 or ri >= nrows or rj < 0 or rj >= ncols or mask[ri, rj] or acc_dem[ri, rj] <= threshold)
-                for ri, rj in coords
+            angle = dir_dem[i, j]
+
+            # If the cell is a pit or flat (NaN angle), it's an outlet.
+            if math.isnan(angle):
+                outlets.append(i * ncols + j)
+                continue
+
+            facet = int(angle // 45) % 8
+            di, dj = nbr_offsets[facet]
+            ni, nj = i + di, j + dj
+
+            # True outlet if neighbor is off‐grid or masked
+            if (
+                ni < 0 or ni >= nrows or
+                nj < 0 or nj >= ncols or
+                mask[ni, nj]
             ):
                 outlets.append(i * ncols + j)
 
     return outlets
 
 
-def _build_reverse_adjacency(nrows, ncols, r1s, r2s, mask):
+def _build_reverse_adjacency(nrows, ncols, r_rows, r_cols, mask):
     """
     Build reverse adjacency list for upstream cells.
     """
-    r1_rows, r1_cols, _ = r1s
-    r2_rows, r2_cols, _ = r2s
-
     size = nrows * ncols
     upstream = [[] for _ in range(size)]
 
     for i in range(nrows):
         for j in range(ncols):
-            idx = i * ncols + j
             if mask[i, j]:
                 continue
-            for ri, rj in [(r1_rows[i,j], r1_cols[i,j]), (r2_rows[i,j], r2_cols[i,j])]:
-                if 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
-                    upstream[ri*ncols + rj].append(idx)
+
+            idx = i * ncols + j
+            ri, rj = r_rows[i, j], r_cols[i, j]
+
+            # if receiver is inside the grid and not masked, link it
+            if 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
+                upstream[ri * ncols + rj].append(idx)
 
     return upstream
 
@@ -172,30 +173,42 @@ def _polygonise_features(labels, transform, crs):
     return len(features), geojson
 
 
-def delineate_basin(dir_tif, acc_tif, threshold, out_geojson):
+def delineate_basin(dir_tif, acc_tif, out_geojson):
     """
     Delineate a basin using precomputed flow-direction and flow-accumulation TIFFs.
     """
-    print(f"\nDelineating basin from {dir_tif} and {acc_tif} with threshold {threshold}...")
+    print(f"\nDelineating basin from {dir_tif} and {acc_tif}...")
 
     # Load direction and accumulation arrays
     dir_dem, acc_dem, nodata, transform, crs = _load_geotiffs(dir_tif, acc_tif)
+
+    # Print accumulation range
+    print("Accumulation range:", 
+        np.nanmin(acc_dem), "–", np.nanmax(acc_dem))
 
     # TODO: Check if this over-filters the data
     # Mask ocean or no-data
     mask = (acc_dem <= 0) | np.isnan(acc_dem)
 
     # Reconstruct receivers & weights
-    r1s, r2s = _reconstruct_receivers(dir_dem, nodata)
+    r_rows, r_cols = _reconstruct_receivers(dir_dem)
+
+    threshold = 50
 
     # Identify outlets
-    outlets = _identify_outlets(acc_dem, threshold, mask)
+    outlets = _identify_outlets(dir_dem, acc_dem, r_rows, r_cols, mask, threshold)
+
+    # If no outlets found, exit early
+    if not outlets:
+        print("No outlets found. Exiting...")
+        return
+    print(f"Found {len(outlets)} outlets.")
 
     # Dimensions of the direction array
     nrows, ncols = dir_dem.shape
 
     # Build reverse adjacency
-    upstream = _build_reverse_adjacency(nrows, ncols, r1s, r2s, mask)
+    upstream = _build_reverse_adjacency(nrows, ncols, r_rows, r_cols, mask)
 
     # Flood-fill upstream
     labels = _flood_fill_upstream(nrows, ncols, upstream, outlets)
@@ -219,9 +232,9 @@ if __name__ == '__main__':
     """
     Main entry point for the basin delineation script.
     """
-    if len(sys.argv) != 5:
-        print('Usage: python basin_delineation.py <flow_angle.tif> <flow_acc.tif> <threshold> <output.geojson>')
+    if len(sys.argv) != 4:
+        print('Usage: python basin_delineation.py <flow_angle.tif> <flow_acc.tif> <output.geojson>')
         sys.exit(1)
-    _, angle_path, acc_path, thresh_str, out_geojson = sys.argv
+    _, angle_path, acc_path, out_geojson = sys.argv
 
-    delineate_basin(angle_path, acc_path, float(thresh_str), out_geojson)
+    delineate_basin(angle_path, acc_path, out_geojson)
