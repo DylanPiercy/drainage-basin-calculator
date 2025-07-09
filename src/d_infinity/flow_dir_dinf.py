@@ -2,7 +2,7 @@ import math
 import numpy as np
 
 from numba import njit, prange
-from utils import neighbour_offsets
+from utils import nbr_offsets
 
 
 @njit
@@ -30,10 +30,10 @@ def _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet):
     Compute slope and angle for a given facet around cell (i,j).
     Returns (slope, angle) or (-1.0, 0.0) if invalid.
     '''
-    drow, dcol = neighbour_offsets[facet]
+    drow, dcol = nbr_offsets[facet]
     facet2 = (facet + 1) & 7
 
-    drow2, dcol2 = neighbour_offsets[facet2]
+    drow2, dcol2 = nbr_offsets[facet2]
 
     n1r, n1c = i + drow, j + dcol
     n2r, n2c = i + drow2, j + dcol2
@@ -76,10 +76,10 @@ def _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts
 
     # Determine the facet and split weights based on the best angle
     facet = int(best_angle // 45.0) & 7
-    drow1, dcol1 = neighbour_offsets[facet]
+    drow1, dcol1 = nbr_offsets[facet]
 
     facet2 = (facet + 1) & 7
-    drow2, dcol2 = neighbour_offsets[facet2]
+    drow2, dcol2 = nbr_offsets[facet2]
 
     frac = (best_angle % 45.0) / 45.0
     w1 = 1.0 - frac
@@ -129,7 +129,7 @@ def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
             best_angle = 0.0
 
             # Evaluate each of the 8 facets around the cell
-            for facet in range(neighbour_offsets.shape[0]):
+            for facet in range(nbr_offsets.shape[0]):
 
                 # Evaluate slope and angle for this facet
                 slope, angle = _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet)

@@ -2,7 +2,7 @@ import math
 import numpy as np
 
 from numba import njit, prange
-from utils import neighbour_offsets
+from utils import nbr_offsets
 
 
 @njit(parallel=True)
@@ -34,7 +34,7 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
             # TODO: Test if using neighbour_offsets shape[0] yeilds the same result
             # Examine the 8 neighbors
             for facet in range(8):
-                drow, dcol = neighbour_offsets[facet]
+                drow, dcol = nbr_offsets[facet]
                 ni = i + drow
                 nj = j + dcol
                 z1 = dem[ni, nj]
@@ -57,7 +57,7 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
             if best_facet >= 0:
                 # Set flow direction and receiver
                 angles[i, j] = best_facet * 45.0
-                drow, dcol = neighbour_offsets[best_facet]
+                drow, dcol = nbr_offsets[best_facet]
                 r_rows[i, j] = i + drow
                 r_cols[i, j] = j + dcol
             else:

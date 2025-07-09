@@ -4,7 +4,7 @@ import numpy as np
 # Offsets to the eight neighboring cells relative to a central cell,
 # ordered clockwise starting from North (0°).
 # Each tuple is (drow, dcol).
-neighbour_offsets = np.array([
+nbr_offsets = np.array([
     (-1,  0),  # North
     (-1, +1),  # Northeast
     ( 0, +1),  # East
