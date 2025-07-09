@@ -1,4 +1,3 @@
-#!/usr/bin/env python3
 import sys
 import json
 from pathlib import Path
@@ -6,91 +5,67 @@ from pathlib import Path
 import folium
 from shapely.geometry import shape
 
+from utils import paths
+from .map_utils import setup_out_path, create_folium_map
 
-def get_geojson_center(geojson_path):
+
+def create_basins_layer(geojson_path: Path):
     """
-    Compute the geographic center (lat, lon) of all features in a GeoJSON file.
+    Creates a Folium GeoJson layer from a GeoJSON file containing basin geometries.
     """
-    with open(geojson_path) as f:
-        data = json.load(f)
-
-    xs = []  # latitudes of centroids
-    ys = []  # longitudes of centroids
-    for feat in data.get('features', []):
-        geom = shape(feat['geometry'])
-        # shapely uses (x, y) = (lon, lat)
-        lon, lat = geom.centroid.x, geom.centroid.y
-        xs.append(lat)
-        ys.append(lon)
-
-    if not xs or not ys:
-        print(f"No features found in GeoJSON: {geojson_path}. Cannot plot map.")
-        return None
-
-    return [sum(xs) / len(xs), sum(ys) / len(ys)]
-
-
-def plot_geojson(geojson_path, output_html=None, tiles='OpenStreetMap', zoom_start=10):
-    """
-    Load a polygon GeoJSON and plot it on a Folium map, saving to HTML.
-    """
-    print(f"\nPlotting GeoJSON: {geojson_path}")
-
     geojson_path = Path(geojson_path)
     if not geojson_path.exists():
         raise FileNotFoundError(f"GeoJSON not found: {geojson_path}")
 
-    # Determine output path
-    if output_html:
-        out_path = Path(output_html)
-    else:
-        project_root = Path.cwd()
-        maps_dir = project_root / 'outputs' / 'maps'
-        maps_dir.mkdir(parents=True, exist_ok=True)
-        stem = geojson_path.stem
-        out_path = maps_dir / f"{stem}_map.html"
+    with open(geojson_path) as f:
+        data = json.load(f)
 
-    # Compute map center
-    center = get_geojson_center(geojson_path)
-    if center is None:
-        print("Could not determine map center. Exiting.")
-        return None
+    xs = [shape(feat['geometry']).centroid.y for feat in data.get('features', [])]
+    ys = [shape(feat['geometry']).centroid.x for feat in data.get('features', [])]
 
-    m = folium.Map(location=center, zoom_start=zoom_start, tiles=tiles)
+    if not xs or not ys:
+        print(f"No features found in GeoJSON: {geojson_path}.")
+        return None, None
 
-    # Add GeoJSON layer
-    folium.GeoJson(
+    center = [sum(xs) / len(xs), sum(ys) / len(ys)]
+
+    layer = folium.GeoJson(
         str(geojson_path),
-        name='Layer',
+        name = 'Basins',
         style_function=lambda feat: {
-            'fillColor': '#0077be',
-            'color': '#003f5c',
-            'weight': 1,
-            'fillOpacity': 0.4,
+            'fillColor': '#0077be', 'color': '#003f5c', 'weight': 1.5, 'fillOpacity': 0.4
         },
-        tooltip=folium.GeoJsonTooltip(
-            fields=['basin_id'],
-            aliases=['Basin ID:'],
-            localize=True
-        )
-    ).add_to(m)
-
-    folium.LayerControl().add_to(m)
-
-    # Save map
-    m.save(str(out_path))
-    print(f"GeoJSON plotted to {out_path}")
-    return m
+        tooltip=folium.GeoJsonTooltip(fields=['basin_id'], aliases=['Basin ID:'], localize=True)
+    )
+    return layer, center
 
 
-def main():
-    if len(sys.argv) < 2 or len(sys.argv) > 3:
-        print("Usage: python plot_geojson.py <input.geojson> [output.html]")
-        sys.exit(1)
-    geojson_file = sys.argv[1]
-    output_html = sys.argv[2] if len(sys.argv) == 3 else None
-    plot_geojson(geojson_file, output_html)
+def create_basins_map(geojson_path: Path, output_html: Path = None, **kwargs):
+    """
+    Creates and saves a standalone map with the basins layer.
+    """
+    layer, center = create_basins_layer(geojson_path, **kwargs)
+    if not layer:
+        return
+
+    map = create_folium_map(center=center)
+    layer.add_to(map)
+    folium.LayerControl().add_to(map)
+
+    suffix = f"{paths.MAP_SUF}{paths.HTML_SUF}"
+    out_path = setup_out_path(geojson_path, paths.MAPS_DIR, suffix, output_html)
+
+    map.save(out_path)
+    print(f"Basin map saved to {out_path}")
+
+    return out_path
 
 
 if __name__ == '__main__':
-    main()
+    if (len(sys.argv) != 2):
+        print("Usage: python display_basins.py <input.geojson>")
+        sys.exit(1)
+
+    geojson_file = Path(sys.argv[1])
+
+    create_basins_map(geojson_file)
