@@ -8,9 +8,8 @@ import numpy as np
 
 from pathlib import Path
 from rasterio.features import shapes
-from utils import nbr_offsets
-
-# TODO: Make compatible with D-infinity
+from utils import nbr_offsets, THRESHOLD
+from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 
 def _load_geotiffs(dir_tif, acc_tif):
@@ -65,7 +64,7 @@ def _reconstruct_receivers(dir_dem):
     return r_rows, r_cols
 
 
-def _identify_outlets(dir_dem, acc_dem, r_rows, r_cols, mask, threshold):
+def _identify_outlets(dir_dem, acc_dem, mask):
     """
     Identify outlet cells as those whose flow receiver lies outside the grid or on masked ground,
     or are pits/flats with sufficient accumulation.
@@ -80,7 +79,7 @@ def _identify_outlets(dir_dem, acc_dem, r_rows, r_cols, mask, threshold):
             if mask[i,j]:
                 continue
             # Skip cells with low flow accumulation
-            if acc_dem[i,j] < threshold:
+            if acc_dem[i,j] < THRESHOLD:
                 continue
 
             angle = dir_dem[i, j]
@@ -173,11 +172,12 @@ def _polygonise_features(labels, transform, crs):
     return len(features), geojson
 
 
-def delineate_basin(dir_tif, acc_tif, out_geojson):
+def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     """
     Delineate a basin using precomputed flow-direction and flow-accumulation TIFFs.
     """
-    print(f"\nDelineating basin from {dir_tif} and {acc_tif}...")
+    print("\nDelineating D8 basins...")
+    print(f"Delineating from:\n   - {dir_tif}\n   - {acc_tif}")
 
     # Load direction and accumulation arrays
     dir_dem, acc_dem, nodata, transform, crs = _load_geotiffs(dir_tif, acc_tif)
@@ -186,17 +186,14 @@ def delineate_basin(dir_tif, acc_tif, out_geojson):
     print("Accumulation range:", 
         np.nanmin(acc_dem), "–", np.nanmax(acc_dem))
 
-    # TODO: Check if this over-filters the data
     # Mask ocean or no-data
     mask = (acc_dem <= 0) | np.isnan(acc_dem)
 
     # Reconstruct receivers & weights
     r_rows, r_cols = _reconstruct_receivers(dir_dem)
 
-    threshold = 50
-
     # Identify outlets
-    outlets = _identify_outlets(dir_dem, acc_dem, r_rows, r_cols, mask, threshold)
+    outlets = _identify_outlets(dir_dem, acc_dem, mask)
 
     # If no outlets found, exit early
     if not outlets:
@@ -217,24 +214,33 @@ def delineate_basin(dir_tif, acc_tif, out_geojson):
     features_count, geojson = _polygonise_features(labels, transform, crs)
 
     # Ensure output directory exists
-    out_dir = Path(out_geojson).parent
-    out_dir.mkdir(parents=True, exist_ok=True)
+    BASINS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Define output GeoJSON path
+    basin_geojson = BASINS_DIR / f"{dem_name}{D8_BASIN_SUF}"
 
     # Write output
-    with open(out_geojson, 'w') as f:
+    with open(basin_geojson, 'w') as f:
         json.dump(geojson, f)
 
     # Print summary
-    print(f"Wrote {features_count} basin polygons to {out_geojson}")
+    print(f"Mapped {features_count} basin polygons.")
+    print(f"Wrote: {basin_geojson}")
+
+    return basin_geojson
 
 
 if __name__ == '__main__':
     """
     Main entry point for the basin delineation script.
     """
+    # Check for correct number of command-line arguments
     if len(sys.argv) != 4:
-        print('Usage: python basin_delineation.py <flow_angle.tif> <flow_acc.tif> <output.geojson>')
+        print('Usage: python basin_delineation.py <flow_dir.tif> <flow_acc.tif> <basins.geojson>')
         sys.exit(1)
-    _, angle_path, acc_path, out_geojson = sys.argv
+    
+    # Collect file paths from command-line arguments
+    _, angle_path, acc_path, basins_path = sys.argv
 
-    delineate_basin(angle_path, acc_path, out_geojson)
+    # Delineate the D8 basin
+    delineate_d8_basin(angle_path, acc_path, basins_path)
