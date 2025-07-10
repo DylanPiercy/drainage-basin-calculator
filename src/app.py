@@ -7,9 +7,9 @@ from pathlib import Path
 
 from data_processing import process_single_dem
 from d_8 import compute_d8
-from d_infinity import compute_d_infinity
+from d_infinity import compute_d_inf
 from delineation import delineate_d8_basin, delineate_dinf_basin
-from gui import create_master_map
+from gui import create_master_map, create_map_acc
 
 from utils.paths import DATA_DIR, FILLED_DIR, OUT_DIR
 
@@ -50,12 +50,15 @@ def _process_dem(dem_path, to_use_d8, to_use_dinf):
     d8_dir_path, d8_acc_path = compute_d8(filled_dem) if to_use_d8 else (None, None)
 
     # Compute D-infinity flow direction
-    dinf_dir_path, dinf_acc_path = compute_d_infinity(filled_dem) if to_use_dinf else (None, None)
+    dinf_dir_path, dinf_acc_path = compute_d_inf(filled_dem) if to_use_dinf else (None, None)
+
+    print("\nCreating flow direction map...")
+    create_map_acc(dinf_acc_path)
 
     # Delineate basins
     dem_name = dem_path.stem
     d8_basins = delineate_d8_basin(d8_dir_path, d8_acc_path, dem_name) if to_use_d8 else None
-    dinf_basins = delineate_dinf_basin(dinf_dir_path, dinf_acc_path, dem_name) if to_use_dinf else None
+    # dinf_basins = delineate_dinf_basin(dinf_dir_path, dinf_acc_path, dem_name) if to_use_dinf else None
 
     # Plot the maps for D8
     create_master_map(
@@ -67,12 +70,12 @@ def _process_dem(dem_path, to_use_d8, to_use_dinf):
     ) if to_use_d8 else None
 
     # Plot the maps for D-infinity
-    create_master_map(
-        dem_path=dem_path,
-        dir_path=dinf_dir_path,
-        acc_path=dinf_acc_path,
-        basins_path=dinf_basins
-    ) if to_use_dinf else None
+    # create_master_map(
+    #     dem_path=dem_path,
+    #     dir_path=dinf_dir_path,
+    #     acc_path=dinf_acc_path,
+    #     basins_path=dinf_basins
+    # ) if to_use_dinf else None
     
     print(f"\nFinished processing {dem_path.name}\n")
 
@@ -84,8 +87,8 @@ def main():
     print("Starting the Drainage Basin Calculator...")
 
     # Set D8 and D-infinity computation methods
-    to_use_d8 = True
-    to_use_dinf = False
+    to_use_d8 = False
+    to_use_dinf = True
 
     # Initialise directories
     _initialise_dirs()

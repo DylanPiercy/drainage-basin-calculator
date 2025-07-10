@@ -7,7 +7,7 @@ from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
 from .map_creation import create_folium_map, setup_out_path
 from .map_creation import create_elevation_layer
 from .map_creation import create_dir_layer
-from .map_creation import create_acc_layer
+from .map_creation import create_acc_layer, create_acc_map
 from .map_creation import create_basins_layer
 
 # TODO: Add full error handling for file reading and layer creation.
@@ -60,6 +60,10 @@ def create_master_map(dem_path: Path,
     print(f"Wrote: {out_path}")
 
     return map
+
+
+def create_map_acc(acc_path: Path):
+    create_acc_map(acc_path)
 
 
 if __name__ == '__main__':
