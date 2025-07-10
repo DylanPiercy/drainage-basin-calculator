@@ -12,7 +12,7 @@ from .paths import (
     MAPS_DIR
 )
 
-from .constants import nbr_offsets, DEFAULT_OPACITY
+from .constants import nbr_offsets, DEFAULT_OPACITY, THRESHOLD
 from .d_utils import *
 
 __all__ = [
@@ -29,6 +29,7 @@ __all__ = [
     
     "nbr_offsets",
     "DEFAULT_OPACITY",
+    "THRESHOLD",
 
     "setup_output_dirs",
     "read_dem",

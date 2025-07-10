@@ -1,9 +1,6 @@
 import numpy as np
 
-
-# Offsets to the eight neighboring cells relative to a central cell,
-# ordered clockwise starting from North (0°).
-# Each tuple is (drow, dcol).
+# Offsets to the eight neighboring cells relative to a central cell.
 nbr_offsets = np.array([
     (-1,  0),  # North
     (-1, +1),  # Northeast
@@ -15,4 +12,8 @@ nbr_offsets = np.array([
     (-1, -1)   # Northwest
 ], dtype=np.int64)
 
+# Default opacity for plotting maps.
 DEFAULT_OPACITY = 0.7
+
+# Threshold for flow accumulation to consider a cell as an outlet.
+THRESHOLD = 50
