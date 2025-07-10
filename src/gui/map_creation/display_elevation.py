@@ -91,14 +91,19 @@ def create_elevation_map(tif_path: Path):
     """
     Creates and saves a standalone map with the elevation layer.
     """
+    # Create the layer from the GeoTIFF file
     layer, bounds = create_elevation_layer(tif_path)
+
+    # Create the Folium map and add the layer
     map = create_folium_map(bounds=bounds)
     layer.add_to(map)
     folium.LayerControl().add_to(map)
 
+    # Set up the output path
     suffix = f"_elevation{paths.MAP_SUF}{paths.HTML_SUF}"
     out_path = setup_out_path(tif_path, paths.ELEV_MAPS_DIR, suffix)
 
+    # Save the map to the output path
     map.save(out_path)
     print(f"Elevation map saved to {out_path}")
 
