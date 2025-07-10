@@ -8,6 +8,7 @@ from shapely.geometry import shape
 from utils import paths
 from .map_utils import setup_out_path, create_folium_map
 
+# TODO: Add full error handling and logging
 
 def _load_geojson_and_find_center(geojson_path: Path):
     """

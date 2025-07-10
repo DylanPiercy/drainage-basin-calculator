@@ -7,6 +7,8 @@ from PIL import Image
 
 from utils.paths import OUT_DIR
 
+# TODO: Add full error handling and logging
+
 def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
     """
     Create a standardized output HTML path in the given directory.
@@ -15,8 +17,7 @@ def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
     return out_dir / f"{in_path.stem}{suffix}"
 
 
-def image_to_data_uri(img_array: object,
-                        mode: str = 'RGBA') -> str:
+def image_to_data_uri(img_array: object, mode: str = 'RGBA') -> str:
     """Encode a NumPy array as a PNG Data URI."""
     img = Image.fromarray(img_array, mode=mode)
     buf = io.BytesIO()

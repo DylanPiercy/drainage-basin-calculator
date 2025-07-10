@@ -8,6 +8,7 @@ import folium
 from utils import paths
 from .map_utils import setup_out_path, image_to_data_uri, create_folium_map
 
+# TODO: Add full error handling and logging
 
 def _load_elevation_data(tif_path: Path):
     """
