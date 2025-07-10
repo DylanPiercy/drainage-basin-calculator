@@ -8,7 +8,7 @@ from pathlib import Path
 from data_processing import process_single_dem
 from d_8 import compute_d8
 from d_infinity import compute_d_infinity
-from delineation import delineate_basin
+from delineation import delineate_d8_basin, delineate_dinf_basin
 from gui import create_master_map
 
 from utils.paths import DATA_DIR, FILLED_DIR, OUT_DIR
@@ -19,7 +19,7 @@ def _initialise_dirs():
     Create the main directories for data, filled DEMs, and outputs.
     """
     DATA_DIR.mkdir(exist_ok=True)
-    FILLED_DIR.mkdir(exist_ok=True)
+    FILLED_DIR.mkdir(parents=True, exist_ok=True)
     OUT_DIR.mkdir(exist_ok=True)
 
 
@@ -36,7 +36,7 @@ def _get_dem_files():
     return sorted(dem_files)
 
 
-def _process_dem(dem_path):
+def _process_dem(dem_path, to_use_d8, to_use_dinf):
     """
     Process a single DEM file: fill, compute D8, compute D-infinity,
     delineate basins, and plot results.
@@ -47,29 +47,32 @@ def _process_dem(dem_path):
     filled_dem = process_single_dem(dem_path)
     
     # Compute D8 flow direction
-    d8_dir_path, d8_acc_path = compute_d8(filled_dem)
+    d8_dir_path, d8_acc_path = compute_d8(filled_dem) if to_use_d8 else (None, None)
 
     # Compute D-infinity flow direction
-    # dinf_dir_path, dinf_acc_path = compute_d_infinity(filled_dem)
-
-    # Set output GeoJSON path
-    d8_out_geojson = OUT_DIR / "basins" / f"{dem_path.stem}_d8_basin.geojson"
-    # dinf_out_geojson = OUT_DIR / "basins" / f"{dem_path.stem}_dinf_basin.geojson"
+    dinf_dir_path, dinf_acc_path = compute_d_infinity(filled_dem) if to_use_dinf else (None, None)
 
     # Delineate basins
-    delineate_basin(d8_dir_path, d8_acc_path, d8_out_geojson)
-    # delineate_basin(dinf_dir_path, dinf_acc_path, dinf_out_geojson)
+    dem_name = dem_path.stem
+    d8_basins = delineate_d8_basin(d8_dir_path, d8_acc_path, dem_name) if to_use_d8 else None
+    dinf_basins = delineate_dinf_basin(dinf_dir_path, dinf_acc_path, dem_name) if to_use_dinf else None
 
     # Plot the maps for D8
     create_master_map(
         dem_path=dem_path,
         dir_path=d8_dir_path,
         acc_path=d8_acc_path,
-        basins_path=d8_out_geojson
-    )
+        basins_path=d8_basins,
+        method="d8"
+    ) if to_use_d8 else None
 
     # Plot the maps for D-infinity
-    # plot_combined_map(dinf_out_geojson, d_inf_acc_path)
+    # create_master_map(
+    #     dem_path=dem_path,
+    #     dir_path=dinf_dir_path,
+    #     acc_path=dinf_acc_path,
+    #     basins_path=dinf_geojson
+    # ) if to_use_dinf else None
     
     print(f"\nFinished processing {dem_path.name}\n")
 
@@ -78,6 +81,12 @@ def main():
     """
     Main entry point for the application.
     """
+    print("Starting the Drainage Basin Calculator...")
+
+    # Set D8 and D-infinity computation methods
+    to_use_d8 = True
+    to_use_dinf = False
+
     # Initialise directories
     _initialise_dirs()
 
@@ -88,7 +97,7 @@ def main():
 
     # Process each DEM file
     for dem in dem_files:
-        _process_dem(dem)
+        _process_dem(dem, to_use_d8, to_use_dinf)
 
 
 if __name__ == '__main__':
