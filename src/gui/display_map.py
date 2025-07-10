@@ -42,7 +42,7 @@ def create_master_map(dem_path: Path,
     folium.LayerControl(collapsed=False).add_to(map)
 
     # Setup output path
-    suffix = f"_master{paths.MAP_SUF}{paths.HTML_SUF}"
+    suffix = f"{paths.MASTER_SUF}{paths.HTML_SUF}"
     out_path = setup_out_path(dem_path, paths.MAPS_DIR, suffix)
 
     # Save the map
