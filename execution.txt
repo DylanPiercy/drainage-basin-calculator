@@ -4,8 +4,8 @@ python src/data_processing/depression_filling.py
 -----------------------------------------------------------------------------------------------------
 
 # Show elevation on a map.
-python src/gui/map-creation/display_elevation.py data/N00E006.tif
-python src/gui/map-creation/display_elevation.py data/filled/N00E006_filled.tif
+python src/gui/map_creation/display_elevation.py data/N00E006.tif
+python src/gui/map_creation/display_elevation.py data/filled/N00E006_filled.tif
 
 -----------------------------------------------------------------------------------------------------
 
@@ -13,10 +13,10 @@ python src/gui/map-creation/display_elevation.py data/filled/N00E006_filled.tif
 python src/d_8/d_8.py data/filled/N00E006_filled.tif
 
 # Show flow direction on a map.
-python src/gui/map-creation/display_flow_dir.py outputs/d8_direction/N00E006_filled_d8_dir.tif
+python src/gui/map_creation/display_flow_dir.py outputs/d8_direction/N00E006_filled_d8_dir.tif
 
 # Show flow accumulation on a map.
-python src/gui/map-creation/display_flow_acc.py outputs/d8_accumulation/N00E006_filled_d8_acc.tif
+python src/gui/map_creation/display_flow_acc.py outputs/d8_accumulation/N00E006_filled_d8_acc.tif
 
 -----------------------------------------------------------------------------------------------------
 
@@ -24,10 +24,10 @@ python src/gui/map-creation/display_flow_acc.py outputs/d8_accumulation/N00E006_
 python src/d_infinity/d_infinity.py data/filled/N00E006_filled.tif
 
 # Show flow direction on a map.
-python src/gui/map-creation/display_flow_dir.py outputs/dinf_direction/N00E006_filled_dinf_dir.tif
+python src/gui/map_creation/display_flow_dir.py outputs/dinf_direction/N00E006_filled_dinf_dir.tif
 
 # Show flow accumulation on a map.
-python src/gui/map-creation/display_flow_acc.py outputs/dinf_accumulation/N00E006_filled_dinf_acc.tif
+python src/gui/map_creation/display_flow_acc.py outputs/dinf_accumulation/N00E006_filled_dinf_acc.tif
 
 -----------------------------------------------------------------------------------------------------
 
@@ -38,8 +38,8 @@ python src/delineation/basin_delineation.py   outputs/dinf_direction/N00E006_fil
 -----------------------------------------------------------------------------------------------------
 
 # Map basin using geojson
-python src/gui/map-creation/display_basins.py outputs/basins/N00E006_d8_basin.geojson
-python src/gui/map-creation/display_basins.py outputs/basins/N00E006_dinf_basin.geojson
+python src/gui/map_creation/display_basins.py outputs/basins/N00E006_d8_basin.geojson
+python src/gui/map_creation/display_basins.py outputs/basins/N00E006_dinf_basin.geojson
 
 -----------------------------------------------------------------------------------------------------
 
