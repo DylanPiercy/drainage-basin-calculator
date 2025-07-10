@@ -21,7 +21,7 @@ def _load_elevation_data(tif_path: Path):
         bounds = [[b.bottom, b.left], [b.top, b.right]]
     
     # Create a mask for nodata values
-    mask = (dem.data == nodata) | dem.mask
+    mask = (dem.data == nodata) | (dem.data <= 0) | dem.mask
 
     return dem.data, mask, bounds
 
