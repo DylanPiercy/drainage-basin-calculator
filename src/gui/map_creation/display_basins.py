@@ -9,34 +9,55 @@ from utils import paths
 from .map_utils import setup_out_path, create_folium_map
 
 
-def create_basins_layer(geojson_path: Path):
+def _load_geojson_and_find_center(geojson_path: Path):
     """
-    Creates a Folium GeoJson layer from a GeoJSON file containing basin geometries.
+    Loads GeoJSON data from a file and calculate the center of all features.
     """
+    # Check if the file exists
     geojson_path = Path(geojson_path)
     if not geojson_path.exists():
         raise FileNotFoundError(f"GeoJSON not found: {geojson_path}")
 
+    # Load the GeoJSON data
     with open(geojson_path) as f:
         data = json.load(f)
 
-    xs = [shape(feat['geometry']).centroid.y for feat in data.get('features', [])]
-    ys = [shape(feat['geometry']).centroid.x for feat in data.get('features', [])]
-
-    if not xs or not ys:
+    # Check if the GeoJSON contains features
+    features = data.get('features', [])
+    if not features:
         print(f"No features found in GeoJSON: {geojson_path}.")
         return None, None
 
+    # Calculate the centroid for each feature and find the average
+    xs = [shape(feat['geometry']).centroid.y for feat in features]
+    ys = [shape(feat['geometry']).centroid.x for feat in features]
+
     center = [sum(xs) / len(xs), sum(ys) / len(ys)]
 
+    return data, center
+
+
+def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
+    """
+    Creates a Folium GeoJson layer from a GeoJSON file containing basin geometries.
+    """
+    # Load data and calculate the center point
+    geojson_data, center = _load_geojson_and_find_center(geojson_path)
+
+    # If no data or center could be determined, return None
+    if not geojson_data:
+        return None, None
+
+    # Create the styled map layer
     layer = folium.GeoJson(
-        str(geojson_path),
-        name = 'Basins',
+        geojson_data,
+        name=name,
         style_function=lambda feat: {
             'fillColor': '#0077be', 'color': '#003f5c', 'weight': 1.5, 'fillOpacity': 0.4
         },
         tooltip=folium.GeoJsonTooltip(fields=['basin_id'], aliases=['Basin ID:'], localize=True)
     )
+
     return layer, center
 
 
@@ -44,17 +65,21 @@ def create_basins_map(geojson_path: Path, output_html: Path = None, **kwargs):
     """
     Creates and saves a standalone map with the basins layer.
     """
+    # Load the GeoJSON and create the basins layer
     layer, center = create_basins_layer(geojson_path, **kwargs)
     if not layer:
         return
 
+    # Create the Folium map and add the layer
     map = create_folium_map(center=center)
     layer.add_to(map)
     folium.LayerControl().add_to(map)
 
+    # Set up the output path
     suffix = f"{paths.MAP_SUF}{paths.HTML_SUF}"
     out_path = setup_out_path(geojson_path, paths.MAPS_DIR, suffix, output_html)
 
+    # Save the map to the output path
     map.save(out_path)
     print(f"Basin map saved to {out_path}")
 
