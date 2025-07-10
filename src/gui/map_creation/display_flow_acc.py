@@ -96,7 +96,7 @@ def create_acc_map(tif_path: Path):
     folium.LayerControl().add_to(map)
 
     # Set up the output path
-    suffix = f"_flow_acc{paths.MAP_SUF}{paths.HTML_SUF}"
+    suffix = f"_flow_acc{paths.MAP_SUF}"
     out_path = setup_out_path(tif_path, paths.ACC_MAPS_DIR, suffix)
 
     # Save the map to the output path

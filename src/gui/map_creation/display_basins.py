@@ -77,7 +77,7 @@ def create_basins_map(geojson_path: Path, output_html: Path = None, **kwargs):
     folium.LayerControl().add_to(map)
 
     # Set up the output path
-    suffix = f"{paths.MAP_SUF}{paths.HTML_SUF}"
+    suffix = f"{paths.MAP_SUF}"
     out_path = setup_out_path(geojson_path, paths.MAPS_DIR, suffix, output_html)
 
     # Save the map to the output path

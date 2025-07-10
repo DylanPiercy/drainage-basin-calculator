@@ -93,7 +93,7 @@ def _fill_all_dems(dem_files):
         print(f"[{dem_num} / {all_dems_count}] Filling depressions in {dem_path}...")
 
         # Set output path
-        out_name = dem_path.stem + FILLED_SUF + ".tif"
+        out_name = dem_path.stem + FILLED_SUF
         out_file = FILLED_DIR / out_name
 
         # Check if output already exists
@@ -119,7 +119,7 @@ def process_single_dem(dem_path):
     FILLED_DIR.mkdir(exist_ok=True)
 
     # Set output path for the filled DEM
-    out_name = dem_path.stem + FILLED_SUF + ".tif"
+    out_name = dem_path.stem + FILLED_SUF
     out_file = FILLED_DIR / out_name
 
     # If the filled DEM already exists, skip processing

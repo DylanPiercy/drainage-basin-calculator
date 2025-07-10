@@ -25,19 +25,21 @@ DIR_MAPS_DIR = OUT_DIR / "direction_maps"
 ACC_MAPS_DIR = OUT_DIR / "accumulation_maps"
 
 # File Suffixes
-TIF_SUF = ".tif"
-GEOJSON_SUF = ".geojson"
-HTML_SUF = ".html"
+_TIF_SUF = ".tif"
+_GEOJSON_SUF = ".geojson"
+_HTML_SUF = ".html"
 
 # Filename Fragments
-FILLED_SUF = "_filled"
-MAP_SUF = "_map"
+FILLED_SUF = "_filled" + _TIF_SUF
+MAP_SUF = "_map" + _HTML_SUF
 MASTER_SUF = "_master" + MAP_SUF
+D8_MASTER_SUF = "_d8" + MASTER_SUF
+DINF_MASTER_SUF = "_dinf" + MASTER_SUF
 
-D8_DIR_SUF = "_d8_dir"
-D8_ACC_SUF = "_d8_acc"
-D8_BASIN_SUF = "_d8_basin"
+D8_DIR_SUF = "_d8_dir" + _TIF_SUF
+D8_ACC_SUF = "_d8_acc" + _TIF_SUF
+D8_BASIN_SUF = "_d8_basin" + _GEOJSON_SUF
 
-DINF_DIR_SUF = "_dinf_dir"
-DINF_ACC_SUF = "_dinf_acc"
-DINF_BASIN_SUF = "_dinf_basin"
+DINF_DIR_SUF = "_dinf_dir" + _TIF_SUF
+DINF_ACC_SUF = "_dinf_acc" + _TIF_SUF
+DINF_BASIN_SUF = "_dinf_basin" + _GEOJSON_SUF

@@ -101,7 +101,7 @@ def create_elevation_map(tif_path: Path):
     folium.LayerControl().add_to(map)
 
     # Set up the output path
-    suffix = f"_elevation{paths.MAP_SUF}{paths.HTML_SUF}"
+    suffix = f"_elevation{paths.MAP_SUF}"
     out_path = setup_out_path(tif_path, paths.ELEV_MAPS_DIR, suffix)
 
     # Save the map to the output path

@@ -32,8 +32,8 @@ def setup_output_dirs(stem: str, method: str = "dinfinity"):
     acc_dir.mkdir(parents=True, exist_ok=True)
 
     # Build the filenames.
-    direction_tif = direction_dir / f"{stem}{dir_suffix}.tif"
-    acc_tif       = acc_dir       / f"{stem}{acc_suffix}.tif"
+    direction_tif = direction_dir / f"{stem}{dir_suffix}"
+    acc_tif       = acc_dir       / f"{stem}{acc_suffix}"
 
     return direction_tif, acc_tif
 
@@ -64,4 +64,4 @@ def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata):
     with rasterio.open(path, 'w', **profile) as dst:
         dst.write(array.astype(dtype), 1)
 
-    print(f"Wrote {path}")
+    print(f"Wrote: {path}")
