@@ -67,12 +67,12 @@ def _process_dem(dem_path, to_use_d8, to_use_dinf):
     ) if to_use_d8 else None
 
     # Plot the maps for D-infinity
-    # create_master_map(
-    #     dem_path=dem_path,
-    #     dir_path=dinf_dir_path,
-    #     acc_path=dinf_acc_path,
-    #     basins_path=dinf_geojson
-    # ) if to_use_dinf else None
+    create_master_map(
+        dem_path=dem_path,
+        dir_path=dinf_dir_path,
+        acc_path=dinf_acc_path,
+        basins_path=dinf_basins
+    ) if to_use_dinf else None
     
     print(f"\nFinished processing {dem_path.name}\n")
 
