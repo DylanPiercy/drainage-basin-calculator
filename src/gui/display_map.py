@@ -1,15 +1,16 @@
 #!/usr/bin/env python3
 import sys
-from pathlib import Path
 import folium
+from pathlib import Path
 
-# Custom modules
 from utils import paths
 from .map_creation import create_folium_map, setup_out_path
 from .map_creation import create_elevation_layer
 from .map_creation import create_dir_layer
 from .map_creation import create_acc_layer
 from .map_creation import create_basins_layer
+
+# TODO: Add full error handling for file reading and layer creation.
 
 def create_master_map(dem_path: Path,
                       dir_path: Path,
@@ -22,37 +23,40 @@ def create_master_map(dem_path: Path,
     """
     print("\nGenerating map with all data layers...")
 
-    # --- Create all individual layers ---
+    # Create all individual layers
     # The bounds from the elevation layer will be used to center the map.
     elevation_layer, map_bounds = create_elevation_layer(dem_path)
     direction_layer, _ = create_dir_layer(dir_path)
     accumulation_layer, _ = create_acc_layer(acc_path)
     basins_layer, _ = create_basins_layer(basins_path)
 
-    # --- Create the base map ---
+    # Create the base map
     map = create_folium_map(bounds=map_bounds)
 
-    # --- Add layers to the map ---
-    # Add raster layers first to ensure they are underneath the vector layer.
+    # Add layers to the map
     elevation_layer.add_to(map)
     direction_layer.add_to(map)
     accumulation_layer.add_to(map)
     if basins_layer:
         basins_layer.add_to(map)
-
-    # --- Finalize and save the map ---
     folium.LayerControl(collapsed=False).add_to(map)
 
+    # Setup output path
     suffix = f"_master{paths.MAP_SUF}{paths.HTML_SUF}"
-    # Use the DEM's name as the base for the output file
     out_path = setup_out_path(dem_path, paths.MAPS_DIR, suffix)
 
+    # Save the map
     map.save(out_path)
     print(f"Map saved to {out_path}")
 
     return map
 
+
 if __name__ == '__main__':
+    """
+    Main entry point for the script. Expects four command-line arguments:
+    """
+    # Check for correct number of command-line arguments
     if len(sys.argv) != 5:
         print("Usage: python display_map.py <dem.tif> <direction.tif> <accumulation.tif> <basins.geojson>")
         sys.exit(1)
