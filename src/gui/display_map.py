@@ -3,7 +3,7 @@ import sys
 import folium
 from pathlib import Path
 
-from utils import paths
+from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
 from .map_creation import create_folium_map, setup_out_path
 from .map_creation import create_elevation_layer
 from .map_creation import create_dir_layer
@@ -15,13 +15,24 @@ from .map_creation import create_basins_layer
 def create_master_map(dem_path: Path,
                       dir_path: Path,
                       acc_path: Path,
-                      basins_path: Path
+                      basins_path: Path,
+                      method: str = "dinf"
                     ):
     """
     Generates a master Folium map with elevation, direction, accumulation,
     and basin layers from the corresponding data files.
     """
-    print("\nGenerating map with all data layers...")
+
+    if method == "d8":
+        suffix = f"{D8_MASTER_SUF}"
+        print(f"\nGenerating D8 map with all data layers...")
+    elif method == "dinf":
+        suffix = f"{DINF_MASTER_SUF}"
+        print(f"\nGenerating D-infinity map with all data layers...")
+    else:
+        raise ValueError(f"Unknown method '{method}'. Use 'd8' or 'dinf'.")
+    
+    print(f"Mapping from:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
 
     # Create all individual layers
     # The bounds from the elevation layer will be used to center the map.
@@ -42,12 +53,11 @@ def create_master_map(dem_path: Path,
     folium.LayerControl(collapsed=False).add_to(map)
 
     # Setup output path
-    suffix = f"{paths.MASTER_SUF}{paths.HTML_SUF}"
-    out_path = setup_out_path(dem_path, paths.MAPS_DIR, suffix)
+    out_path = setup_out_path(dem_path, MAPS_DIR, suffix)
 
     # Save the map
     map.save(out_path)
-    print(f"Map saved to {out_path}")
+    print(f"Wrote: {out_path}")
 
     return map
 
