@@ -12,7 +12,7 @@ from .paths import (
     MAPS_DIR
 )
 
-from .constants import nbr_offsets
+from .constants import nbr_offsets, DEFAULT_OPACITY
 from .d_utils import *
 
 __all__ = [
@@ -28,6 +28,8 @@ __all__ = [
     "MAPS_DIR",
     
     "nbr_offsets",
+    "DEFAULT_OPACITY",
+
     "parse_args",
     "setup_output_dirs",
     "read_dem",

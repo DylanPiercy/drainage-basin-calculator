@@ -14,3 +14,5 @@ nbr_offsets = np.array([
     ( 0, -1),  # West
     (-1, -1)   # Northwest
 ], dtype=np.int64)
+
+DEFAULT_OPACITY = 0.7
