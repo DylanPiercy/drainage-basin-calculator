@@ -30,7 +30,6 @@ __all__ = [
     "nbr_offsets",
     "DEFAULT_OPACITY",
 
-    "parse_args",
     "setup_output_dirs",
     "read_dem",
     "write_tiff"
