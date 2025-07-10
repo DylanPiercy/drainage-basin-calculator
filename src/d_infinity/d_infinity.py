@@ -39,7 +39,7 @@ def _compute_accumulation(dem: np.ndarray, nodata: float, rec1: tuple, rec2: tup
     return calc_flow_accumulation(dem, nodata, rec1, rec2)
 
 
-def compute_d_infinity(in_dem: Path, out_dir: Path):
+def compute_d_infinity(in_dem: Path):
     """
     Main function to compute D-infinity flow direction and accumulation
     and save the results as GeoTIFFs.
@@ -47,7 +47,7 @@ def compute_d_infinity(in_dem: Path, out_dir: Path):
     print("\nComputing D-infinity...")
 
     # Setup output directories
-    dir_tif, acc_tif = setup_output_dirs(out_dir, in_dem.stem)
+    dir_tif, acc_tif = setup_output_dirs(in_dem.stem)
 
     # Read the input DEM
     dem, nodata, transform, profile = read_dem(in_dem)
@@ -63,13 +63,6 @@ def compute_d_infinity(in_dem: Path, out_dir: Path):
     write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
     write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
 
-    # TODO: Remove the below plotting code after testing.
-    # Plot the flow accumulation
-    # plt.imshow(np.log1p(accumulations),  cmap='viridis')
-    # plt.colorbar(label='log(1 + accumulation)')
-    # plt.show()
-    # End of plotting code
-
     return dir_tif, acc_tif
 
 
@@ -77,10 +70,15 @@ if __name__ == '__main__':
     """
     Run the main function when this script is executed.
     """
-    # Parse command-line arguments
-    args = parse_args()
-    in_dem = Path(args.input)
-    out_dir = Path(args.out_dir)
-    out_dir.mkdir(parents=True, exist_ok=True)
+    import sys
 
-    compute_d_infinity()
+    # Check for correct number of command-line arguments
+    if len(sys.argv) != 2:
+        print("Usage: python d_infinity.py <input_dem.tif>")
+        exit(1)
+
+    # Parse command-line arguments
+    in_dem = Path(sys.argv[1])
+
+    # Compute D-infinity flow direction and accumulation
+    _, _ = compute_d_infinity(in_dem)

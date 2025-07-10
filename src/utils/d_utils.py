@@ -3,56 +3,31 @@ import argparse
 import numpy as np
 from pathlib import Path
 
+from .paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
+                    D8_DIR_SUF, D8_ACC_SUF, DINF_DIR_SUF, DINF_ACC_SUF)
 
-def parse_args(method: str = "dinfinity"):
-    """
-    Parse command-line arguments for D-infinity or D8 algorithm.
-    """
-    method = method.lower()
+# TODO: Add proper error handling
 
-    if method == "d8":
-        algorithm = "D8"
-    elif method in ("dinfinity", "d-infinity", "dinf"):
-        algorithm = "D-infinity"
-    else:
-        raise ValueError(f"Unknown method '{method}'; expected 'd8' or 'dinfinity'")
-
-    parser = argparse.ArgumentParser(
-        description=f"Compute {algorithm} flow direction and accumulation and save GeoTIFFs"
-    )
-    parser.add_argument(
-        '-i', '--input', required=True,
-        help='Input DEM GeoTIFF'
-    )
-    parser.add_argument(
-        '-o', '--out-dir', default='outputs',
-        help='Output directory for GeoTIFFs'
-    )
-    return parser.parse_args()
-
-
-def setup_output_dirs(base_dir: Path, stem: str, method: str = "dinfinity"):
+def setup_output_dirs(stem: str, method: str = "dinfinity"):
     """
     Create and return output paths for flow-direction and flow-accumulation TIFFs.
     """
     method = method.lower()
 
     if method == "d8":
-        dir_name    = "d8_direction"
-        acc_name    = "d8_accumulation"
-        dir_suffix  = "_d8_dir"
-        acc_suffix  = "_d8_acc"
-    elif method in ("dinfinity", "d-infinity", "dinf"):
-        dir_name    = "dinf_direction"
-        acc_name    = "dinf_accumulation"
-        dir_suffix  = "_dinf_dir"
-        acc_suffix  = "_dinf_acc"
+        direction_dir   = D8_DIR_DIR
+        acc_dir         = D8_ACC_DIR
+        dir_suffix      = D8_DIR_SUF
+        acc_suffix      = D8_ACC_SUF
+    elif method in ("dinfinity", "dinf"):
+        direction_dir   = DINF_DIR_DIR
+        acc_dir         = DINF_ACC_DIR
+        dir_suffix      = DINF_DIR_SUF
+        acc_suffix      = DINF_ACC_SUF
     else:
         raise ValueError(f"Unknown method '{method}'; expected 'd8' or 'dinfinity'")
 
     # Make the directories.
-    direction_dir = base_dir / dir_name
-    acc_dir       = base_dir / acc_name
     direction_dir.mkdir(parents=True, exist_ok=True)
     acc_dir.mkdir(parents=True, exist_ok=True)
 
