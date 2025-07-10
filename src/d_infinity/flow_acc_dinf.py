@@ -1,7 +1,5 @@
 import numpy as np
-from numba import njit
 
-# @njit
 def calc_flow_accumulation(dem, nodata, recs1, recs2):
     """
     Compute flow accumulation for a DEM using D-infinity split-weights.
@@ -17,27 +15,32 @@ def calc_flow_accumulation(dem, nodata, recs1, recs2):
     acc = np.ones((nrows, ncols), dtype=np.float64)
     acc[dem == nodata] = 0.0  # Set nodata cells to zero accumulation
 
-    # Flatten the DEM getting valid, non‐nodata cells 
-    flat = np.nonzero(dem.ravel() != nodata)[0]
-
-    # Use a value lower than any real elevation for nodata
-    min_e = np.nanmin(np.where(flat != nodata, flat, np.nan))
-    flat[flat == nodata] = min_e - 1.0
-
-    # Sort by elevation descending: highest elevations first
+    # Get the 1D indices of all valid, non-nodata cells
     elev_flat = dem.ravel()
-    order = flat[np.argsort(-elev_flat[flat])]
+    valid_indices = np.nonzero(elev_flat != nodata)[0]
+
+    # Sort indices by elevation descending: highest elevations first
+    order = valid_indices[np.argsort(-elev_flat[valid_indices])]
 
     # Propagate flows in order
     for idx in order:
         i, j = divmod(int(idx), ncols)
-        # Primary
+        current_acc = acc[i, j]
+
+        # Skip if there's no flow to propagate
+        if current_acc == 0:
+            continue
+
+        # Primary receiver
         rr, cc, w = int(r1_rows[i,j]), int(r1_cols[i,j]), r1_wts[i,j]
-        if 0 <= rr < nrows and 0 <= cc < ncols:
-            acc[rr,cc] += acc[i,j] * w
-        # Secondary
+        # Only add flow if the receiver is a different cell
+        if (rr != i or cc != j) and (0 <= rr < nrows and 0 <= cc < ncols):
+            acc[rr,cc] += current_acc * w
+
+        # Secondary receiver
         rr2, cc2, w2 = int(r2_rows[i,j]), int(r2_cols[i,j]), r2_wts[i,j]
-        if 0 <= rr2 < nrows and 0 <= cc2 < ncols:
-            acc[rr2,cc2] += acc[i,j] * w2
+        # Only add flow if the receiver is a different cell
+        if (rr2 != i or cc2 != j) and (0 <= rr2 < nrows and 0 <= cc2 < ncols):
+            acc[rr2,cc2] += current_acc * w2
 
     return acc

@@ -52,7 +52,15 @@ def _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet):
 
     slope_x, slope_y = _compute_plane_gradient(z0, dx1, dy1, z1, dx2, dy2, z2)
     slope = math.hypot(slope_x, slope_y)
-    angle = (math.degrees(math.atan2(slope_y, slope_x)) + 360.0) % 360.0
+
+    # angle = (math.degrees(math.atan2(slope_y, slope_x)) + 360.0) % 360.0
+
+    math_angle = math.degrees(math.atan2(slope_y, slope_x))
+
+    # Convert the mathematical angle (0° = East) to a compass angle
+    # (0° = North) to match the nbr_offsets convention.
+    angle = (450.0 - math_angle) % 360.0
+
     return slope, angle
 
 
@@ -138,10 +146,15 @@ def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
                     best_slope = slope
                     best_angle = angle
 
-            angles[i, j] = best_angle
+            # If a positive slope was found, assign the angle. Otherwise, it's a pit.
+            if best_slope > 0.0:
+                angles[i, j] = best_angle
+            else:
+                angles[i, j] = np.nan # This cell is a pit or flat
 
-            # Assign receivers based on angle
+            # Assign receivers based on angle (now correctly handles pits)
             _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts, i, j)
+
 
     return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
 
