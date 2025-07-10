@@ -5,6 +5,9 @@ import numpy as np
 from pathlib import Path
 from scipy import ndimage
 
+from utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR
+
+# TODO: Add error handling
 
 # Initialize WhiteboxTools
 _wbt = whitebox.WhiteboxTools()
@@ -15,26 +18,18 @@ def _find_dems():
     Scan the ../data directory for all .tif DEM files to process.
     Creates a directory for processed files if it doesn't exist.
     """
-    # Determine path of the project root
-    src_dir = Path(__file__).resolve().parent
-    project_root = src_dir.parents[1]
-
-    # Define data directories
-    data_dir = project_root / "data"
-    processed_dir = data_dir / "filled"
-
     # Create the processed directory if it doesn't exist
-    processed_dir.mkdir(exist_ok=True)
+    FILLED_DIR.mkdir(exist_ok=True)
 
     # Find all .tif files in the data directory
-    dem_files = list(data_dir.glob("*.tif"))
+    dem_files = list(DATA_DIR.glob("*.tif"))
 
     # If no DEM files found, print a message and return
     if not dem_files:
-        print("No DEM files found in:", data_dir)
+        print("No DEM files found in:", DATA_DIR)
         return
 
-    return dem_files, processed_dir
+    return dem_files
 
 
 def _my_callback(value):
@@ -81,7 +76,7 @@ def _fill_dem(dem_path, out_path):
         dst.write(arr, 1)
 
 
-def _fill_all_dems(dem_files, processed_dir):
+def _fill_all_dems(dem_files):
     """
     Fill depressions in all DEM files found in the data directory.
     Outputs are saved in the processed directory with a '_filled' suffix.
@@ -98,44 +93,45 @@ def _fill_all_dems(dem_files, processed_dir):
         print(f"[{dem_num} / {all_dems_count}] Filling depressions in {dem_path}...")
 
         # Set output path
-        out_name = dem_path.stem + "_filled.tif"
-        out_path = processed_dir / out_name
+        out_name = dem_path.stem + FILLED_SUF + ".tif"
+        out_file = FILLED_DIR / out_name
 
         # Check if output already exists
-        if out_path.exists():
-            print(f"[{dem_num} / {all_dems_count}] Done: Output already exists: {out_path}. Skipping...")
+        if out_file.exists():
+            print(f"[{dem_num} / {all_dems_count}] Done: Output already exists: {out_file}. Skipping...")
             continue
 
         # Fill depressions in the DEM
         try:
-            _fill_dem(dem_path, out_path)
-            print(f"[{dem_num} / {all_dems_count}] Done: Filled depressions saved to {out_path}.")
+            _fill_dem(dem_path, out_file)
+            print(f"[{dem_num} / {all_dems_count}] Done: Filled depressions saved to {out_file}.")
 
         except Exception as e:
             print(f"[{dem_num} / {all_dems_count}] Error: Failed to process {dem_path}: {e}")
             continue        
 
 
-def process_single_dem(dem_path, filled_dir):
+def process_single_dem(dem_path):
     """
     Public function to fill depressions in a single DEM file.
     """
     # Check if the processed directory exists, create if not
-    filled_dir.mkdir(exist_ok=True)
+    FILLED_DIR.mkdir(exist_ok=True)
 
     # Set output path for the filled DEM
-    filled_dem = filled_dir / (dem_path.stem + "_filled.tif")
+    out_name = dem_path.stem + FILLED_SUF + ".tif"
+    out_file = FILLED_DIR / out_name
 
     # If the filled DEM already exists, skip processing
-    if filled_dem.exists():
-        print(f"Filled DEM already exists: {filled_dem}. Skipping...")
-        return filled_dem
+    if out_file.exists():
+        print(f"Filled DEM already exists: {out_file}. Skipping...")
+        return out_file
 
     # Fill depressions in the specified DEM file
-    _fill_dem(dem_path, filled_dem)
-    print(f"Filled depressions in {dem_path}.\nOutput saved to {filled_dir}.")
+    _fill_dem(dem_path, out_file)
+    print(f"Filled depressions in {dem_path}.\nOutput saved to {FILLED_DIR}.")
 
-    return filled_dem
+    return out_file
 
 
 def process_dems():
@@ -144,19 +140,19 @@ def process_dems():
     Scans for DEM files and processes them.
     """
     # Find all DEM files in the data directory
-    dem_files, processed_dir = _find_dems()
+    dem_files = _find_dems()
 
     # If no DEM files found, print a message and return
     if dem_files is None:
         print("No DEM files found to process.")
         return
     
-    print(f"Found {len(dem_files)} DEM files to process in {processed_dir}.")
+    print(f"Found {len(dem_files)} DEM files to process in {FILLED_DIR}.")
 
     # Fill depressions in all DEMs
-    _fill_all_dems(dem_files, processed_dir)
+    _fill_all_dems(dem_files)
 
-    print(f"All DEMs processed. Filled DEMs saved to {processed_dir}.")
+    print(f"All DEMs processed. Filled DEMs saved to {FILLED_DIR}.")
 
 
 if __name__ == "__main__":
