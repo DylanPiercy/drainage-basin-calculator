@@ -52,30 +52,35 @@ def _process_dem(dem_path, to_use_d8, to_use_dinf):
     # Compute D-infinity flow direction
     dinf_dir_path, dinf_acc_path = compute_d_inf(filled_dem) if to_use_dinf else (None, None)
 
-    print("\nCreating flow direction map...")
-    create_map_acc(dinf_acc_path)
-
     # Delineate basins
     dem_name = dem_path.stem
     d8_basins = delineate_d8_basin(d8_dir_path, d8_acc_path, dem_name) if to_use_d8 else None
-    # dinf_basins = delineate_dinf_basin(dinf_dir_path, dinf_acc_path, dem_name) if to_use_dinf else None
+    dinf_basins = delineate_dinf_basin(dinf_dir_path, dinf_acc_path, dem_name) if to_use_dinf else None
 
     # Plot the maps for D8
-    create_master_map(
-        dem_path=dem_path,
-        dir_path=d8_dir_path,
-        acc_path=d8_acc_path,
-        basins_path=d8_basins,
-        method="d8"
-    ) if to_use_d8 else None
+    if to_use_d8:
+        try:
+            create_master_map(
+                dem_path=dem_path,
+                dir_path=d8_dir_path,
+                acc_path=d8_acc_path,
+                basins_path=d8_basins,
+                method="d8"
+            )
+        except ValueError as e:
+            print(f"Error: {e}")
 
     # Plot the maps for D-infinity
-    # create_master_map(
-    #     dem_path=dem_path,
-    #     dir_path=dinf_dir_path,
-    #     acc_path=dinf_acc_path,
-    #     basins_path=dinf_basins
-    # ) if to_use_dinf else None
+    if to_use_dinf:
+        try:
+            create_master_map(
+                dem_path=dem_path,
+                dir_path=dinf_dir_path,
+                acc_path=dinf_acc_path,
+                basins_path=dinf_basins
+            )
+        except ValueError as e:
+            print(f"Error: {e}")
     
     print(f"\nFinished processing {dem_path.name}\n")
 
@@ -87,7 +92,7 @@ def main():
     print("Starting the Drainage Basin Calculator...")
 
     # Set D8 and D-infinity computation methods
-    to_use_d8 = False
+    to_use_d8 = True
     to_use_dinf = True
 
     # Initialise directories
