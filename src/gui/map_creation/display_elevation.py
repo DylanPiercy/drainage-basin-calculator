@@ -79,7 +79,7 @@ def create_elevation_layer(tif_path, opacity: float = 0.7, name: str = 'Elevatio
     # Load data and create a mask for nodata values
     data, mask, bounds = _load_elevation_data(tif_path)
 
-    if not data or not bounds:
+    if data.size == 0 or bounds is None:
         return None, None
     
     # Normalize the elevation data

@@ -76,7 +76,7 @@ def create_acc_layer(tif_path, opacity: float = 0.7, name: str = 'Flow Accumulat
     data, mask, bounds = _load_accumulation_data(tif_path)
 
     # If no data or bounds found, return None
-    if not data or not bounds:
+    if data.size == 0 or bounds is None:
         return None, None
 
     # Normalize the data for visualization

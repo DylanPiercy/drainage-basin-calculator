@@ -53,7 +53,7 @@ def create_basins_layer(geojson_path, name: str = 'Basins'):
     geojson_data, center = _load_geojson_and_find_center(geojson_path)
     
     # If no data or center found, return None
-    if not geojson_data or not center:
+    if not geojson_data:
         return None, None
 
     # Create the styled map layer

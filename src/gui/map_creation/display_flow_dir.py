@@ -9,7 +9,6 @@ import colorsys
 from utils import paths
 from .map_utils import setup_out_path, image_to_data_uri, create_folium_map
 
-# TODO: Add full error handling and logging
 
 def _load_direction_data(tif_path: Path):
     """
@@ -67,7 +66,7 @@ def create_dir_layer(tif_path: Path, opacity=0.7, name='Flow Direction'):
     # Load and process the raw data
     hue, mask, bounds = _load_direction_data(tif_path)
 
-    if not hue or not bounds:
+    if hue.size == 0 or bounds is None:
         return None, None
 
     # Convert the processed data to a displayable image

@@ -32,13 +32,11 @@ def create_folium_map(bounds: list = None,
                         tiles: str = 'OpenStreetMap') -> folium.Map:
     """Create a Folium map centered on the provided bounds or center point."""
     map_center = center
-    if bounds:
+
+    if bounds is not None:
         # Calculate center from bounds: [[south, west], [north, east]]
         south, west = bounds[0]
         north, east = bounds[1]
         map_center = [(south + north) / 2.0, (west + east) / 2.0]
-
-    if not map_center:
-        raise ValueError("Either 'bounds' or 'center' must be provided to create a map.")
 
     return folium.Map(location=map_center, zoom_start=zoom_start, tiles=tiles)

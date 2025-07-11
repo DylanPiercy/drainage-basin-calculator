@@ -18,7 +18,7 @@ def _create_layer_safely(create_layer_func, *args):
     """
     try:
         layer, bounds_or_center = create_layer_func(*args)
-        if not layer or not bounds_or_center:
+        if not layer or layer is None or bounds_or_center is None:
             return None, None
         return layer, bounds_or_center
     except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
