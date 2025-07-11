@@ -1,27 +1,28 @@
 import sys
 import json
-from pathlib import Path
-
 import folium
+from pathlib import Path
 from shapely.geometry import shape
 
 from utils import paths
 from .map_utils import setup_out_path, create_folium_map
 
-# TODO: Add full error handling and logging
 
-def _load_geojson_and_find_center(geojson_path: Path):
+def _load_geojson_and_find_center(geojson_path):
     """
     Loads GeoJSON data from a file and calculate the center of all features.
     """
-    # Check if the file exists
+    # Convert the path to a Path object
     geojson_path = Path(geojson_path)
-    if not geojson_path.exists():
-        raise FileNotFoundError(f"GeoJSON not found: {geojson_path}")
 
     # Load the GeoJSON data
-    with open(geojson_path) as f:
-        data = json.load(f)
+    try:
+        with open(geojson_path) as f:
+            data = json.load(f)
+    except json.JSONDecodeError as e:
+        raise IOError(f"Failed to read GeoJSON file:\n   - {geojson_path}")
+    except Exception as e:
+        raise RuntimeError(f"An unexpected error occurred while loading the GeoJSON file:\n   - {geojson_path}\nError: {e}")
 
     # Check if the GeoJSON contains features
     features = data.get('features', [])
@@ -38,15 +39,21 @@ def _load_geojson_and_find_center(geojson_path: Path):
     return data, center
 
 
-def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
+def create_basins_layer(geojson_path, name: str = 'Basins'):
     """
     Creates a Folium GeoJson layer from a GeoJSON file containing basin geometries.
     """
-    # Load data and calculate the center point
-    geojson_data, center = _load_geojson_and_find_center(geojson_path)
+    # Check if the GeoJSON path provided is valid
+    if geojson_path is None:
+        raise ValueError("GeoJSON path cannot be None.")
+    if not Path(geojson_path).exists():
+        raise FileNotFoundError(f"GeoJSON file not found:\n   - {geojson_path}")
 
-    # If no data or center could be determined, return None
-    if not geojson_data:
+    # Load the data
+    geojson_data, center = _load_geojson_and_find_center(geojson_path)
+    
+    # If no data or center found, return None
+    if not geojson_data or not center:
         return None, None
 
     # Create the styled map layer
@@ -62,14 +69,21 @@ def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
     return layer, center
 
 
-def create_basins_map(geojson_path: Path, output_html: Path = None, **kwargs):
+def create_basins_map(geojson_path, output_html: Path = None):
     """
     Creates and saves a standalone map with the basins layer.
     """
     # Load the GeoJSON and create the basins layer
-    layer, center = create_basins_layer(geojson_path, **kwargs)
-    if not layer:
+    try:
+        layer, center = create_basins_layer(geojson_path)
+        if None in (layer, center):
+            print(f"Error: Could not create map layer, missing valid features in GeoJSON:\n   - {geojson_path}.")
+            return
+    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
+        print(f"Error: {e}")
         return
+
+    print(f"Creating basins map from:\n   - {geojson_path}")
 
     # Create the Folium map and add the layer
     map = create_folium_map(center=center)
@@ -82,9 +96,7 @@ def create_basins_map(geojson_path: Path, output_html: Path = None, **kwargs):
 
     # Save the map to the output path
     map.save(out_path)
-    print(f"Basin map saved to {out_path}")
-
-    return out_path
+    print(f"Wrote: {out_path}")
 
 
 if __name__ == '__main__':

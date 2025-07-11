@@ -1,23 +1,27 @@
 import sys
-from pathlib import Path
-
 import rasterio
-import numpy as np
 import folium
+import numpy as np
+from pathlib import Path
 
 from utils import paths
 from .map_utils import setup_out_path, image_to_data_uri, create_folium_map
 
-# TODO: Add full error handling and logging
 
-def _load_accumulation_data(tif_path: Path):
+def _load_accumulation_data(tif_path):
     """
     Loads flow accumulation data, mask, and bounds from a GeoTIFF.
     """
-    with rasterio.open(tif_path) as src:
-        acc_ma = src.read(1, masked=True)
-        b = src.bounds
-        bounds = [[b.bottom, b.left], [b.top, b.right]]
+    try:
+        with rasterio.open(tif_path) as src:
+            acc_ma = src.read(1, masked=True)
+            b = src.bounds
+            bounds = [[b.bottom, b.left], [b.top, b.right]]
+    except rasterio.errors.RasterioIOError as e:
+        raise IOError(f"Failed to read GeoTIFF file:\n   - {tif_path}")
+    except Exception as e:
+        raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
+
 
     data = acc_ma.data
     mask = acc_ma.mask | (data <= 0)
@@ -58,12 +62,22 @@ def _create_rgba_image(norm: np.ndarray, mask: np.ndarray) -> np.ndarray:
     return rgba
 
 
-def create_acc_layer(tif_path: Path, opacity: float = 0.7, name: str = 'Flow Accumulation'):
+def create_acc_layer(tif_path, opacity: float = 0.7, name: str = 'Flow Accumulation'):
     """
     Creates a Folium ImageOverlay layer from a GeoTIFF flow accumulation file.
     """
-    # Load the raw data
+    # Check if the GeoTIFF path provided is valid
+    if tif_path is None:
+        raise ValueError("GeoTIFF path cannot be None.")
+    if not Path(tif_path).exists():
+        raise FileNotFoundError(f"GeoTIFF file not found:\n   - {tif_path}")
+
+    # Load the data
     data, mask, bounds = _load_accumulation_data(tif_path)
+
+    # If no data or bounds found, return None
+    if not data or not bounds:
+        return None, None
 
     # Normalize the data for visualization
     norm = _normalize_log_scale(data, mask)
@@ -88,7 +102,16 @@ def create_acc_map(tif_path: Path):
     Creates and saves a standalone map with the flow accumulation layer.
     """
     # Create the layer from the GeoTIFF file
-    layer, bounds = create_acc_layer(tif_path)
+    try:
+        layer, bounds = create_acc_layer(tif_path)
+        if None in (layer, bounds):
+            print(f"Error: Could not create map layer, missing valid data in GeoTIFF:\n   - {tif_path}.")
+            return
+    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
+        print(f"Error: {e}")
+        return
+    
+    print(f"Creating flow accumulation map from:\n   - {tif_path}")
 
     # Create the Folium map and add the layer
     map = create_folium_map(bounds=bounds)
@@ -101,9 +124,7 @@ def create_acc_map(tif_path: Path):
 
     # Save the map to the output path
     map.save(out_path)
-    print(f"Flow accumulation map saved to {out_path}")
-
-    return out_path
+    print(f"Wrote: {out_path}")
 
 
 if __name__ == '__main__':

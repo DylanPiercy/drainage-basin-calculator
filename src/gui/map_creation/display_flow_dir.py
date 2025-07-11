@@ -15,10 +15,15 @@ def _load_direction_data(tif_path: Path):
     """
     Loads flow direction data and prepares it for colour mapping.
     """
-    with rasterio.open(tif_path) as src:
-        dir_ma = src.read(1, masked=True)
-        b = src.bounds
-        bounds = [[b.bottom, b.left], [b.top, b.right]]
+    try:
+        with rasterio.open(tif_path) as src:
+            dir_ma = src.read(1, masked=True)
+            b = src.bounds
+            bounds = [[b.bottom, b.left], [b.top, b.right]]
+    except rasterio.errors.RasterioIOError as e:
+        raise IOError(f"Failed to read GeoTIFF file:\n   - {tif_path}")
+    except Exception as e:
+        raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
 
     data = dir_ma.data
     mask = dir_ma.mask | np.isnan(data)
@@ -53,8 +58,17 @@ def create_dir_layer(tif_path: Path, opacity=0.7, name='Flow Direction'):
     """
     Creates a Folium ImageOverlay layer from a GeoTIFF flow direction file.
     """
+    # Check if the GeoTIFF path provided is valid
+    if tif_path is None:
+        raise ValueError("GeoTIFF path cannot be None.")
+    if not Path(tif_path).exists():
+        raise FileNotFoundError(f"GeoTIFF file not found:\n   - {tif_path}")
+
     # Load and process the raw data
     hue, mask, bounds = _load_direction_data(tif_path)
+
+    if not hue or not bounds:
+        return None, None
 
     # Convert the processed data to a displayable image
     rgba = _hue_to_rgba(hue, mask)
@@ -76,7 +90,16 @@ def create_dir_map(tif_path: Path):
     Creates and saves a standalone map with the flow direction layer.
     """
     # Create the layer from the GeoTIFF file
-    layer, bounds = create_dir_layer(tif_path)
+    try:
+        layer, bounds = create_dir_layer(tif_path)
+        if None in (layer, bounds):
+            print(f"Error: Could not create map layer, missing valid data in GeoTIFF:\n   - {tif_path}.")
+            return
+    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
+        print(f"Error: {e}")
+        return
+    
+    print(f"Creating flow direction map from:\n   - {tif_path}")
 
     # Create the Folium map and add the layer
     map = create_folium_map(bounds=bounds)
@@ -89,9 +112,7 @@ def create_dir_map(tif_path: Path):
 
     # Save the map to the output path
     map.save(out_path)
-    print(f"Flow direction map saved to {out_path}")
-
-    return out_path
+    print(f"Wrote: {out_path}")
 
 
 if __name__ == '__main__':
