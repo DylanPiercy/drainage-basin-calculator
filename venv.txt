@@ -1,5 +1,5 @@
 # Create environment
-python3.9 -m venv drainage_env
+python -m venv drainage_env
 
 # Activate:
 # On Linux/Mac:
