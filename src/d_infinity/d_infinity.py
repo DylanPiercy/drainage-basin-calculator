@@ -2,7 +2,6 @@
 
 import rasterio
 import numpy as np
-import matplotlib.pyplot as plt
 from pathlib import Path
 
 from .flow_dir_dinf import calc_flow_direction
