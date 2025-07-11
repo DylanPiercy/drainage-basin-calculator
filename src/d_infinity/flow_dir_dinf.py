@@ -53,7 +53,7 @@ def _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet):
     slope_x, slope_y = _compute_plane_gradient(z0, dx1, dy1, z1, dx2, dy2, z2)
     slope = math.hypot(slope_x, slope_y)
 
-    math_angle = math.degrees(math.atan2(slope_y, slope_x))
+    math_angle = math.degrees(math.atan2(-slope_y, -slope_x))
 
     # Convert the mathematical angle (0° = East) to a compass angle
     # (0° = North) to match the nbr_offsets convention.
