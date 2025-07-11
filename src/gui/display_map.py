@@ -10,7 +10,21 @@ from .map_creation import create_dir_layer
 from .map_creation import create_acc_layer, create_acc_map
 from .map_creation import create_basins_layer
 
-# TODO: Add full error handling for file reading and layer creation.
+
+def _create_layer_safely(create_layer_func, *args):
+    """
+    Helper function to create a map layer safely, catching exceptions.
+    Returns the layer and bounds if successful, or None if an error occurs.
+    """
+    try:
+        layer, bounds_or_center = create_layer_func(*args)
+        if not layer or not bounds_or_center:
+            return None, None
+        return layer, bounds_or_center
+    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
+        print(f"Error: {e}")
+        return None, None
+
 
 def create_master_map(dem_path: Path,
                       dir_path: Path,
@@ -34,22 +48,27 @@ def create_master_map(dem_path: Path,
     
     print(f"Mapping from:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
 
-    # Create all individual layers
-    # The bounds from the elevation layer will be used to center the map.
-    elevation_layer, map_bounds = create_elevation_layer(dem_path)
-    direction_layer, _ = create_dir_layer(dir_path)
-    accumulation_layer, _ = create_acc_layer(acc_path)
-    basins_layer, _ = create_basins_layer(basins_path)
+    # Create all individual layers safely    
+    elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
+    if elevation_layer is None:
+        print("Error: Map creation failed.")
+        return
+    direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
+    accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
+    basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
 
     # Create the base map
     map = create_folium_map(bounds=map_bounds)
 
     # Add layers to the map
     elevation_layer.add_to(map)
-    direction_layer.add_to(map)
-    accumulation_layer.add_to(map)
+    if direction_layer:
+        direction_layer.add_to(map)
+    if accumulation_layer:
+        accumulation_layer.add_to(map)
     if basins_layer:
         basins_layer.add_to(map)
+
     folium.LayerControl(collapsed=False).add_to(map)
 
     # Setup output path
@@ -82,4 +101,8 @@ if __name__ == '__main__':
     basins_file = Path(sys.argv[4])
 
     # Generate the map
-    create_master_map(dem_file, dir_file, acc_file, basins_file)
+    try:
+        create_master_map(dem_file, dir_file, acc_file, basins_file)
+    except FileNotFoundError as e:
+        print(f"Error: {e}")
+        sys.exit(1)
