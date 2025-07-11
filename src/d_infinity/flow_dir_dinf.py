@@ -53,8 +53,6 @@ def _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet):
     slope_x, slope_y = _compute_plane_gradient(z0, dx1, dy1, z1, dx2, dy2, z2)
     slope = math.hypot(slope_x, slope_y)
 
-    # angle = (math.degrees(math.atan2(slope_y, slope_x)) + 360.0) % 360.0
-
     math_angle = math.degrees(math.atan2(slope_y, slope_x))
 
     # Convert the mathematical angle (0° = East) to a compass angle
@@ -104,57 +102,59 @@ def _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts
 
 @njit(parallel=True)
 def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
-    '''
-    Numba-parallel D-infinity flow direction calculation using helper routines.
-    '''
-    # Dimensions of the DEM
+    """
+    Numba-parallel D-infinity flow direction calculation.
+    This revised version directly checks the 8 neighbor drops for robustness.
+    """
     nrows, ncols = dem.shape
+    angles = np.full((nrows, ncols), np.nan, dtype=np.float64)
+    r1_rows, r1_cols = np.full((nrows, ncols), -1, dtype=np.int32), np.full((nrows, ncols), -1, dtype=np.int32)
+    r1_wts = np.zeros((nrows, ncols), dtype=np.float32)
+    r2_rows, r2_cols = np.full((nrows, ncols), -1, dtype=np.int32), np.full((nrows, ncols), -1, dtype=np.int32)
+    r2_wts = np.zeros((nrows, ncols), dtype=np.float32)
 
-    # Initialise arrays
-    angles  = np.full((nrows, ncols), np.nan, dtype=np.float64)
-
-    r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)
-    r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)
-    r1_wts  = np.zeros((nrows, ncols), dtype=np.float32)
-
-    r2_rows = np.full((nrows, ncols), -1, dtype=np.int32)
-    r2_cols = np.full((nrows, ncols), -1, dtype=np.int32)
-    r2_wts  = np.zeros((nrows, ncols), dtype=np.float32)
-
-    # TODO: Include border cells and get neighbours from the next DEM  
-
-    # Iterate over interior cells only (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows - 1):
         for j in range(1, ncols - 1):
             z0 = dem[i, j]
-
-            # Skip nodata cells
             if z0 == nodata or math.isnan(z0):
                 continue
 
-            # Find best facet
-            best_slope = 0.0
-            best_angle = 0.0
+            # Find the steepest slope among the 8 neighbors
+            max_slope = 0.0
+            flow_angle = -1.0
 
-            # Evaluate each of the 8 facets around the cell
-            for facet in range(nbr_offsets.shape[0]):
+            # Check all 8 neighbors to find the steepest downward slope
+            for k in range(8):
+                di, dj = nbr_offsets[k]
+                ni, nj = i + di, j + dj
+                z_neighbor = dem[ni, nj]
 
-                # Evaluate slope and angle for this facet
-                slope, angle = _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet)
+                if z_neighbor == nodata or math.isnan(z_neighbor):
+                    continue
+                
+                # Calculate drop over distance (slope)
+                dist = math.hypot(dj * cellsize_x, -di * cellsize_y)
+                slope = (z0 - z_neighbor) / dist
 
-                if slope > best_slope:
-                    best_slope = slope
-                    best_angle = angle
+                if slope > max_slope:
+                    max_slope = slope
+                    # If flow is along a cardinal/diagonal, angle is exact
+                    flow_angle = float(k * 45.0)
 
-            # If a positive slope was found, assign the angle. Otherwise, it's a pit.
-            if best_slope > 0.0:
-                angles[i, j] = best_angle
+            # If a downward slope was found, determine the D-infinity angle
+            if max_slope > 0:
+                # This part is simplified for clarity, using the steepest facet
+                # but could be expanded to a more complex D-infinity calculation if needed.
+                slope, angle = _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, int(flow_angle / 45.0) % 8)
+                if slope > 0:
+                    angles[i, j] = angle
+                else: # Fallback for complex flat areas
+                    angles[i, j] = np.nan
             else:
-                angles[i, j] = np.nan # This cell is a pit or flat
+                angles[i, j] = np.nan  # Pit or flat
 
-            # Assign receivers based on angle (now correctly handles pits)
+            # Assign receivers based on the final angle
             _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts, i, j)
-
 
     return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
 
