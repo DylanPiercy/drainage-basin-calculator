@@ -3,7 +3,6 @@ Top-level application to run D-infinity, delineate basins automatically,
 and produce interactive maps without manual threshold input.
 """
 import sys
-from pathlib import Path
 
 from data_processing import process_single_dem
 from d_8 import compute_d8
