@@ -1,5 +1,5 @@
 # Fill depressions.
-python src/data_processing/depression_filling.py
+python src/data_processing/depression_filler.py
 
 -----------------------------------------------------------------------------------------------------
 
@@ -32,8 +32,8 @@ python src/gui/map_creation/display_flow_acc.py outputs/dinf_accumulation/N00E00
 -----------------------------------------------------------------------------------------------------
 
 # Run delineation with flow direction and accumulation
-python src/delineation/basin_delineation.py   outputs/d8_direction/N00E006_filled_d8_dir.tif   outputs/d8_accumulation/N00E006_filled_d8_acc.tif   1000   outputs/basins/N00E006_d8_basin.geojson
-python src/delineation/basin_delineation.py   outputs/dinf_direction/N00E006_filled_dinf_dir.tif   outputs/dinf_accumulation/N00E006_filled_dinf_acc.tif   1000   outputs/basins/N00E006_dinf_basin.geojson
+python src/delineation/basin_delineator.py   outputs/d8_direction/N00E006_filled_d8_dir.tif   outputs/d8_accumulation/N00E006_filled_d8_acc.tif   1000   outputs/basins/N00E006_d8_basin.geojson
+python src/delineation/basin_delineator.py   outputs/dinf_direction/N00E006_filled_dinf_dir.tif   outputs/dinf_accumulation/N00E006_filled_dinf_acc.tif   1000   outputs/basins/N00E006_dinf_basin.geojson
 
 -----------------------------------------------------------------------------------------------------
 
