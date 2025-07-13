@@ -32,9 +32,9 @@ _HTML_SUF = ".html"
 # Filename Fragments
 FILLED_SUF = "_filled" + _TIF_SUF
 MAP_SUF = "_map" + _HTML_SUF
-MASTER_SUF = "_master" + MAP_SUF
-D8_MASTER_SUF = "_d8" + MASTER_SUF
-DINF_MASTER_SUF = "_dinf" + MASTER_SUF
+_MASTER_SUF = "_master" + MAP_SUF
+D8_MASTER_SUF = "_d8" + _MASTER_SUF
+DINF_MASTER_SUF = "_dinf" + _MASTER_SUF
 
 D8_DIR_SUF = "_d8_dir" + _TIF_SUF
 D8_ACC_SUF = "_d8_acc" + _TIF_SUF
