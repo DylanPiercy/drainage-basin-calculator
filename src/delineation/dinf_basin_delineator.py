@@ -8,8 +8,7 @@ import numpy as np
 
 from pathlib import Path
 from rasterio.features import shapes
-from utils import nbr_offsets, THRESHOLD
-from utils.paths import BASINS_DIR, DINF_BASIN_SUF
+from utils import nbr_offsets, THRESHOLD, BASINS_DIR, DINF_BASIN_SUF
 
 
 def _load_geotiffs(dir_tif, acc_tif):
