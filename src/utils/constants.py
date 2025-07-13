@@ -17,3 +17,8 @@ DEFAULT_OPACITY = 0.7
 
 # Threshold for flow accumulation to consider a cell as an outlet.
 THRESHOLD = 50
+
+# Maximum latitude and longitude values for the DEM tiles.
+MAX_NORTH = 59
+MAX_SOUTH = 56
+MAX_LONG = 179

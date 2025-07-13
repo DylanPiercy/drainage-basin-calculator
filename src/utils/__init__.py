@@ -23,7 +23,10 @@ from .paths import (
 from .constants import (
     nbr_offsets,
     DEFAULT_OPACITY,
-    THRESHOLD
+    THRESHOLD,
+    MAX_NORTH,
+    MAX_SOUTH,
+    MAX_LONG
 )
 
 from .d_utils import (
@@ -55,6 +58,9 @@ __all__ = [
     "nbr_offsets",
     "DEFAULT_OPACITY",
     "THRESHOLD",
+    "MAX_NORTH",
+    "MAX_SOUTH",
+    "MAX_LONG",
 
     "setup_output_dirs",
     "read_dem",
