@@ -1,16 +1,16 @@
 import whitebox
 import rasterio
 import numpy as np
-
-from pathlib import Path
 from scipy import ndimage
 
-from utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR
+from utils import FILLED_SUF, FILLED_DIR, DATA_DIR
 
-# TODO: Add error handling
 
 # Initialize WhiteboxTools
-_wbt = whitebox.WhiteboxTools()
+try:
+    _wbt = whitebox.WhiteboxTools()
+except Exception as e:
+    print("Error initializing WhiteboxTools:\n", e)
 
 
 def _find_dems():
@@ -27,7 +27,7 @@ def _find_dems():
     # If no DEM files found, print a message and return
     if not dem_files:
         print("No DEM files found in:", DATA_DIR)
-        return
+        return []
 
     return dem_files
 
@@ -90,7 +90,7 @@ def _fill_all_dems(dem_files):
     for dem_path in dem_files:
         dem_num += 1
 
-        print(f"[{dem_num} / {all_dems_count}] Filling depressions in {dem_path}...")
+        print(f"\n[{dem_num} / {all_dems_count}] Filling depressions in {dem_path.name}...")
 
         # Set output path
         out_name = dem_path.stem + FILLED_SUF
@@ -104,7 +104,7 @@ def _fill_all_dems(dem_files):
         # Fill depressions in the DEM
         try:
             _fill_dem(dem_path, out_file)
-            print(f"[{dem_num} / {all_dems_count}] Done: Filled depressions saved to {out_file}.")
+            print(f"[{dem_num} / {all_dems_count}] Done: Wrote {out_file}.")
 
         except Exception as e:
             print(f"[{dem_num} / {all_dems_count}] Error: Failed to process {dem_path}: {e}")
@@ -147,12 +147,12 @@ def process_dems():
         print("No DEM files found to process.")
         return
     
-    print(f"Found {len(dem_files)} DEM files to process in {FILLED_DIR}.")
+    print(f"\nFound {len(dem_files)} DEM files to process in {DATA_DIR}.")
 
     # Fill depressions in all DEMs
     _fill_all_dems(dem_files)
 
-    print(f"All DEMs processed. Filled DEMs saved to {FILLED_DIR}.")
+    print(f"\nAll DEMs processed. Filled DEMs saved to {FILLED_DIR}.")
 
 
 if __name__ == "__main__":
