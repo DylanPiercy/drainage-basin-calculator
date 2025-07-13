@@ -1,6 +1,5 @@
 
 from .paths import (
-    PROJECT_ROOT,
     DATA_DIR,
     FILLED_DIR,
     OUT_DIR,
@@ -9,14 +8,31 @@ from .paths import (
     DINF_DIR_DIR,
     DINF_ACC_DIR,
     BASINS_DIR,
-    MAPS_DIR
+    MAPS_DIR,
+    FILLED_SUF,
+    D8_MASTER_SUF,
+    DINF_MASTER_SUF,
+    D8_DIR_SUF,
+    D8_ACC_SUF,
+    D8_BASIN_SUF,
+    DINF_DIR_SUF,
+    DINF_ACC_SUF,
+    DINF_BASIN_SUF,
 )
 
-from .constants import nbr_offsets, DEFAULT_OPACITY, THRESHOLD
-from .d_utils import *
+from .constants import (
+    nbr_offsets,
+    DEFAULT_OPACITY,
+    THRESHOLD
+)
+
+from .d_utils import (
+    setup_output_dirs,
+    read_dem,
+    write_tiff
+)
 
 __all__ = [
-    "PROJECT_ROOT",
     "DATA_DIR",
     "FILLED_DIR",
     "OUT_DIR",
@@ -26,6 +42,15 @@ __all__ = [
     "DINF_ACC_DIR",
     "BASINS_DIR",
     "MAPS_DIR",
+    "FILLED_SUF",
+    "D8_MASTER_SUF",
+    "DINF_MASTER_SUF",
+    "D8_DIR_SUF",
+    "D8_ACC_SUF",
+    "D8_BASIN_SUF",
+    "DINF_DIR_SUF",
+    "DINF_ACC_SUF",
+    "DINF_BASIN_SUF",
     
     "nbr_offsets",
     "DEFAULT_OPACITY",
