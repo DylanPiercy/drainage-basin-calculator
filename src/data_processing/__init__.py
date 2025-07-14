@@ -2,8 +2,9 @@
 Package for DEM preprocessing
 """
 
-from .depression_filler import fill_dems
+from .depression_filler import process_dems, process_single_dem
 
 __all__ = [
-    "fill_dems"
+    "process_dems",
+    "process_single_dem"
 ]

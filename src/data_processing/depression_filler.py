@@ -1,9 +1,7 @@
 import whitebox
 import rasterio
-import concurrent.futures
 import numpy as np
 
-from pathlib import Path
 from scipy import ndimage
 
 from utils import FILLED_SUF, FILLED_DIR, DATA_DIR
@@ -16,78 +14,150 @@ except Exception as e:
     print("Error initializing WhiteboxTools:\n", e)
 
 
+def _find_dems():
+    """
+    Scan the ../data directory for all .tif DEM files to process.
+    Creates a directory for processed files if it doesn't exist.
+    """
+    # Create the processed directory if it doesn't exist
+    FILLED_DIR.mkdir(exist_ok=True)
+
+    # Find all .tif files in the data directory
+    dem_files = list(DATA_DIR.glob("*.tif"))
+
+    # If no DEM files found, print a message and return
+    if not dem_files:
+        print("No DEM files found in:", DATA_DIR)
+        return []
+
+    return dem_files
+
+
 def _my_callback(value):
-    """Custom callback function to handle progress updates - Limits output."""
+    """
+    Custom callback function to handle progress updates - Limits output.
+    """
     if not "%" in value:
         print(value)
 
 
-def _fill_single_dem(dem_path: Path) -> Path:
+def _fill_dem(dem_path, out_path):
     """
-    Fills depressions in a single DEM file and returns the output path.
-    This function will be run in parallel for each file.
+    Fill depressions in a single DEM file using WhiteboxTools.
     """
-    print(f"Processing: {dem_path.name}...")
+    # Read original DEM to preserve ocean mask
+    with rasterio.open(dem_path) as src:
+        orig_arr = src.read(1)
+        orig_nodata = src.nodata
+
+    # Fill depressions with WhiteboxTools
+    _wbt.fill_depressions(
+        dem=str(dem_path),
+        output=str(out_path),
+        callback=_my_callback
+    )
+
+    # Restore ocean and nodata areas in the filled DEM
+    with rasterio.open(out_path, 'r+') as dst:
+        arr = dst.read(1)
+        nod = dst.nodata
+
+        # Mask ocean where original DEM was nodata or at/below sea level
+        ocean_mask = (orig_arr == orig_nodata) | (orig_arr <= 0.0)
+
+        # Find coastal ocean cells (ocean cells with ≥1 land neighbour)
+        kernel = np.ones((3, 3), dtype=int)
+        land_mask = ~ocean_mask
+        land_neighbors = ndimage.convolve(land_mask.astype(int), kernel, mode='constant', cval=0)
+        coastal_ocean = ocean_mask & (land_neighbors > 0)
+
+        arr[coastal_ocean] = 0
+        arr[ocean_mask & ~coastal_ocean] = nod
+
+        dst.write(arr, 1)
+
+
+def _fill_all_dems(dem_files):
+    """
+    Fill depressions in all DEM files found in the data directory.
+    Outputs are saved in the processed directory with a '_filled' suffix.
+    """
+    dem_num = 0
+    all_dems_count = len(dem_files)
+
+    print(f"Processing {all_dems_count} DEMs...")
+
+    # Loop over all .tif files in data_dir (non-recursive)
+    for dem_path in dem_files:
+        dem_num += 1
+
+        print(f"\n[{dem_num} / {all_dems_count}] Filling depressions in {dem_path.name}...")
+
+        # Set output path
+        out_name = dem_path.stem + FILLED_SUF
+        out_file = FILLED_DIR / out_name
+
+        # Check if output already exists
+        if out_file.exists():
+            print(f"[{dem_num} / {all_dems_count}] Done: Output already exists: {out_file}. Skipping...")
+            continue
+
+        # Fill depressions in the DEM
+        try:
+            _fill_dem(dem_path, out_file)
+            print(f"[{dem_num} / {all_dems_count}] Done: Wrote {out_file}.")
+
+        except Exception as e:
+            print(f"[{dem_num} / {all_dems_count}] Error: Failed to process {dem_path}: {e}")
+            continue        
+
+
+def process_single_dem(dem_path):
+    """
+    Public function to fill depressions in a single DEM file.
+    """
+    # Check if the processed directory exists, create if not
+    FILLED_DIR.mkdir(exist_ok=True)
+
+    # Set output path for the filled DEM
     out_name = dem_path.stem + FILLED_SUF
     out_file = FILLED_DIR / out_name
 
+    # If the filled DEM already exists, skip processing
     if out_file.exists():
-        print(f"Skipping: {out_file.name} already exists.")
+        print(f"Filled DEM already exists: {out_file}. Skipping...")
         return out_file
 
-    try:
-        # Fill depressions with WhiteboxTools
-        _wbt.fill_depressions(dem=str(dem_path), output=str(out_file), callback=_my_callback)
+    # Fill depressions in the specified DEM file
+    _fill_dem(dem_path, out_file)
+    print(f"Filled depressions in {dem_path}.\nOutput saved to {FILLED_DIR}.")
 
-        # Restore ocean and nodata areas in the filled DEM
-        with rasterio.open(dem_path) as src, rasterio.open(out_file, 'r+') as dst:
-            orig_arr = src.read(1)
-            orig_nodata = src.nodata
-            arr = dst.read(1)
-            nod = dst.nodata
-
-            ocean_mask = (orig_arr == orig_nodata) | (orig_arr <= 0.0)
-            kernel = np.ones((3, 3), dtype=int)
-            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            coastal_ocean = ocean_mask & (land_neighbors > 0)
-
-            arr[coastal_ocean] = 0
-            arr[ocean_mask & ~coastal_ocean] = nod
-            dst.write(arr, 1)
-        
-        print(f"Finished: {out_file.name}")
-        return out_file
-    except Exception as e:
-        print(f"ERROR processing {dem_path.name}: {e}")
-        return None
+    return out_file
 
 
-def fill_dems():
+def process_dems():
     """
-    Finds all DEMs and processes them in parallel using a process pool.
+    Public function to initiate the depression filling process.
+    Scans for DEM files and processes them.
     """
-    print("\nStarting depression filling process...")
-    FILLED_DIR.mkdir(exist_ok=True)
-    dem_files = list(DATA_DIR.glob("*.tif"))
+    # Find all DEM files in the data directory
+    dem_files = _find_dems()
 
-    if not dem_files:
-        print(f"No DEM files found in:\n   - {DATA_DIR}")
+    # If no DEM files found, print a message and return
+    if dem_files is None:
+        print("No DEM files found to process.")
         return
+    
+    print(f"\nFound {len(dem_files)} DEM files to process in {DATA_DIR}.")
 
-    print(f"\nFound {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}")
+    # Fill depressions in all DEMs
+    _fill_all_dems(dem_files)
 
-    # Use a ProcessPoolExecutor to run tasks on multiple CPU cores
-    with concurrent.futures.ProcessPoolExecutor() as executor:
-        # The executor.map function applies `process_single_dem` to each item in `dem_files`
-        results = list(executor.map(_fill_single_dem, dem_files))
-
-    successful_files = [res for res in results if res is not None]
-    print(f"\nAll tasks complete. Successfully processed [{len(successful_files)} / {len(dem_files)}] DEMs.")
-    print(f"Filled DEMs saved to:\n   - {FILLED_DIR}.")
+    print(f"\nAll DEMs processed. Filled DEMs saved to {FILLED_DIR}.")
 
 
 if __name__ == "__main__":
     """
-    Run the depression filling process for all DEM files in parallel.
+    Run the depression filling process.
     """
-    fill_dems()
+    process_dems()
