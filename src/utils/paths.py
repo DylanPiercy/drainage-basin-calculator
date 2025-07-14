@@ -5,7 +5,10 @@ from pathlib import Path
 
 # Base Directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+
+# DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = Path.home() / "data" # Temporary for data processing
+
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # Data Subdirectories
