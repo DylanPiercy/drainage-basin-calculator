@@ -6,7 +6,7 @@ import numpy as np
 from pathlib import Path
 from scipy import ndimage
 
-from utils import FILLED_SUF, FILLED_DIR, DATA_DIR
+from src.utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR
 
 
 # Initialize WhiteboxTools
