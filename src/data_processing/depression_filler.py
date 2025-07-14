@@ -27,14 +27,20 @@ def _fill_single_dem(dem_path: Path) -> Path:
     Fills depressions in a single DEM file and returns the output path.
     This function will be run in parallel for each file.
     """
-    print(f"Processing: {dem_path.name}...")
     out_name = dem_path.stem + FILLED_SUF
     out_file = FILLED_DIR / out_name
 
+    # If filled DEM exists, delete original and skip processing.
     if out_file.exists():
         print(f"Skipping: {out_file.name} already exists.")
+        try:
+            dem_path.unlink()
+            print(f"Deleted original DEM: {dem_path.name}")
+        except OSError as e:
+            print(f"ERROR deleting {dem_path.name}:\n   {e}")
         return out_file
 
+    print(f"Processing: {dem_path.name}...")
     try:
         # Fill depressions with WhiteboxTools
         _wbt.fill_depressions(dem=str(dem_path), output=str(out_file), callback=_my_callback)
@@ -56,9 +62,18 @@ def _fill_single_dem(dem_path: Path) -> Path:
             dst.write(arr, 1)
         
         print(f"Finished: {out_file.name}")
+
+        # After successful filling, delete the original DEM.
+        try:
+            dem_path.unlink()
+            print(f"Deleted original DEM: {dem_path.name}")
+        except OSError as e:
+            print(f"ERROR deleting {dem_path.name}:\n   {e}")
+        
         return out_file
+
     except Exception as e:
-        print(f"ERROR processing {dem_path.name}: {e}")
+        print(f"ERROR processing {dem_path.name}:\n   {e}")
         return None
 
 
