@@ -3,62 +3,7 @@ from utils import (MAX_NORTH, MAX_SOUTH, MAX_LONG,
                    FILLED_DIR, FILLED_SUF)
 
 
-def _calc_next_tile(current_tile, new_offset):
-    """
-    Find the next tile in the sequence based on the current tile's name.
-    """
-    # Extract the numeric part from the current tile name
-
-    _validate_tile(current_tile)
-
-    base_name = current_tile.stem.split('_')[0]
-
-    base_lat = (base_name[0], int(base_name[1:3]))
-    base_long = (base_name[3], int(base_name[4:7]))
-
-    print(f"{base_lat[0]} {base_lat[1]}, {base_long[0]} {base_long[1]}")
-
-    # Calculate the new latitude and longitude based on the offsets
-    new_lat = (None, base_lat[1] + new_offset[0])
-    new_long = (None, base_long[1] + new_offset[1])
-
-    # Check if the new latitude and longitude are within valid ranges
-    if base_lat[0] == 'N' and new_lat[1] > MAX_NORTH:
-        return None  # Invalid latitude, cannot go further north
-
-    elif base_lat[0] == 'N' and new_lat[1] < 0:
-        new_lat = ('S', abs(new_lat[1]))
-
-    elif base_lat[0] == 'S' and new_lat[1] > MAX_SOUTH:
-        return None  # Invalid latitude, cannot go further south
-
-    elif base_lat[0] == 'S' and new_lat[1] < 1:
-        new_lat = ('N', abs(new_lat[1]))
-
-    elif base_long[0] == 'E' and base_long[1] > MAX_LONG:
-        base_long[0] = 'W'
-        base_long[1] = MAX_LONG
-
-    elif base_long[0] == 'E' and base_long[1] < 0:
-        base_long[0] = 'W'
-        base_long[1] = abs(base_long[1])
-
-    elif base_long[0] == 'W' and base_long[1] > MAX_LONG:
-        base_long[0] = 'E'
-        base_long[1] = MAX_LONG
-
-    elif base_long[0] == 'W' and base_long[1] < 1:
-        base_long[0] = 'E'
-        base_long[1] = abs(base_long[1])
-
-    # Construct the new tile name
-    next_tile_name = f"{new_lat[0]}{new_lat[1]:02d}{new_long[0]}{new_long[1]:03d}{FILLED_SUF}"
-    
-    # Return the full path to the next tile
-    return FILLED_DIR / next_tile_name
-
-
-def _validate_tile(tile_path):
+def _validate_tile(tile_path: Path) -> bool:
     """
     Validate if the tile path exists and is a valid TIFF file.
     """
@@ -71,12 +16,69 @@ def _validate_tile(tile_path):
     return True
 
 
+def _calc_next_tile(current_tile: Path, new_offset: tuple) -> Path | None:
+    """
+    Find the next tile in the sequence based on the current tile's name.
+    """
+    # Ensure the current tile is a valid Path object
+    _validate_tile(current_tile)
+
+    # Remove the file extension by splitting the name
+    base_name = current_tile.stem.split('_')[0]
+
+    # TODO: Move to validation function
+    # Check if the base name is in the expected format
+    if not (len(base_name) == 7 and base_name[0] in 'NS' and base_name[3] in 'EW'):
+        print(f"ERROR: Invalid tile name format: {current_tile.name}")
+        return None
+
+    # Extract latitude and longitude components
+    lat_hemi = base_name[0]
+    lat_val = int(base_name[1:3])
+    lon_hemi = base_name[3]
+    lon_val = int(base_name[4:7])
+
+    # Convert to a simple signed coordinate system
+    signed_lat = lat_val if lat_hemi == 'N' else -lat_val
+    signed_lon = lon_val if lon_hemi == 'E' else -lon_val
+
+    # Calculate the new latitude and longitude based on the offsets
+    new_lat = signed_lat - new_offset[0]
+    new_lon = signed_lon + new_offset[1]
+
+    # Wrap longitude values to stay within valid range
+    if new_lon > MAX_LONG:
+        new_lon = -MAX_LONG
+    elif new_lon < -MAX_LONG:
+        new_lon = MAX_LONG
+
+    # Validate new latitude against the SRTM mission limits
+    if not (-MAX_SOUTH <= new_lat <= MAX_NORTH):
+        # print(f"DEBUG: Latitude {new_lat} is outside valid SRTM range.")
+        return None
+
+    # Convert back to hemisphere and positive degree format
+    new_lat_hemi = 'N' if new_lat >= 0 else 'S'
+    new_lat_val = abs(new_lat)
+    new_lon_hemi = 'E' if new_lon >= 0 else 'W'
+    new_lon_val = abs(new_lon)
+
+    # Construct the new tile name
+    next_tile_name = f"{new_lat_hemi}{new_lat_val:02d}{new_lon_hemi}{new_lon_val:03d}{FILLED_SUF}"
+    next_tile_path = FILLED_DIR / next_tile_name
+    
+    # Return the path of the next tile
+    if next_tile_path.exists():
+        return next_tile_path
+    else:
+        print(f"DEBUG: Next tile does not exist: {next_tile_path}")
+        return None
+
+
 def find_next_tile(current_tile, offset):
     """
     Find the next tile based on the current tile and a specified offset.
     """
     next_tile = _calc_next_tile(current_tile, offset)
-
-    _validate_tile(next_tile)
 
     return next_tile
