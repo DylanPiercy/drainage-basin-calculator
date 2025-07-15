@@ -1,4 +1,4 @@
-import sys
+import shutil
 import whitebox
 import rasterio
 import numpy as np
@@ -168,6 +168,18 @@ def _clean_up(temp_file: Path, dem_file: Path) -> bool:
     return True
 
 
+def _final_cleanup():
+    """
+    Cleans up the temporary directory after all processing is complete.
+    """
+    try:
+        if TEMP_DIR.exists():
+            shutil.rmtree(TEMP_DIR)
+            print(f"INFO: Successfully deleted temp directory:\n   - {TEMP_DIR}\n")
+    except OSError as e:
+        print(f"WARNING: Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}\n")
+
+
 def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     """
     Fills depressions in a single DEM file, reapplies mask and deletes original DEM.
@@ -249,7 +261,10 @@ def fill_dems():
 
     finally:
         print(f"\n\nDONE: All tasks complete. Successfully processed [{successful_files} / {total_files}] DEMs.")
-        print(f"DONE: Filled DEMs saved to:\n   - {FILLED_DIR}\n")
+        print(f"DONE: Filled DEMs saved to:\n   - {FILLED_DIR}")
+
+        print("\nINFO: Deleting temporary directory...")
+        _final_cleanup()
 
 
 if __name__ == "__main__":
