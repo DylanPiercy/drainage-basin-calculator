@@ -1,11 +1,8 @@
-import sys
 import json
 import folium
+
 from pathlib import Path
 from shapely.geometry import shape
-
-from utils import paths
-from .map_utils import setup_out_path, create_folium_map
 
 
 def _load_geojson_and_find_center(geojson_path):
@@ -67,43 +64,3 @@ def create_basins_layer(geojson_path, name: str = 'Basins'):
     )
 
     return layer, center
-
-
-def create_basins_map(geojson_path, output_html: Path = None):
-    """
-    Creates and saves a standalone map with the basins layer.
-    """
-    # Load the GeoJSON and create the basins layer
-    try:
-        layer, center = create_basins_layer(geojson_path)
-        if None in (layer, center):
-            print(f"Error: Could not create map layer, missing valid features in GeoJSON:\n   - {geojson_path}.")
-            return
-    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
-        print(f"Error: {e}")
-        return
-
-    print(f"Creating basins map from:\n   - {geojson_path}")
-
-    # Create the Folium map and add the layer
-    map = create_folium_map(center=center)
-    layer.add_to(map)
-    folium.LayerControl().add_to(map)
-
-    # Set up the output path
-    suffix = f"{paths.MAP_SUF}"
-    out_path = setup_out_path(geojson_path, paths.MAPS_DIR, suffix, output_html)
-
-    # Save the map to the output path
-    map.save(out_path)
-    print(f"Wrote: {out_path}")
-
-
-if __name__ == '__main__':
-    if (len(sys.argv) != 2):
-        print("Usage: python display_basins.py <input.geojson>")
-        sys.exit(1)
-
-    geojson_file = Path(sys.argv[1])
-
-    create_basins_map(geojson_file)

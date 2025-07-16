@@ -1,11 +1,9 @@
-import sys
 import rasterio
 import folium
 import numpy as np
-from pathlib import Path
 
-from utils import paths
-from .map_utils import setup_out_path, image_to_data_uri, create_folium_map
+from pathlib import Path
+from .map_utils import image_to_data_uri
 
 
 def _load_elevation_data(tif_path):
@@ -98,43 +96,3 @@ def create_elevation_layer(tif_path, opacity: float = 0.7, name: str = 'Elevatio
     )
 
     return layer, bounds
-
-
-def create_elevation_map(tif_path: Path):
-    """
-    Creates and saves a standalone map with the elevation layer.
-    """
-    # Create the layer from the GeoTIFF file
-    try:
-        layer, bounds = create_elevation_layer(tif_path)
-        if None in (layer, bounds):
-            print(f"Error: Could not create map layer, missing valid data in GeoTIFF:\n   - {tif_path}.")
-            return
-    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
-        print(f"Error: {e}")
-        return
-    
-    print(f"Creating elevation map from:\n   - {tif_path}")
-
-    # Create the Folium map and add the layer
-    map = create_folium_map(bounds=bounds)
-    layer.add_to(map)
-    folium.LayerControl().add_to(map)
-
-    # Set up the output path
-    suffix = f"_elevation{paths.MAP_SUF}"
-    out_path = setup_out_path(tif_path, paths.ELEV_MAPS_DIR, suffix)
-
-    # Save the map to the output path
-    map.save(out_path)
-    print(f"Wrote: {out_path}")
-
-
-if __name__ == '__main__':
-    if (len(sys.argv) != 2):
-        print("Usage: python display_elevation.py <dem.tif>")
-        sys.exit(1)
-
-    dem_file = Path(sys.argv[1])
-
-    create_elevation_map(dem_file)

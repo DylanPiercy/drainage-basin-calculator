@@ -1,11 +1,9 @@
-import sys
 import rasterio
 import folium
 import numpy as np
-from pathlib import Path
 
-from utils import paths
-from .map_utils import setup_out_path, image_to_data_uri, create_folium_map
+from pathlib import Path
+from .map_utils import image_to_data_uri
 
 
 def _load_accumulation_data(tif_path):
@@ -95,43 +93,3 @@ def create_acc_layer(tif_path, opacity: float = 0.7, name: str = 'Flow Accumulat
     )
 
     return layer, bounds
-
-
-def create_acc_map(tif_path: Path):
-    """
-    Creates and saves a standalone map with the flow accumulation layer.
-    """
-    # Create the layer from the GeoTIFF file
-    try:
-        layer, bounds = create_acc_layer(tif_path)
-        if None in (layer, bounds):
-            print(f"Error: Could not create map layer, missing valid data in GeoTIFF:\n   - {tif_path}.")
-            return
-    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
-        print(f"Error: {e}")
-        return
-    
-    print(f"Creating flow accumulation map from:\n   - {tif_path}")
-
-    # Create the Folium map and add the layer
-    map = create_folium_map(bounds=bounds)
-    layer.add_to(map)
-    folium.LayerControl().add_to(map)
-
-    # Set up the output path
-    suffix = f"_flow_acc{paths.MAP_SUF}"
-    out_path = setup_out_path(tif_path, paths.ACC_MAPS_DIR, suffix)
-
-    # Save the map to the output path
-    map.save(out_path)
-    print(f"Wrote: {out_path}")
-
-
-if __name__ == '__main__':
-    if (len(sys.argv) != 2):
-        print("Usage: python display_flow_acc.py <flow_accumulation.tif>")
-        sys.exit(1)
-
-    tif_file = Path(sys.argv[1])
-
-    create_acc_map(tif_file)
