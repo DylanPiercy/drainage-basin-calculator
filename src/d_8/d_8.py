@@ -1,55 +1,69 @@
-import rasterio
 import numpy as np
+import rasterio
 from pathlib import Path
 
-from .flow_dir_d8 import calc_flow_direction
-from .flow_acc_d8 import calc_flow_accumulation
-from utils import setup_output_dirs, read_dem, write_tiff
-
+from data_processing.tile_finder import read_tile_with_padding
+from .flow_dir_d8    import calc_flow_direction
+from .flow_acc_d8    import calc_flow_accumulation
+from utils           import setup_output_dirs, write_tiff
 
 def compute_d8(in_dem: Path):
     """
-    Main function to compute D8 flow direction and accumulation
-    and save the results as GeoTIFFs.
+    Compute D8 flow‐direction & accumulation *per tile* (with 1‐cell padding),
+    then write out two GeoTIFFs (angles and accumulation).
     """
-    print("\nComputing D8...")
+    print("\nComputing D8 for tile:", in_dem.name)
 
-    # Setup output directories
+    # Prepare output paths
     dir_tif, acc_tif = setup_output_dirs(in_dem.stem, "d8")
 
-    # Read the input DEM
-    dem, nodata, transform, profile = read_dem(in_dem)
+    # Read a tile + 1‐cell padding from neighbours
+    padded_dem, transform, profile = read_tile_with_padding(in_dem)
     cellsize_x = transform.a
     cellsize_y = -transform.e
+    nodata     = profile.get("nodata")
 
-    # Compute D8 flow direction and accumulation
-    print('Computing D8 flow direction...')
-    angles, r_rows, r_cols = calc_flow_direction(dem, cellsize_x, cellsize_y, nodata)
-    
-    print('Computing D8 flow accumulation...')
-    acc = calc_flow_accumulation(dem, nodata, r_rows, r_cols)
+    # 1) Flow‐direction on padded DEM
+    angles_p, r_rows_p, r_cols_p = calc_flow_direction(
+        padded_dem, cellsize_x, cellsize_y, nodata
+    )
+    # Extract original interior
+    angles = angles_p[1:-1,1:-1]
+    r_rows = r_rows_p[1:-1,1:-1]
+    r_cols = r_cols_p[1:-1,1:-1]
 
-    # Write the results to GeoTIFFs
-    print('\nWriting output GeoTIFFs for D8...')
-    write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
-    write_tiff(acc_tif, acc, profile, rasterio.float64, None)
+    # Write *only* the angle‐band out here
+    profile.update({
+        "dtype":      rasterio.float32,
+        "count":      1,
+        "nodata":     np.nan,
+        "transform":  transform
+    })
+    write_tiff(dir_tif, angles.astype(np.float32), profile,
+               dtype=rasterio.float32, nodata=np.nan)
 
+    # 2) Flow‐accumulation on padded arrays
+    acc_p = calc_flow_accumulation(
+        padded_dem, nodata, r_rows_p, r_cols_p
+    )
+    acc   = acc_p[1:-1,1:-1]
+
+    # Write accumulation
+    profile.update({
+        "dtype":  rasterio.float64,
+        "count":  1,
+        "nodata": None
+    })
+    write_tiff(acc_tif, acc, profile,
+               dtype=rasterio.float64, nodata=None)
+
+    print("  → Wrote direction to:", dir_tif)
+    print("  → Wrote accumulation to:", acc_tif)
     return dir_tif, acc_tif
 
 
-if __name__ == '__main__':
-    """
-    Run the main function when this script is executed.
-    """
+if __name__ == "__main__":
     import sys
-
-    # Check for correct number of command-line arguments
     if len(sys.argv) != 2:
-        print("Usage: python d_8.py <input_dem.tif>")
-        exit(1)
-
-    # Parse command-line arguments
-    in_dem = Path(sys.argv[1])
-
-    # Compute D8 flow direction and accumulation
-    _, _ = compute_d8(in_dem)
+        print("Usage: python d_8.py <input_tile.tif>"); sys.exit(1)
+    compute_d8(Path(sys.argv[1]))
