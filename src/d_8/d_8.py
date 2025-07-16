@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import rasterio
 import numpy as np
 from pathlib import Path
