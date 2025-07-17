@@ -2,9 +2,8 @@
 Package for GUI/map visualization.
 """
 
-from .display_map import create_master_map, create_map_acc
+from .display_map import create_master_map
 
 __all__ = [
-    'create_master_map',
-    'create_map_acc'
-]
+    'create_master_map'
+    ]
