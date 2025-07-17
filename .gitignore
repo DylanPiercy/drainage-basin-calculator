@@ -29,9 +29,9 @@ outputs/
 Thumbs.db
 
 # Data cache
-data/*
-puerto_rico_data/*
-sao_tome_data/*
+data/
+puerto_rico_data/
+sao_tome_data/
 
 # Log files
 *.log
