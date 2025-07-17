@@ -22,7 +22,7 @@ def _load_elevation_data(tif_path):
         raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
     
     # Create a mask for nodata values
-    mask = (dem.data == nodata) | (dem.data <= 0) | dem.mask
+    mask = (dem.data == nodata) | dem.mask
 
     return dem.data, mask, bounds
 
