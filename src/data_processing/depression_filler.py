@@ -58,13 +58,16 @@ def _create_ocean_mask(dem_path: Path):
             profile = src.profile
             orig_arr = src.read(1)
             orig_nodata = src.nodata
+            
+            if orig_nodata is None:
+                return profile, orig_arr, np.zeros(orig_arr.shape, dtype=bool)
 
     except rasterio.errors.RasterioIOError as e:
         print(f"Rasterio [ERROR]: Could not read {dem_path.name}:\n   ERROR: {e}")
         return None, None, None
     
     # Create the ocean mask
-    ocean_mask = (orig_arr == orig_nodata) | (orig_arr <= 0)
+    ocean_mask = (orig_arr == orig_nodata)
     orig_arr[ocean_mask] = orig_nodata
 
     return profile, orig_arr, ocean_mask
@@ -131,12 +134,15 @@ def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
             arr = dst.read(1)
             nod = dst.nodata
 
-            kernel = np.ones((3, 3), dtype=int)
-            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            coastal_ocean = ocean_mask & (land_neighbors > 0)
+            # kernel = np.ones((3, 3), dtype=int)
+            # land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
+            # coastal_ocean = ocean_mask & (land_neighbors > 0)
 
-            arr[coastal_ocean] = 0
-            arr[ocean_mask & ~coastal_ocean] = nod
+            # arr[coastal_ocean] = 0
+            # arr[ocean_mask & ~coastal_ocean] = nod
+            # dst.write(arr, 1)
+
+            arr[ocean_mask] = nod
             dst.write(arr, 1)
 
         print(f"Filling [Msg 5/5]: Restored ocean mask to filled DEM -> {out_file.name}")
@@ -147,6 +153,7 @@ def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
         return False
 
 
+# TODO: Uncomment the deletiong of the original DEM after testing
 def _clean_up(temp_file: Path, dem_file: Path) -> bool:
     """
     Cleans up temporary files and original DEM after processing.
@@ -159,8 +166,9 @@ def _clean_up(temp_file: Path, dem_file: Path) -> bool:
         return False
     
     try:
-        dem_file.unlink()
-        print(f"Clean Up [Msg 2/2]: Deleted original DEM -> {dem_file.name}")
+        # dem_file.unlink()
+        # print(f"Clean Up [Msg 2/2]: Deleted original DEM -> {dem_file.name}")
+        print(f"Clean Up [Msg 2/2]: Deleting of original DEM will not take place for testing -> {dem_file.name}")
     except OSError as e:
         print(f"Clean Up [ERROR]: Error deleting original DEM -> {dem_file.name}\n   ERROR: {e}")
         return False
@@ -245,7 +253,7 @@ def fill_dems():
 
     print(f"STARTING: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
 
-    # Initialize counters
+    # Initialise counters
     successful_files = 0
     total_files = len(dem_files)
 
