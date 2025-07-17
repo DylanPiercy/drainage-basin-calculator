@@ -5,11 +5,15 @@ from pathlib import Path
 
 # Base Directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = PROJECT_ROOT / "puerto_rico_data"
 OUT_DIR = PROJECT_ROOT / "outputs"
+
+# External Drive Directory
+EX_DRIVE_DIR = Path("E:/data")
 
 # Data Subdirectories
 FILLED_DIR = DATA_DIR / "filled"
+TEMP_DIR = DATA_DIR / "temp"
 
 # Output Subdirectories
 D8_DIR_DIR = OUT_DIR / "d8_direction"
@@ -31,6 +35,7 @@ _HTML_SUF = ".html"
 
 # Filename Fragments
 FILLED_SUF = "_filled" + _TIF_SUF
+TEMP_SUF = "_temp" + _TIF_SUF
 MAP_SUF = "_map" + _HTML_SUF
 _MASTER_SUF = "_master" + MAP_SUF
 D8_MASTER_SUF = "_d8" + _MASTER_SUF
