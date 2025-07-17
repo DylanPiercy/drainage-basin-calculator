@@ -142,7 +142,7 @@ def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
         print(f"Filling [Msg 5/5]: Restored ocean mask to filled DEM -> {out_file.name}")
         return True
 
-    except rasterio.errors.RasterioIOError as e:
+    except Exception as e:
         print(f"Filling [ERROR]: Error restoring mask -> {out_file.name}\n   ERROR: {e}")
         return False
 
