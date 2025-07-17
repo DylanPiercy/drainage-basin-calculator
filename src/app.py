@@ -69,34 +69,42 @@ def main():
 
     _initialise_dirs()
 
+    raw_tiles = _get_raw_dems()
     filled_tiles = _get_filled_tiles()
-    global_dem = OUT_DIR / "filled_global.tif"
-    print(f"Creating global filled DEM mosaic: {global_dem.name}")
-    _mosaic_tiles(filled_tiles, global_dem)
+
+    tile_to_use = filled_tiles[0]
+    raw_tile = raw_tiles[0]
+    tile_name = raw_tile.name
+    
+    # global_dem = OUT_DIR / "filled_global.tif"
+    # print(f"Creating global filled DEM mosaic: {global_dem.name}")
+    # _mosaic_tiles(filled_tiles, global_dem)
 
     # Compute D8 on filled tiles
     if to_use_d8:
-        d8_dir_tiles = []
-        d8_acc_tiles = []
-        for tile in filled_tiles:
-            print(f"Computing D8 for tile: {tile.name}")
-            dir_path, acc_path = compute_d8(tile)
-            d8_dir_tiles.append(dir_path)
-            d8_acc_tiles.append(acc_path)
+        # d8_dir_tiles = []
+        # d8_acc_tiles = []
+        # for tile in filled_tiles:
+        print(f"Computing D8 for tile: {tile_to_use.name}")
+        dir_path, acc_path = compute_d8(tile_to_use)
+            # d8_dir_tiles.append(dir_path)
+            # d8_acc_tiles.append(acc_path)
 
         # Stitch per-tile outputs
-        global_dir = OUT_DIR / "d8_direction_global.tif"
-        global_acc = OUT_DIR / "d8_accumulation_global.tif"
-        _mosaic_tiles(d8_dir_tiles, global_dir)
-        _mosaic_tiles(d8_acc_tiles, global_acc)
+        # global_dir = OUT_DIR / "d8_direction_global.tif"
+        # global_acc = OUT_DIR / "d8_accumulation_global.tif"
+        # _mosaic_tiles(d8_dir_tiles, global_dir)
+        # _mosaic_tiles(d8_acc_tiles, global_acc)
 
-        d8_basins = delineate_d8_basin(global_dir, global_acc, "Puerto_Rico")
+        # d8_basins = delineate_d8_basin(global_dir, global_acc, "Puerto_Rico")
+
+        d8_basins = delineate_d8_basin(dir_path, acc_path, tile_name)
 
         try:
             create_master_map(
-                dem_path=global_dem,
-                dir_path=global_dir,
-                acc_path=global_acc,
+                dem_path=raw_tile,
+                dir_path=dir_path,
+                acc_path=acc_path,
                 basins_path=d8_basins,
                 method="d8"
             )
@@ -104,18 +112,18 @@ def main():
             print(f"Error: {e}")
 
     # Compute D-infinity on filled tiles and stitch similarly
-    if to_use_dinf:
-        dinf_dir_tiles = []
-        dinf_acc_tiles = []
-        for tile in filled_tiles:
-            print(f"Computing D-infinity for tile: {tile.name}")
-            ddir, dacc = compute_d_inf(tile)
-            dinf_dir_tiles.append(ddir)
-            dinf_acc_tiles.append(dacc)
-        global_dinf_dir = OUT_DIR / "dinf_direction_global.tif"
-        global_dinf_acc = OUT_DIR / "dinf_accumulation_global.tif"
-        _mosaic_tiles(dinf_dir_tiles, global_dinf_dir)
-        _mosaic_tiles(dinf_acc_tiles, global_dinf_acc)
+    # if to_use_dinf:
+    #     dinf_dir_tiles = []
+    #     dinf_acc_tiles = []
+    #     for tile in filled_tiles:
+    #         print(f"Computing D-infinity for tile: {tile.name}")
+    #         ddir, dacc = compute_d_inf(tile)
+    #         dinf_dir_tiles.append(ddir)
+    #         dinf_acc_tiles.append(dacc)
+    #     global_dinf_dir = OUT_DIR / "dinf_direction_global.tif"
+    #     global_dinf_acc = OUT_DIR / "dinf_accumulation_global.tif"
+    #     _mosaic_tiles(dinf_dir_tiles, global_dinf_dir)
+    #     _mosaic_tiles(dinf_acc_tiles, global_dinf_acc)
 
     print("Finished all computations and mosaics.")
 
