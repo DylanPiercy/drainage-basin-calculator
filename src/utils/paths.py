@@ -5,14 +5,15 @@ from pathlib import Path
 
 # Base Directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "data"
+DATA_DIR = PROJECT_ROOT / "sao_tome"
 OUT_DIR = PROJECT_ROOT / "outputs"
 
-# Data Subdirectories
+# External Drive Directory
 EX_DRIVE_DIR = Path("E:/data")
 
-FILLED_DIR = EX_DRIVE_DIR / "filled"
-TEMP_DIR = EX_DRIVE_DIR / "temp"
+# Data Subdirectories
+FILLED_DIR = DATA_DIR / "filled"
+TEMP_DIR = DATA_DIR / "temp"
 
 # Output Subdirectories
 D8_DIR_DIR = OUT_DIR / "d8_direction"
