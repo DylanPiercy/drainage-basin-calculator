@@ -67,7 +67,7 @@ def _create_ocean_mask(dem_path: Path):
         return None, None, None
     
     # Create the ocean mask
-    ocean_mask = (orig_arr == orig_nodata)
+    ocean_mask = (orig_arr == orig_nodata) | (orig_arr == 0)
     orig_arr[ocean_mask] = orig_nodata
 
     return profile, orig_arr, ocean_mask
