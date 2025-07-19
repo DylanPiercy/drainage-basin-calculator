@@ -7,10 +7,8 @@ from d_infinity import compute_d_inf
 from delineation import delineate_d8_basin, delineate_dinf_basin
 from gui import create_master_map
 
-# from src.data_processing.depression_filler import fill_dems
-from data_processing import stitch_tiles
-from d_8.d_8 import compute_d8
-from d_8.flow_acc_d8 import calc_flow_accumulation
+from data_processing import fill_dems, stitch_tiles
+from d_8 import compute_d8
 
 from utils.paths import DATA_DIR, FILLED_DIR, D8_DIR_DIR, D8_ACC_DIR, OUT_DIR
 from utils.constants import nbr_offsets
@@ -65,6 +63,11 @@ def main():
 
     # Initialise directories
     _initialise_dirs()
+
+    # Fill depressions in DEMs
+    fill_dems()
+
+    print("[INFO]: Depression filling completed.")
 
     # Get all tiles
     raw_tiles = _get_raw_dems()
