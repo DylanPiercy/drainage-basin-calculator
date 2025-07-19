@@ -20,7 +20,7 @@ def _init_wbt():
         wbt.verbose = False
         return wbt
     except Exception as e:
-        print(f"ERROR: An error occured when initialising Whitebox Tools:\nERROR: {e}")
+        print(f"ERROR: An error occurred when initialising Whitebox Tools:\nERROR: {e}")
         return None
 
 
@@ -32,7 +32,7 @@ def _wbt_callback(msg):
         print(msg, flush=True)
 
 
-def _validate_existance(out_file: Path, dem_path: Path) -> bool:
+def _validate_existence(out_file: Path, dem_path: Path) -> bool:
     """
     Validates if the filled DEM already exists and deletes the original DEM if it does.
     """
@@ -198,7 +198,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     out_file = FILLED_DIR / out_name
 
     # If filled DEM exists, delete original and skip processing.
-    existance = _validate_existance(out_file, dem_path)
+    existance = _validate_existence(out_file, dem_path)
     if existance is not None:
         return existance
 
