@@ -27,9 +27,9 @@ def _create_layer_safely(create_layer_func, *args):
 
 
 def create_master_map(dem_path: Path,
-                      dir_path: Path,
-                      acc_path: Path,
-                      basins_path: Path,
+                      dir_path: Path | None = None,
+                      acc_path: Path | None = None,
+                      basins_path: Path | None = None,
                       method: str = "dinf"
                     ):
     """
@@ -50,8 +50,8 @@ def create_master_map(dem_path: Path,
 
     # Create all individual layers safely    
     elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
-    if elevation_layer is None:
-        print("Error: Map creation failed.")
+    if map_bounds is None:
+        print("Error: Map creation failed - Could not determine map bounds.")
         return
     direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
     accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
@@ -61,7 +61,8 @@ def create_master_map(dem_path: Path,
     map = create_folium_map(bounds=map_bounds)
 
     # Add layers to the map
-    elevation_layer.add_to(map)
+    if elevation_layer:
+        elevation_layer.add_to(map)
     if direction_layer:
         direction_layer.add_to(map)
     if accumulation_layer:
