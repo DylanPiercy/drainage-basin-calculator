@@ -5,7 +5,11 @@ from pathlib import Path
 
 # Base Directories
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
-DATA_DIR = PROJECT_ROOT / "puerto_rico_data"
+
+_PR_DATA = "puerto_rico_data"
+_ST_DATA = "sao_tome_data"
+
+DATA_DIR = PROJECT_ROOT / _ST_DATA
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # External Drive Directory
