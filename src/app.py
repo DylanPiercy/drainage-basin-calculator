@@ -71,10 +71,13 @@ def main():
     filled_tiles = _get_filled_tiles()
 
     # Temporary value to set the region name
+    raw_region_name = "Puerto_Rico_RAW"
     region_name = "Puerto_Rico"
 
     # Stitch all filled tiles together
-    stitched_DEM = stitch_tiles(filled_tiles, region_name)
+    # stitched_raw_DEM = stitch_tiles(raw_tiles, raw_region_name)
+    # stitched_DEM = stitch_tiles(filled_tiles, region_name)
+    stitched_DEM = filled_tiles[0]
 
     if to_use_d8:
         # Compute D8 flow direction and accumulation on the stitched DEM
@@ -82,6 +85,7 @@ def main():
 
         # Calculate basins
         basins_geojson = delineate_d8_basin(global_dir_file, global_acc_file, region_name)
+        # basins_geojson = None
 
         # Create the master map for D8
         create_master_map(
