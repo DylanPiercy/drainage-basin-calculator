@@ -1,43 +1,9 @@
 import whitebox
-import rasterio
-import numpy as np
 
 from pathlib import Path
-from scipy import ndimage
 
 from utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR, TEMP_DIR, TEMP_SUF
-
 from .df_helpers import *
-
-
-def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
-    """
-    Restores the ocean mask to the filled DEM.
-    """
-    print(f"Filling [Msg 4/5]: Restoring ocean mask to filled DEM -> {out_file.name}")
-    try:
-        with rasterio.open(out_file, 'r+') as dst:
-            arr = dst.read(1)
-            nod = dst.nodata
-
-            kernel = np.ones((3, 3), dtype=int)
-            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            coastal_ocean = ocean_mask & (land_neighbors > 0)
-
-            arr[coastal_ocean] = 0
-            arr[ocean_mask & ~coastal_ocean] = nod
-            dst.write(arr, 1)
-
-            arr[ocean_mask] = nod
-            dst.write(arr, 1)
-
-        print(f"Filling [Msg 5/5]: Restored ocean mask to filled DEM -> {out_file.name}")
-        return True
-
-    except Exception as e:
-        print(f"Filling [ERROR]: Error restoring mask -> {out_file.name}\n   ERROR: {e}")
-        return False
-
 
 
 # TODO: Set delete_original in clean_up() to True after testing is complete
@@ -46,10 +12,8 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     Fills depressions in a single DEM file using padding from neighbours.
     """
     # Define the output files and paths
-    out_file = dem_path.stem + FILLED_SUF
-    out_path = FILLED_DIR / out_file
-    temp_out_file = dem_path.stem + TEMP_SUF
-    temp_out_path = TEMP_DIR / temp_out_file
+    out_path = FILLED_DIR / f"{dem_path.stem}{FILLED_SUF}"
+    temp_out_path = TEMP_DIR / f"{dem_path.stem}{TEMP_SUF}"
 
     # Delete the output file if it already exists    
     if not check_existence(out_path):
@@ -86,6 +50,35 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
 
     # After successful filling, clean up.
     clean_up(dem_path, [padded_dem_path, temp_out_path], delete_org=False)
+
+    return True
+
+
+def _fill_single_dem_org(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
+    """
+    Fills depressions in a single DEM file using padding from neighbours.
+    This function is used for the original method of filling depressions.
+    """
+    # Define the output files and paths
+    out_file = dem_path.stem + FILLED_SUF
+    out_path = FILLED_DIR / out_file
+
+    # Delete the output file if it already exists    
+    if not check_existence(out_path):
+        return False
+    
+    # Read the original DEM
+    dem, nodata, transform, profile = read_dem(dem_path)
+    profile['nodata'] = nodata
+    
+    # Fill the depressions in the DEM using WhiteboxTools
+    if not wbt_fill(wbt, dem_path, out_path):
+        return False
+    
+    # Restore the ocean mask to the filled DEM
+    ocean_mask = (dem == nodata) | (dem == 0)
+    if not restore_mask(out_path, ocean_mask):
+        return False
 
     return True
 
@@ -127,7 +120,7 @@ def fill_dems():
     try:
         for i, dem_path in enumerate(dem_files):
             print(f"\nINFO: Processing DEM [{i+1}/{total_files}] -> {dem_path.name}")
-            if _fill_single_dem(dem_path, wbt):
+            if _fill_single_dem_org(dem_path, wbt):
                 successful_files += 1
     
     except KeyboardInterrupt:

@@ -9,6 +9,7 @@ import rasterio
 import shutil
 import numpy as np
 
+from scipy import ndimage
 from pathlib import Path
 from rasterio.windows import Window
 from rasterio.transform import from_origin
@@ -253,6 +254,35 @@ def save_dem(cropped_dem: np.ndarray, out_path: Path, org_profile: dict, nodata:
 
     except Exception as e:
         print(f"Saving [ERROR]: Error during final saving -> {out_path.name}\n   ERROR: {e}")
+        return False
+
+
+def restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
+    """
+    Restores the ocean mask to the filled DEM.
+    """
+    print(f"Masking [Msg 1/2]: Restoring ocean mask to filled DEM -> {out_file.name}")
+    try:
+        with rasterio.open(out_file, 'r+') as dst:
+            arr = dst.read(1)
+            nod = dst.nodata
+
+            kernel = np.ones((3, 3), dtype=int)
+            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
+            coastal_ocean = ocean_mask & (land_neighbors > 0)
+
+            arr[coastal_ocean] = 0
+            arr[ocean_mask & ~coastal_ocean] = nod
+            dst.write(arr, 1)
+
+            arr[ocean_mask] = nod
+            dst.write(arr, 1)
+
+        print(f"Masking [Msg 2/2]: Restored ocean mask to filled DEM -> {out_file.name}")
+        return True
+
+    except Exception as e:
+        print(f"Masking [ERROR]: Error restoring mask -> {out_file.name}\n   ERROR: {e}")
         return False
 
 
