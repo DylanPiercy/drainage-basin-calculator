@@ -3,11 +3,12 @@ import rasterio
 
 from pathlib import Path
 from rasterio.merge import merge
+from rasterio.windows import Window
 
 from utils import TEMP_DIR, STITCHED_DIR, STITCHED_SUF, FINAL_PADDING
 
 
-def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path:
+def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
     """
     Crops padding from a list of GeoTIFF tiles and merges them into a single mosaic.
     """
@@ -55,7 +56,7 @@ def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path:
                     'transform': new_transform
                 })
 
-                window = rasterio.windows.Window(
+                window = rasterio.windows.Window( # type: ignore
                     padding_to_crop, padding_to_crop,
                     src.width - 2 * padding_to_crop,
                     src.height - 2 * padding_to_crop
