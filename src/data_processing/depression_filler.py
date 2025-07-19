@@ -6,9 +6,11 @@ import numpy as np
 from pathlib import Path
 from rasterio.windows import Window
 from rasterio.transform import from_origin
+from scipy import ndimage
 
 from utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR, TEMP_DIR, TEMP_SUF
-from utils.constants import INITIAL_PADDING, FINAL_PADDING
+from utils.constants import nbr_offsets, INITIAL_PADDING, FINAL_PADDING
+from utils.d_utils import read_dem
 from .dp_utils import read_padded_dem
 
 
@@ -35,47 +37,84 @@ def _wbt_callback(msg):
         print(msg, flush=True)
 
 
-def _validate_existance(out_file: Path) -> bool:
+def _validate_existance(out_file: Path, dem_path: Path) -> bool:
     """
-    Validates if the filled DEM already exists.
+    Validates if the filled DEM already exists and deletes the original DEM if it does.
     """
     if out_file.exists():
-        print(f"Skipping: Filled DEM already exists -> {out_file.name}")
-        return True
-    return False
+        # print(f"Skipping [Msg 1/2]: Filled DEM already exists -> {out_file.name} ")
+        print(f"Skipping [Msg]: Filled DEM already existed, deleted for testing -> {out_file.name}")
+        return None
+        try:
+            dem_path.unlink()
+            print(f"Skipping [Msg 2/2]: Deleted original DEM -> {dem_path.name}")
+            return True
+        except OSError as e:
+            print(f"Deleting [ERROR]: Error deleting original DEM -> {dem_path.name}:\n   ERROR: {e}")
+            return False
+
+    return None
+
+
+# def _create_ocean_mask(dem_path: Path):
+#     """
+#     Reads a DEM file and creates a mask for ocean areas.
+#     """
+#     try:
+#         with rasterio.open(dem_path) as src:
+#             profile = src.profile
+#             orig_arr = src.read(1)
+#             orig_nodata = src.nodata
+            
+#             if orig_nodata is None:
+#                 return profile, orig_arr, np.zeros(orig_arr.shape, dtype=bool)
+
+#     except rasterio.errors.RasterioIOError as e:
+#         print(f"Rasterio [ERROR]: Could not read {dem_path.name}:\n   ERROR: {e}")
+#         return None, None, None
+    
+#     # Create the ocean mask
+#     ocean_mask = (orig_arr == orig_nodata) | (orig_arr == 0)
+#     orig_arr[ocean_mask] = orig_nodata
+
+#     return profile, orig_arr, ocean_mask
 
 
 def _create_ocean_mask(dem_array: np.ndarray, nodata: float):
     """
     Creates a mask for ocean areas (nodata or zero elevation).
-    This function now modifies the array in place.
     """
-    if nodata is None:
-        # If no nodata value, there's nothing to mask.
-        return
-    
-    # Identify cells that are nodata or at/below sea level.
-    ocean_mask = (dem_array == nodata) | (dem_array <= 0)
-    # Set these cells to the nodata value before filling.
+    ocean_mask = (dem_array == nodata) | (dem_array == 0)
     dem_array[ocean_mask] = nodata
+    return ocean_mask
 
 
-def _validate_land(dem_array: np.ndarray, nodata: float, dem_path: Path) -> bool:
+def _validate_land(ocean_mask: np.ndarray, dem_path: Path) -> bool:
     """
-    Validates if the DEM is entirely ocean.
+    Validates if the DEM is entirely ocean and deletes it if so.
     """
-    if np.all(dem_array == nodata):
-        print(f"Skipping: Padded DEM for {dem_path.name} is 100% ocean or invalid data.")
-        return True
-    return False
+    if np.all(ocean_mask):
+        print(f"Skipping [Msg 1/2]: Original DEM is 100% ocean -> {dem_path.name}")
+
+        try:
+            dem_path.unlink()
+            print(f"Skipping [Msg 2/2]: Deleted original DEM -> {dem_path.name}")
+            return True
+        except OSError as e:
+            print(f"Skipping [ERROR]: Error deleting original DEM -> {dem_path.name}:\n   ERROR: {e}")
+            return False
+        
+    return None
 
 
 def _create_temp_file(dem_path: Path, profile: dict, padded_dem: np.ndarray, padded_transform) -> Path:
     """
-    Creates a temporary file for the padded DEM to be used by WhiteboxTools.
+    Creates a temporary file for processing the DEM.
     """
+    # Define a path for the temporary file
     temp_input_dem = TEMP_DIR / (dem_path.stem + TEMP_SUF)
-    
+
+    # Update profile for the padded DEM
     profile.update({
         'height': padded_dem.shape[0],
         'width': padded_dem.shape[1],
@@ -88,37 +127,115 @@ def _create_temp_file(dem_path: Path, profile: dict, padded_dem: np.ndarray, pad
     return temp_input_dem
 
 
-def _wbt_fill(wbt: whitebox.WhiteboxTools, temp_input_dem: Path, temp_out_file: Path) -> bool:
+def _wbt_fill(wbt: whitebox.WhiteboxTools, temp_in_dem: Path, temp_out_dem: Path) -> bool:
     """
     Fills depressions in the DEM using WhiteboxTools.
     """
     try:
         wbt.fill_depressions(
-            dem=str(temp_input_dem),
-            output=str(temp_out_file),
+            dem=str(temp_in_dem),
+            output=str(temp_out_dem),
             callback=_wbt_callback
         )
+
+        print(f"Filling [Msg 3/5]: Filled DEM and saved file -> {temp_out_dem.name}")
         return True
+    
     except whitebox.WhiteboxToolError as e:
-        print(f"Filling [ERROR]: Error filling DEM -> {temp_input_dem.name}\n   ERROR: {e}")
+        print(f"Filling [ERROR]: Error filling DEM -> {temp_in_dem.name}\n   ERROR: {e}")
         return False
 
 
-def _crop_and_save_final_dem(temp_out_file: Path, final_out_file: Path, original_profile: dict):
+def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
     """
-    Opens the filled DEM, crops it to the final padding size, and saves the result.
-    This version no longer reapplies the ocean mask.
+    Restores the ocean mask to the filled DEM.
     """
-    print(f"Processing: Cropping filled DEM -> {final_out_file.name}")
+    print(f"Filling [Msg 4/5]: Restoring ocean mask to filled DEM -> {out_file.name}")
+    try:
+        with rasterio.open(out_file, 'r+') as dst:
+            arr = dst.read(1)
+            nod = dst.nodata
+
+            kernel = np.ones((3, 3), dtype=int)
+            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
+            coastal_ocean = ocean_mask & (land_neighbors > 0)
+
+            arr[coastal_ocean] = 0
+            arr[ocean_mask & ~coastal_ocean] = nod
+            dst.write(arr, 1)
+
+            arr[ocean_mask] = nod
+            dst.write(arr, 1)
+
+        print(f"Filling [Msg 5/5]: Restored ocean mask to filled DEM -> {out_file.name}")
+        return True
+
+    except Exception as e:
+        print(f"Filling [ERROR]: Error restoring mask -> {out_file.name}\n   ERROR: {e}")
+        return False
+
+
+def _clean_up(dem_file: Path, temp_files: list) -> bool:
+    """
+    Cleans up temporary files and original DEM after processing.
+    """
+    msg_count = len(temp_files)
+    if dem_file is not None:
+        msg_count += 1
+    
+    for i, temp_file in enumerate(temp_files):
+        try:
+            temp_file.unlink()
+            print(f"Cleaning [Msg {i+1}/{msg_count}]: Deleted temporary DEM -> {temp_file.name}")
+        except OSError as e:
+            print(f"Cleaning [ERROR]: Error deleting tempory DEM -> {temp_file.name}\n   ERROR: {e}")
+            return False
+    
+    if dem_file is None:
+        try:
+            # dem_file.unlink()
+            # print(f"Clean Up [Msg {msg_count}/{msg_count}]: Deleted original DEM -> {dem_file.name}")
+            print(f"Cleaning [Msg {msg_count}/{msg_count}]: Deleting of original DEM will not take place for testing -> {dem_file.name}")
+        except OSError as e:
+            print(f"Cleaning [ERROR]: Error deleting original DEM -> {dem_file.name}\n   ERROR: {e}")
+            return False
+    
+    return True
+
+
+def _final_cleanup():
+    """
+    Cleans up the temporary directory after all processing is complete.
+    """
+    try:
+        if TEMP_DIR.exists():
+            shutil.rmtree(TEMP_DIR)
+            print(f"INFO: Successfully deleted temp directory:\n   - {TEMP_DIR}\n")
+    except OSError as e:
+        print(f"WARNING: Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}\n")
+
+
+# ------------------------------------------------------------------------------------------------------------------------
+
+def _process_and_save_filled_dem(temp_out_file: Path, final_out_file: Path, ocean_mask: np.ndarray, 
+                                original_profile: dict, initial_padding: int, final_padding: int):
+    """
+    Opens the filled DEM, restores the ocean mask, crops it to the final padding size, and saves the result.
+    """
+    print(f"Processing: Restoring ocean mask and cropping filled DEM -> {final_out_file.name}")
     try:
         with rasterio.open(temp_out_file) as src:
             filled_padded_dem = src.read(1)
             nodata = src.nodata
+
+            # Restore the ocean mask on the filled, padded DEM
+            filled_padded_dem[ocean_mask] = nodata
             
             # Crop the filled DEM to the final padding size
-            pixels_to_crop = INITIAL_PADDING - FINAL_PADDING
+            pixels_to_crop = initial_padding - final_padding
             if pixels_to_crop < 0:
-                raise ValueError("FINAL_PADDING cannot be greater than INITIAL_PADDING.")
+                print("ERROR: final_padding cannot be greater than initial_padding.")
+                return False
 
             if pixels_to_crop > 0:
                 cropped_dem = filled_padded_dem[pixels_to_crop:-pixels_to_crop, pixels_to_crop:-pixels_to_crop]
@@ -126,13 +243,16 @@ def _crop_and_save_final_dem(temp_out_file: Path, final_out_file: Path, original
                 cropped_dem = filled_padded_dem
 
             if cropped_dem.size == 0:
-                raise ValueError("Cropping resulted in an empty array (0x0).")
+                print(f"Processing [ERROR]: Cropping resulted in an empty array (0x0).")
+                print(f"  - Padded DEM shape: {filled_padded_dem.shape}")
+                print(f"  - Pixels to crop per side: {pixels_to_crop}")
+                return False
 
             # Update profile for the final cropped DEM
             final_profile = original_profile.copy()
             final_transform = from_origin(
-                original_profile['transform'].xoff - (FINAL_PADDING * original_profile['transform'].a),
-                original_profile['transform'].yoff - (FINAL_PADDING * original_profile['transform'].e),
+                original_profile['transform'].xoff - (final_padding * original_profile['transform'].a),
+                original_profile['transform'].yoff - (final_padding * original_profile['transform'].e),
                 original_profile['transform'].a,
                 original_profile['transform'].e
             )
@@ -153,62 +273,72 @@ def _crop_and_save_final_dem(temp_out_file: Path, final_out_file: Path, original
         print(f"Processing [ERROR]: Error during final processing and saving -> {final_out_file.name}\n   ERROR: {e}")
         return False
 
-
-def _clean_up(temp_files: list):
-    """
-    Cleans up all temporary files.
-    """
-    for f in temp_files:
-        try:
-            if f.exists():
-                f.unlink()
-        except OSError as e:
-            print(f"Clean Up [ERROR]: Error deleting temp file -> {f.name}\n   ERROR: {e}")
-
+# ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     """
     Fills depressions in a single DEM file using padding from neighbors.
     """
+    # Define the output file name and path
     out_name = dem_path.stem + FILLED_SUF
     out_file = FILLED_DIR / out_name
 
-    if _validate_existance(out_file):
-        return True
+    # If filled DEM exists, delete original and skip processing.
+    existance = _validate_existance(out_file, dem_path)
+    if existance is not None:
+        return existance
 
-    # --- Step 1: Read DEM with padding ---
+
+    # Read DEM with padding
     try:
         padded_dem, orig_profile, padded_transform, nodata = read_padded_dem(dem_path, INITIAL_PADDING)
         orig_profile['nodata'] = nodata
+    except FileNotFoundError as e:
+        print(f"ERROR: Could not read DEM {dem_path.name}. Skipping. \n   ERROR: {e}")
+        return False
     except Exception as e:
         print(f"ERROR: Failed during padding for {dem_path.name}. Skipping. \n   ERROR: {e}")
         return False
 
-    # --- Step 2: Create ocean mask IN-PLACE and validate ---
-    print(f"Filling: Creating ocean mask and setting ocean to nodata...")
-    _create_ocean_mask(padded_dem, nodata)
-    if _validate_land(padded_dem, nodata, dem_path):
-        return True
 
-    # --- Step 3: Create temporary file for WBT input ---
-    temp_input_dem = _create_temp_file(dem_path, orig_profile, padded_dem, padded_transform)
-    temp_filled_dem = TEMP_DIR / (dem_path.stem + "_filled_temp.tif")
+    # Create ocean mask and validate
     
-    # --- Step 4: Fill depressions using WhiteboxTools ---
-    print(f"Filling: Calling WhiteboxTools to fill depressions for {temp_input_dem.name}...")
-    if not _wbt_fill(wbt, temp_input_dem, temp_filled_dem):
-        _clean_up([temp_input_dem, temp_filled_dem])
-        return False
-    print(f"Filling: WhiteboxTools finished. Temporary filled file created -> {temp_filled_dem.name}")
+    # Read the original DEM to check if it's all ocean
+    print(f"Filling [Msg 1/5]: Creating ocean mask from -> {dem_path.name}")
+    ocean_mask = _create_ocean_mask(padded_dem, nodata)
 
-    # --- Step 5: Crop and save final output ---
-    if not _crop_and_save_final_dem(temp_filled_dem, out_file, orig_profile):
-        _clean_up([temp_input_dem, temp_filled_dem])
-        return False
-    print(f"Filling: Successfully created final filled DEM -> {out_file.name}")
+    # Validate that the DEM is not entirely ocean
+    ocean_check = _validate_land(ocean_mask, dem_path)
+    if ocean_check is not None:
+        return ocean_check
+    
 
-    _clean_up([temp_input_dem, temp_filled_dem])
-    return True
+    # Create temporary file for WBT input
+
+    # Create a temporary file for processing
+    temp_in_dem = _create_temp_file(dem_path, orig_profile, padded_dem, padded_transform)
+    temp_out_dem = TEMP_DIR / (dem_path.stem + "_filled_temp.tif")
+
+    # Fill the depressions in the DEM using WhiteboxTools
+    print(f"Filling [Msg 2/5]: Filling DEM -> {temp_in_dem.name}")
+    if not _wbt_fill(wbt, temp_in_dem, temp_out_dem):
+        return False
+    # print(f"Filling [Msg 3/5]: Filled DEM saved to temporary file -> {temp_filled_dem.name}")
+
+    # Restore mask, crop, and save final output
+
+    # Restore the ocean mask to the filled DEM
+    # if not _restore_mask(out_file, ocean_mask):
+    #     return False
+
+    print(f"Filling [Msg 4/5]: Cropping filled DEM and restoring mask...")
+    if not _process_and_save_filled_dem(temp_out_dem, out_file, ocean_mask, orig_profile, INITIAL_PADDING, FINAL_PADDING):
+        _clean_up(None, [temp_in_dem, temp_out_dem])
+        return False
+    print(f"Filling [Msg 5/5]: Successfully created final filled DEM -> {out_file.name}")
+    
+    # After successful filling, clean up.
+    return _clean_up(dem_path, [temp_in_dem, temp_out_dem])
 
 
 def fill_dems():
@@ -216,34 +346,48 @@ def fill_dems():
     Main function to fill depressions in all DEM files found in the data directory.
     """
     print("\nStarting depression filling process...\n")
+
+    # Initialize WhiteboxTools
     wbt = _init_wbt()
     if wbt is None:
         print("\nEXITING: Failed to initialise WhiteboxTools.\n")
         return
 
+    # Ensure necessary directories exist
     FILLED_DIR.mkdir(exist_ok=True)
     TEMP_DIR.mkdir(exist_ok=True)
-    dem_files = sorted(list(DATA_DIR.glob("*.tif")))
+
+    # Find all DEM files in the data directory
+    dem_files = list(DATA_DIR.glob("*.tif"))
     if not dem_files:
         print(f"\nEXITING: No DEM files found in:\n   - {DATA_DIR}\n")
         return
 
-    print(f"STARTING: Found {len(dem_files)} DEM files to process in:\n   - {DATA_DIR}\n")
-    successful_files = 0
+    print(f"STARTING: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
+
+    # Initialise counters
+    successful_files, total_files = 0, len(dem_files)
+
+    # Process each DEM file
     try:
         for i, dem_path in enumerate(dem_files):
-            print(f"\nINFO: Processing DEM [{i + 1}/{len(dem_files)}]: {dem_path.name}")
+            print(f"\nINFO: Processing DEM [{i+1}/{total_files}]: {dem_path.name}")
             if _fill_single_dem(dem_path, wbt):
                 successful_files += 1
+    
     except KeyboardInterrupt:
         print("\n\nEXITING: Process interrupted by user.")
+
     finally:
-        print(f"\n\nDONE: All tasks complete. Successfully processed [{successful_files} / {len(dem_files)}] DEMs.")
+        print(f"\n\nDONE: All tasks complete. Successfully processed [{successful_files} / {total_files}] DEMs.")
         print(f"DONE: Filled DEMs saved to:\n   - {FILLED_DIR}")
-        if TEMP_DIR.exists():
-            print("\nINFO: Cleaning up temporary directory...")
-            shutil.rmtree(TEMP_DIR, ignore_errors=True)
-            print("INFO: Temporary directory deleted.\n")
+
+        print("\nINFO: Deleting temporary directory...")
+        _final_cleanup()
+
 
 if __name__ == "__main__":
+    """
+    Run the depression filling process.
+    """
     fill_dems()
