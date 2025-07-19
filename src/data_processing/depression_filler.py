@@ -159,13 +159,13 @@ def _restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
             arr = dst.read(1)
             nod = dst.nodata
 
-            # kernel = np.ones((3, 3), dtype=int)
-            # land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            # coastal_ocean = ocean_mask & (land_neighbors > 0)
+            kernel = np.ones((3, 3), dtype=int)
+            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
+            coastal_ocean = ocean_mask & (land_neighbors > 0)
 
-            # arr[coastal_ocean] = 0
-            # arr[ocean_mask & ~coastal_ocean] = nod
-            # dst.write(arr, 1)
+            arr[coastal_ocean] = 0
+            arr[ocean_mask & ~coastal_ocean] = nod
+            dst.write(arr, 1)
 
             arr[ocean_mask] = nod
             dst.write(arr, 1)
