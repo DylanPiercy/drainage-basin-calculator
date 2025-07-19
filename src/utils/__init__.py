@@ -2,6 +2,8 @@
 from .paths import (
     DATA_DIR,
     FILLED_DIR,
+    TEMP_DIR,
+    STITCHED_DIR,
     OUT_DIR,
     D8_DIR_DIR,
     D8_ACC_DIR,
@@ -10,6 +12,7 @@ from .paths import (
     BASINS_DIR,
     MAPS_DIR,
     FILLED_SUF,
+    STITCHED_SUF,
     D8_MASTER_SUF,
     DINF_MASTER_SUF,
     D8_DIR_SUF,
@@ -26,7 +29,9 @@ from .constants import (
     THRESHOLD,
     MAX_NORTH,
     MAX_SOUTH,
-    MAX_LONG
+    MAX_LONG,
+    INITIAL_PADDING,
+    FINAL_PADDING
 )
 
 from .d_utils import (
@@ -38,6 +43,8 @@ from .d_utils import (
 __all__ = [
     "DATA_DIR",
     "FILLED_DIR",
+    "TEMP_DIR",
+    "STITCHED_DIR",
     "OUT_DIR",
     "D8_DIR_DIR",
     "D8_ACC_DIR",
@@ -46,6 +53,7 @@ __all__ = [
     "BASINS_DIR",
     "MAPS_DIR",
     "FILLED_SUF",
+    "STITCHED_SUF",
     "D8_MASTER_SUF",
     "DINF_MASTER_SUF",
     "D8_DIR_SUF",
@@ -61,6 +69,8 @@ __all__ = [
     "MAX_NORTH",
     "MAX_SOUTH",
     "MAX_LONG",
+    "INITIAL_PADDING",
+    "FINAL_PADDING",
 
     "setup_output_dirs",
     "read_dem",
