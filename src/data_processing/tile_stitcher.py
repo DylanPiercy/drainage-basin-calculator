@@ -1,151 +1,102 @@
-import shutil
 import rasterio
 
 from pathlib import Path
 from rasterio.merge import merge
-from rasterio.windows import Window
 
-from utils import TEMP_DIR, STITCHED_DIR, STITCHED_SUF, FINAL_PADDING
+from utils import STITCHED_DIR, STITCHED_SUF, FINAL_PADDING
+from .ts_helpers import initialise_directories, crop_tiles, merge_tiles
+from .df_helpers import final_cleanup
 
 
 def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
     """
     Crops padding from a list of GeoTIFF tiles and merges them into a single mosaic.
     """
-    if not tile_paths:
-        print("ERROR: No tiles provided to stitch.")
-        return None
+    print("\nStitcher [INFO]: Starting tile stitcher...\n")
     
-    STITCHED_DIR.mkdir(parents=True, exist_ok=True)
+    if not tile_paths:
+        print("Stitcher [ERROR]: No tiles provided to stitch.")
+        return None
 
-    # Define final output path
-    out_path = STITCHED_DIR / f"{new_name}{STITCHED_SUF}"
+    # Create directories and out path
+    out_path, temp_crop_dir = initialise_directories(new_name)
 
     # Use the constant for cropping
     padding_to_crop = FINAL_PADDING
 
-    # Create a unique temporary directory for this specific stitching job
-    temp_crop_dir = TEMP_DIR / f"cropping_{new_name}"
-    temp_crop_dir.mkdir(parents=True, exist_ok=True)
-    
-    print(f"\nStitching {len(tile_paths)} tiles to create {out_path.name}...")
-    print(f"Temporary directory for cropped tiles: {temp_crop_dir}")
+    print(f"Stitching [INFO]: Given {len(tile_paths)} tiles to create {out_path.name}\n")
 
-    cropped_tile_paths = []
-    sources_to_mosaic = []
-    
     try:
         # Crop each tile and save to the temporary directory
-        for tile_path in tile_paths:
-            temp_out_path = temp_crop_dir / tile_path.name
-            cropped_tile_paths.append(temp_out_path)
-
-            with rasterio.open(tile_path) as src:
-                transform = src.transform
-                new_transform = rasterio.Affine(
-                    transform.a, transform.b,
-                    transform.c + (padding_to_crop * transform.a),
-                    transform.d, transform.e,
-                    transform.f + (padding_to_crop * transform.e)
-                )
-                
-                profile = src.profile.copy()
-                profile.update({
-                    'height': src.height - 2 * padding_to_crop,
-                    'width': src.width - 2 * padding_to_crop,
-                    'transform': new_transform
-                })
-
-                window = rasterio.windows.Window( # type: ignore
-                    padding_to_crop, padding_to_crop,
-                    src.width - 2 * padding_to_crop,
-                    src.height - 2 * padding_to_crop
-                )
-                
-                cropped_data = src.read(1, window=window)
-                with rasterio.open(temp_out_path, 'w', **profile) as dst:
-                    dst.write(cropped_data, 1)
+        print(f"Stitching [Msg 1/3]: Cropping {padding_to_crop} rows/cols from each side of {len(tile_paths)} tiles...")
+        cropped_tiles = crop_tiles(tile_paths, temp_crop_dir, padding_to_crop)
 
         # Merge the cropped tiles
-        print(f"\nMerging {len(cropped_tile_paths)} cropped tiles...")
-        
-        sources_to_mosaic = [rasterio.open(path) for path in cropped_tile_paths]
-        mosaic, out_trans = merge(sources_to_mosaic)
-        
-        out_meta = sources_to_mosaic[0].meta.copy()
-        out_meta.update({
-            "driver": "GTiff",
-            "height": mosaic.shape[1],
-            "width": mosaic.shape[2],
-            "transform": out_trans,
-        })
-
-        with rasterio.open(out_path, "w", **out_meta) as dest:
-            dest.write(mosaic)
+        print(f"\nStitching [Msg 2/3]: Merging {len(cropped_tiles)} cropped tiles...")
+        merge_tiles(cropped_tiles, out_path)
             
-        print(f"Successfully created stitched file: {out_path}")
+        print(f"Stitching [Msg 3/3]: Successfully created stitched file -> {out_path.name}")
         return out_path
+    
+    except KeyboardInterrupt:
+        print("\nStitching [EXITING]: Process interrupted by user. Exiting...\n")
+        raise KeyboardInterrupt
 
     except Exception as e:
-        print(f"An error occurred during the stitching process: {e}")
+        print(f"Stitching [ERROR]: An error occurred during the stitching process.\n   ERROR: {e}")
         return None
 
     finally:
-        # This block always runs, ensuring files are closed and the temp dir is removed.
-        for src in sources_to_mosaic:
-            src.close()
-        
-        if temp_crop_dir.exists():
-            print(f"Cleaning up temporary directory: {temp_crop_dir}")
-            shutil.rmtree(temp_crop_dir, ignore_errors=True)
+        final_cleanup()
+        print(f"Stitching [DONE]: Finished stitching tiles. Output saved to:\n   - {out_path}\n")
 
 
 
-def stitch_unpadded_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
-    """
-    Merges a list of GeoTIFF tiles into a single mosaic without cropping paddings.
-    """
-    if not tile_paths:
-        print("ERROR: No tiles provided to stitch.")
-        return None
+# def stitch_unpadded_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
+#     """
+#     Merges a list of GeoTIFF tiles into a single mosaic without cropping paddings.
+#     """
+#     if not tile_paths:
+#         print("ERROR: No tiles provided to stitch.")
+#         return None
 
-    # Ensure output directory exists
-    STITCHED_DIR.mkdir(parents=True, exist_ok=True)
-    out_path = STITCHED_DIR / f"{new_name}{STITCHED_SUF}"
+#     # Ensure output directory exists
+#     STITCHED_DIR.mkdir(parents=True, exist_ok=True)
+#     out_path = STITCHED_DIR / f"{new_name}{STITCHED_SUF}"
 
-    sources = []
-    try:
-        print(f"\nStitching {len(tile_paths)} tiles to create {out_path.name}...")
-        # Open all input tiles
-        sources = [rasterio.open(path) for path in tile_paths]
+#     sources = []
+#     try:
+#         print(f"\nStitching {len(tile_paths)} tiles to create {out_path.name}...")
+#         # Open all input tiles
+#         sources = [rasterio.open(path) for path in tile_paths]
 
-        # Merge into a single mosaic
-        mosaic, out_trans = merge(sources)
+#         # Merge into a single mosaic
+#         mosaic, out_trans = merge(sources)
 
-        # Build output metadata from the first tile
-        out_meta = sources[0].meta.copy()
-        out_meta.update({
-            "driver": "GTiff",
-            "height": mosaic.shape[1],
-            "width": mosaic.shape[2],
-            "transform": out_trans,
-        })
+#         # Build output metadata from the first tile
+#         out_meta = sources[0].meta.copy()
+#         out_meta.update({
+#             "driver": "GTiff",
+#             "height": mosaic.shape[1],
+#             "width": mosaic.shape[2],
+#             "transform": out_trans,
+#         })
 
-        # Write the merged mosaic
-        with rasterio.open(out_path, "w", **out_meta) as dst:
-            dst.write(mosaic)
+#         # Write the merged mosaic
+#         with rasterio.open(out_path, "w", **out_meta) as dst:
+#             dst.write(mosaic)
 
-        print(f"Successfully created stitched file: {out_path}")
-        return out_path
+#         print(f"Successfully created stitched file: {out_path}")
+#         return out_path
 
-    except Exception as e:
-        print(f"An error occurred during the stitching process: {e}")
-        return None
+#     except Exception as e:
+#         print(f"An error occurred during the stitching process: {e}")
+#         return None
 
-    finally:
-        # Close all opened sources
-        for src in sources:
-            try:
-                src.close()
-            except Exception:
-                pass
+#     finally:
+#         # Close all opened sources
+#         for src in sources:
+#             try:
+#                 src.close()
+#             except Exception:
+#                 pass
