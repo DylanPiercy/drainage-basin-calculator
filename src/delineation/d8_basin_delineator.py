@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import sys
 import json
 import rasterio
@@ -7,7 +5,8 @@ import math
 import numpy as np
 
 from rasterio.features import shapes
-from utils import nbr_offsets, THRESHOLD, BASINS_DIR, D8_BASIN_SUF
+from utils.constants import nbr_offsets, THRESHOLD
+from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 
 def _load_geotiffs(dir_tif, acc_tif):

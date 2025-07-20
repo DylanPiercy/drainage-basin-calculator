@@ -5,8 +5,6 @@ from pathlib import Path
 import folium
 from PIL import Image
 
-from utils.paths import OUT_DIR
-
 # TODO: Add full error handling and logging
 
 def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
@@ -19,15 +17,15 @@ def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
 
 def image_to_data_uri(img_array: object, mode: str = 'RGBA') -> str:
     """Encode a NumPy array as a PNG Data URI."""
-    img = Image.fromarray(img_array, mode=mode)
+    img = Image.fromarray(img_array, mode=mode) # type: ignore
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     data = base64.b64encode(buf.getvalue()).decode('utf-8')
     return f'data:image/png;base64,{data}'
 
 
-def create_folium_map(bounds: list = None,
-                        center: list = None,
+def create_folium_map(bounds: list | None = None,
+                        center: list | None = None,
                         zoom_start: int = 10,
                         tiles: str = 'OpenStreetMap') -> folium.Map:
     """Create a Folium map centered on the provided bounds or center point."""

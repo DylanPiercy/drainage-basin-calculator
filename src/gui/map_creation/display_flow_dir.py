@@ -16,7 +16,7 @@ def _load_direction_data(tif_path: Path):
             dir_ma = src.read(1, masked=True)
             b = src.bounds
             bounds = [[b.bottom, b.left], [b.top, b.right]]
-    except rasterio.errors.RasterioIOError as e:
+    except rasterio.errors.RasterioIOError as e: # type: ignore
         raise IOError(f"Failed to read GeoTIFF file:\n   - {tif_path}")
     except Exception as e:
         raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
@@ -71,7 +71,7 @@ def create_dir_layer(tif_path: Path, opacity=0.7, name='Flow Direction'):
     img_uri = image_to_data_uri(rgba, mode='RGBA')
 
     # Create the map layer
-    layer = folium.raster_layers.ImageOverlay(
+    layer = folium.raster_layers.ImageOverlay( # type: ignore
         image=img_uri,
         bounds=bounds,
         opacity=opacity,

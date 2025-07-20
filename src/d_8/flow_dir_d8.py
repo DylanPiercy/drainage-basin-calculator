@@ -2,7 +2,7 @@ import math
 import numpy as np
 
 from numba import njit, prange
-from utils import nbr_offsets
+from utils.constants import nbr_offsets
 
 
 @njit(parallel=True)

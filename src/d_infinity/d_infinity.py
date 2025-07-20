@@ -1,12 +1,10 @@
-#!/usr/bin/env python3
-
 import rasterio
 import numpy as np
 from pathlib import Path
 
 from .flow_dir_dinf import calc_flow_direction
 from .flow_acc_dinf import calc_flow_accumulation
-from utils import setup_output_dirs, read_dem, write_tiff
+from utils.d_utils import setup_output_dirs, read_dem, write_tiff
 
 
 def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float):
