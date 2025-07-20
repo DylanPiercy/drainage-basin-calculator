@@ -3,11 +3,11 @@ import folium
 from pathlib import Path
 
 from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
-from .map_creation import create_folium_map, setup_out_path
-from .map_creation import create_elevation_layer
-from .map_creation import create_dir_layer
-from .map_creation import create_acc_layer
-from .map_creation import create_basins_layer
+from .map_creation import (create_folium_map, setup_out_path,
+                           create_elevation_layer,
+                           create_dir_layer,
+                           create_acc_layer,
+                           create_basins_layer)
 
 
 def _create_layer_safely(create_layer_func, *args):
