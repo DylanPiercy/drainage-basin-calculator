@@ -1,2 +1,0 @@
-# Install library to convert .hgt to .tif
-sudo dnf install gdal gdal-libs
