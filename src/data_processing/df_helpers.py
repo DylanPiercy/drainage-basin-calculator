@@ -317,10 +317,10 @@ def final_cleanup():
     """
     Deletes the temporary directory and any temporary files within it after all processing is complete.
     """
-    print("INFO: Deleting temporary directory and contents...")
+    print("\nCleaning [Msg 1/2]: Deleting temporary directory and contents...")
     try:
         if TEMP_DIR.exists():
             shutil.rmtree(TEMP_DIR)
-            print(f"Cleaning [Msg 1/1]: Successfully deleted temporary directory:\n   - {TEMP_DIR}\n")
+            print(f"Cleaning [Msg 2/2]: Successfully deleted temporary directory:\n   - {TEMP_DIR}\n")
     except OSError as e:
         print(f"WARNING: Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}\n")

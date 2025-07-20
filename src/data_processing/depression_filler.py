@@ -125,15 +125,15 @@ def fill_dems():
                 successful_files += 1
     
     except KeyboardInterrupt:
-        print("\n\nEXITING: Process interrupted by user\n")
+        print("\n\nDepression Filler [EXITING]: Process interrupted by user\n")
         raise KeyboardInterrupt
 
     except Exception as e:
-        print(f"\n\nEXITING: An unexpected error occurred during processing:\n   ERROR: {e}\n")
+        print(f"\n\nDepression Filler [EXITING]: An unexpected error occurred during processing:\n   ERROR: {e}\n")
 
     finally:
-        print(f"\nDONE: Successfully processed [{successful_files} / {total_files}] DEMs")
-        print(f"DONE: Filled DEMs saved to:\n   - {FILLED_DIR}\n")
-
         # Final cleanup of temporary directory
         final_cleanup()
+
+        print(f"Depression Filler [DONE]: Successfully processed [{successful_files} / {total_files}] DEMs")
+        print(f"Depression Filler [DONE]: Filled DEMs saved to:\n   - {FILLED_DIR}\n")
