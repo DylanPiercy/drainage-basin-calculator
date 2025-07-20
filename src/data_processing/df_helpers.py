@@ -284,13 +284,15 @@ def save_dem(cropped_dem: np.ndarray, out_path: Path, org_profile: dict, nodata:
         return False
 
 
-def clean_up(dem_file: Path, temp_files: list, delete_org: bool = True):
+def clean_up(dem_file: Path | None, temp_files: list, delete_org: bool = False):
     """
     Deletes the temporary files created during the depression filling process.
     Also deletes the original DEM file if specified.
     """
     # The number of files to delete, therefore the number of messages to print
-    msg_count = len(temp_files) + 1
+    msg_count = len(temp_files)
+    if delete_org and dem_file is not None:
+        msg_count += 1
 
     for i, temp_file in enumerate(temp_files):
         print(f"Cleaning [DEBUG]: {temp_file.name}")
@@ -307,12 +309,13 @@ def clean_up(dem_file: Path, temp_files: list, delete_org: bool = True):
     
     # Delete the original DEM if specified
     if delete_org:
-        try:
-            dem_file.unlink()
-            print(f"Cleaning [Msg {msg_count}/{msg_count}]: Deleted original DEM -> {dem_file.name}")
-    
-        except OSError as e:
-            print(f"WARNING: Failed to delete original DEM -> {dem_file.name}\n   ERROR: {e}")
+        if dem_file is not None and dem_file.exists():
+            try:
+                dem_file.unlink()
+                print(f"Cleaning [Msg {msg_count}/{msg_count}]: Deleted original DEM -> {dem_file.name}")
+        
+            except OSError as e:
+                print(f"WARNING: Failed to delete original DEM -> {dem_file.name}\n   ERROR: {e}")
 
 
 def final_cleanup():
