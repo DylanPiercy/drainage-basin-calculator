@@ -70,14 +70,15 @@ def _fill_single_dem_org(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     # Read the original DEM
     dem, nodata, transform, profile = read_dem(dem_path)
     profile['nodata'] = nodata
+
+    ocean_mask = (dem == nodata) | (dem == 0)
+
+    # Applies the ocean mask before filling the DEM
+    if not apply_mask(dem_path, ocean_mask):
+        return False
     
     # Fill the depressions in the DEM using WhiteboxTools
     if not wbt_fill(wbt, dem_path, out_path):
-        return False
-    
-    # Restore the ocean mask to the filled DEM
-    ocean_mask = (dem == nodata) | (dem == 0)
-    if not restore_mask(out_path, ocean_mask):
         return False
 
     return True
@@ -125,6 +126,7 @@ def fill_dems():
     
     except KeyboardInterrupt:
         print("\n\nEXITING: Process interrupted by user\n")
+        raise KeyboardInterrupt
 
     except Exception as e:
         print(f"\n\nEXITING: An unexpected error occurred during processing:\n   ERROR: {e}\n")

@@ -165,6 +165,35 @@ def save_padded_dem(dem_path: Path, profile: dict, padded_dem: np.ndarray, padde
     return padded_dem_path
 
 
+def apply_mask(dem_path: Path, ocean_mask: np.ndarray) -> bool:
+    """
+    Appliers the ocean mask to the DEM before it is filled.
+    """
+    print(f"Masking [Msg 1/2]: Applying ocean mask to DEM -> {dem_path.name}")
+    try:
+        with rasterio.open(dem_path, 'r+') as dst:
+            arr = dst.read(1)
+            nod = dst.nodata
+
+            kernel = np.ones((3, 3), dtype=int)
+            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
+            coastal_ocean = ocean_mask & (land_neighbors > 0)
+
+            arr[coastal_ocean] = 0
+            arr[ocean_mask & ~coastal_ocean] = nod
+            dst.write(arr, 1)
+
+            arr[ocean_mask] = nod
+            dst.write(arr, 1)
+
+        print(f"Masking [Msg 2/2]: Applied ocean mask to DEM -> {dem_path.name}")
+        return True
+
+    except Exception as e:
+        print(f"Masking [ERROR]: Error restoring mask -> {dem_path.name}\n   ERROR: {e}")
+        return False
+
+
 def wbt_fill(wbt: whitebox.WhiteboxTools, temp_in_dem: Path, temp_out_dem: Path) -> bool:
     """
     Fills depressions in a DEM using WhiteboxTools.
@@ -254,35 +283,6 @@ def save_dem(cropped_dem: np.ndarray, out_path: Path, org_profile: dict, nodata:
 
     except Exception as e:
         print(f"Saving [ERROR]: Error during final saving -> {out_path.name}\n   ERROR: {e}")
-        return False
-
-
-def restore_mask(out_file: Path, ocean_mask: np.ndarray) -> bool:
-    """
-    Restores the ocean mask to the filled DEM.
-    """
-    print(f"Masking [Msg 1/2]: Restoring ocean mask to filled DEM -> {out_file.name}")
-    try:
-        with rasterio.open(out_file, 'r+') as dst:
-            arr = dst.read(1)
-            nod = dst.nodata
-
-            kernel = np.ones((3, 3), dtype=int)
-            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            coastal_ocean = ocean_mask & (land_neighbors > 0)
-
-            arr[coastal_ocean] = 0
-            arr[ocean_mask & ~coastal_ocean] = nod
-            dst.write(arr, 1)
-
-            arr[ocean_mask] = nod
-            dst.write(arr, 1)
-
-        print(f"Masking [Msg 2/2]: Restored ocean mask to filled DEM -> {out_file.name}")
-        return True
-
-    except Exception as e:
-        print(f"Masking [ERROR]: Error restoring mask -> {out_file.name}\n   ERROR: {e}")
         return False
 
 
