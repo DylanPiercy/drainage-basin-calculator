@@ -88,18 +88,18 @@ def fill_dems():
     """
     Main function to fill depressions in all DEM files found in the data directory.
     """
-    print("\nINFO: Starting depression filler...\n")
+    print("\nDepression Filler [INFO]: Starting depression filler...\n")
 
     # Ensure data directory exists
     if not DATA_DIR.exists():
-        print(f"\nERROR: Data directory does not exist:\n   - {DATA_DIR}")
-        print("EXITING: Please ensure the data directory is set up correctly.\n")
+        print(f"\nDepression Filler [ERROR]: Data directory does not exist:\n   - {DATA_DIR}")
+        print("Depression Filler [EXITING]: Please ensure the data directory is set up correctly.\n")
         return
 
     # Initialize WhiteboxTools
     wbt = init_wbt()
     if wbt is None:
-        print("\nEXITING: Failed to initialise WhiteboxTools\n")
+        print("\nDepression Filler [EXITING]: Failed to initialise WhiteboxTools\n")
         return
 
     # Ensure necessary directories exist
@@ -109,10 +109,10 @@ def fill_dems():
     # Find all DEM files in the data directory
     dem_files = list(DATA_DIR.glob("*.tif"))
     if not dem_files:
-        print(f"\nEXITING: No DEM files found in:\n   - {DATA_DIR}\n")
+        print(f"\nDepression Filler [EXITING]: No DEM files found in:\n   - {DATA_DIR}\n")
         return
 
-    print(f"STARTING: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
+    print(f"Depression Filler [STARTING]: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
 
     # Initialise counters
     successful_files, total_files = 0, len(dem_files)

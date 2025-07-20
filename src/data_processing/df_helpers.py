@@ -35,22 +35,22 @@ def init_wbt() -> whitebox.WhiteboxTools | None:
     Initialises WhiteboxTools for processing DEM files.
     """
     try:
-        print("INFO: Initialising WhiteboxTools for new process...")
+        print("Depression Filler [INFO]: Initialising WhiteboxTools for new process...")
 
         wbt = whitebox.WhiteboxTools()
         wbt.__max_procs = -1
         wbt.verbose = False
 
-        print("INFO: WhiteboxTools initialised successfully.")
+        print("Depression Filler [INFO]: WhiteboxTools initialised successfully.")
 
         return wbt
     
     except ImportError:
-        print("ERROR: WhiteboxTools is not installed. Please install it using 'pip install -r requirements.txt'.")
+        print("Depression Filler [ERROR]: WhiteboxTools is not installed. Please install it using 'pip install -r requirements.txt'.")
         return None
     
     except Exception as e:
-        print(f"ERROR: An error occurred when initialising Whitebox Tools:\nERROR: {e}")
+        print(f"Depression Filler [ERROR]: An error occurred when initialising Whitebox Tools:\n   ERROR: {e}")
         return None
 
 
