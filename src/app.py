@@ -7,7 +7,6 @@ from delineation import delineate_d8_basin, delineate_dinf_basin
 from gui import create_master_map
 
 from data_processing import fill_dems, stitch_tiles
-from d_8 import compute_d8
 
 from utils.paths import DATA_DIR, FILLED_DIR, D8_DIR_DIR, D8_ACC_DIR, OUT_DIR, MAPS_DIR
 
@@ -59,6 +58,9 @@ def main():
     # Initialise directories
     _initialise_dirs()
 
+    # Temporary value to set the region name
+    region_name = "Puerto_Rico"
+
     # Fill depressions in DEMs
     try:
         fill_dems()
@@ -70,9 +72,6 @@ def main():
 
     # Get all filled tiles
     filled_tiles = _get_filled_tiles()
-
-    # Temporary value to set the region name
-    region_name = "Puerto_Rico"
 
     # Stitch all filled tiles together
     try:
