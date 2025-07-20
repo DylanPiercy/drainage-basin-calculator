@@ -9,7 +9,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _PR_DATA = "puerto_rico_data"
 _ST_DATA = "sao_tome_data"
 
-DATA_DIR = PROJECT_ROOT / _ST_DATA
+DATA_DIR = PROJECT_ROOT / _PR_DATA
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # External Drive Directory
