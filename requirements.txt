@@ -7,5 +7,4 @@ rasterio
 geopandas
 numba
 folium
-scipy
 pillow
