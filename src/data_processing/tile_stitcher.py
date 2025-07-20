@@ -24,7 +24,7 @@ def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
     # Use the constant for cropping
     padding_to_crop = FINAL_PADDING
 
-    print(f"Stitching [INFO]: Given {len(tile_paths)} tiles to create {out_path.name}\n")
+    print(f"Stitcher [INFO]: Given {len(tile_paths)} tiles to create {out_path.name}\n")
 
     try:
         # Crop each tile and save to the temporary directory
@@ -32,7 +32,7 @@ def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
         cropped_tiles = crop_tiles(tile_paths, temp_crop_dir, padding_to_crop)
 
         # Merge the cropped tiles
-        print(f"\nStitching [Msg 2/3]: Merging {len(cropped_tiles)} cropped tiles...")
+        print(f"Stitching [Msg 2/3]: Merging {len(cropped_tiles)} cropped tiles...")
         merge_tiles(cropped_tiles, out_path)
             
         print(f"Stitching [Msg 3/3]: Successfully created stitched file -> {out_path.name}")
