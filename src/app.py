@@ -9,7 +9,7 @@ from gui import create_master_map
 from data_processing import fill_dems, stitch_tiles
 from d_8 import compute_d8
 
-from utils.paths import DATA_DIR, FILLED_DIR, D8_DIR_DIR, D8_ACC_DIR, OUT_DIR
+from utils.paths import DATA_DIR, FILLED_DIR, D8_DIR_DIR, D8_ACC_DIR, OUT_DIR, MAPS_DIR
 
 
 def _initialise_dirs():
@@ -50,7 +50,7 @@ def _get_filled_tiles():
 
 
 def main():
-    print("[INFO]: Starting Drainage Basin Calculator...")
+    print("\n\n[INFO]: Starting Drainage Basin Calculator...\n")
 
     # Set program to use D8 and/or D-infinity methods
     to_use_d8 = True
@@ -60,22 +60,29 @@ def main():
     _initialise_dirs()
 
     # Fill depressions in DEMs
-    fill_dems()
+    try:
+        fill_dems()
+    except KeyboardInterrupt:
+        print("\n[EXITING]: Process interrupted by user. Exiting...\n")
+        return
 
     print("[INFO]: Depression filling completed.")
 
-    # Get all tiles
-    raw_tiles = _get_raw_dems()
+    # Get all filled tiles
     filled_tiles = _get_filled_tiles()
 
     # Temporary value to set the region name
-    raw_region_name = "Puerto_Rico_RAW"
     region_name = "Puerto_Rico"
 
     # Stitch all filled tiles together
-    # stitched_raw_DEM = stitch_tiles(raw_tiles, raw_region_name)
-    # stitched_DEM = stitch_tiles(filled_tiles, region_name)
-    stitched_DEM = filled_tiles[0]
+    try:
+        stitched_DEM = stitch_tiles(filled_tiles, region_name)
+        if stitched_DEM is None:
+            print("[EXITING]: Stitching failed")
+            return
+    except KeyboardInterrupt:
+        print("\n[EXITING]: Process interrupted by user. Exiting...\n")
+        return
 
     if to_use_d8:
         # Compute D8 flow direction and accumulation on the stitched DEM
@@ -83,7 +90,6 @@ def main():
 
         # Calculate basins
         basins_geojson = delineate_d8_basin(global_dir_file, global_acc_file, region_name)
-        # basins_geojson = None
 
         # Create the master map for D8
         create_master_map(
@@ -94,7 +100,9 @@ def main():
             method="d8"
         )
 
-    print("Finished all computations and mosaics.")
+    print("\n[DONE]: Execution complete")
+    print(f"[DONE]: Output maps saved to:\n   - {MAPS_DIR}\n")
+    print("[DONE]: Drainage Basin Calculator closing...\n\n")
 
 
 if __name__ == '__main__':
