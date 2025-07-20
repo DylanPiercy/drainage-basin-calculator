@@ -89,7 +89,7 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
     print(f"Padding [Msg 2/4]: Padding original DEM by {padding} rows/cols on each side -> {tile_path.name}")
     nrows, ncols = org_dem.shape
     padded_shape = (nrows + (padding * 2), ncols + (padding * 2))
-    padded_dem = np.full(padded_shape, 0, dtype=org_dem.dtype)
+    padded_dem = np.full(padded_shape, org_nodata, dtype=org_dem.dtype)
     padded_dem[padding:-padding, padding:-padding] = org_dem
 
     print(f"Padding [Msg 3/4]: Finding and reading padding rows/cols from neighbours -> {tile_path.name}")
@@ -127,7 +127,6 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
             except Exception as e:
                 print(f"Padding [ERROR]: Could not read from neighbour {nbr_path.name}. Using zeros.\n   Error: {e}\n")
 
-
     # Calculate the new transform for the padded array
     padded_transform = from_origin(
         org_transform.xoff - (padding * org_transform.a),
@@ -135,6 +134,8 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
         org_transform.a,
         org_transform.e
     )
+
+    print(f"Padding [Msg 4/4]: Successfully padded DEM -> {tile_path.name}")
 
     return padded_dem, org_profile, padded_transform, org_nodata
 
@@ -173,17 +174,14 @@ def apply_mask(dem_path: Path, ocean_mask: np.ndarray) -> bool:
     try:
         with rasterio.open(dem_path, 'r+') as dst:
             arr = dst.read(1)
-            nod = dst.nodata
+            nodata = dst.nodata
 
             kernel = np.ones((3, 3), dtype=int)
             land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
             coastal_ocean = ocean_mask & (land_neighbors > 0)
 
+            arr[ocean_mask & ~coastal_ocean] = nodata
             arr[coastal_ocean] = 0
-            arr[ocean_mask & ~coastal_ocean] = nod
-            dst.write(arr, 1)
-
-            arr[ocean_mask] = nod
             dst.write(arr, 1)
 
         print(f"Masking [Msg 2/2]: Applied ocean mask to DEM -> {dem_path.name}")
@@ -293,6 +291,9 @@ def clean_up(dem_file: Path, temp_files: list, delete_org: bool = True):
     """
     # The number of files to delete, therefore the number of messages to print
     msg_count = len(temp_files) + 1
+
+    for i, temp_file in enumerate(temp_files):
+        print(f"Cleaning [DEBUG]: {temp_file.name}")
     
     # Delete temporary files
     for i, temp_file in enumerate(temp_files):
@@ -301,7 +302,8 @@ def clean_up(dem_file: Path, temp_files: list, delete_org: bool = True):
             print(f"Cleaning [Msg {i+1}/{msg_count}]: Deleted temporary DEM -> {temp_file.name}")
 
         except OSError as e:
-            print(f"WARNING: Failed to delete temporary DEM -> {temp_file.name}\n   ERROR: {e}")
+            print(f"WARNING: Failed to delete temporary DEM -> {temp_file.name}")
+            continue
     
     # Delete the original DEM if specified
     if delete_org:
