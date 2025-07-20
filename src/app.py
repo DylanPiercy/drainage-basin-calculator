@@ -20,9 +20,9 @@ def _initialise_dirs():
 
     DATA_DIR.mkdir(exist_ok=True)
     FILLED_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
     D8_DIR_DIR.mkdir(parents=True, exist_ok=True)
     D8_ACC_DIR.mkdir(parents=True, exist_ok=True)
-    OUT_DIR.mkdir(parents=True, exist_ok=True)
 
     print(f"[INFO]: Directories initialised.\n")
 
