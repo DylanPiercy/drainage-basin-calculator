@@ -1,29 +1,9 @@
 import re
-import rasterio
-import numpy as np
 
 from pathlib import Path
-from rasterio.windows import Window
-
-from utils import (
-    MAX_NORTH, MAX_SOUTH, MAX_LONG,
-    FILLED_DIR, FILLED_SUF,
-    nbr_offsets, read_dem
-)
 
 
-def _validate_tile(tile_path: Path) -> bool:
-    """
-    Validate if the tile path exists and is a valid TIFF file.
-    """
-    if not Path(tile_path).exists():
-        raise FileNotFoundError(f"Tile does not exist:\n   - {tile_path}")
-    if tile_path.suffix.lower() != '.tif':
-        raise ValueError(f"Tile is not a valid TIFF file:\n   - {tile_path}")
-    return True
-
-
-def _calc_next_tile(current_tile: Path, offset: tuple) -> Path | None:
+def find_next_tile(current_tile: Path, offset: tuple) -> Path | None:
     """
     Calculates the filename of a neighboring tile based on the current tile's name and an offset.
     """
@@ -71,10 +51,3 @@ def _calc_next_tile(current_tile: Path, offset: tuple) -> Path | None:
     neighbor_name = neighbor_stem + current_tile.suffix
 
     return current_tile.parent / neighbor_name
-
-
-def find_next_tile(current_tile, offset):
-    """
-    Find the next tile based on the current tile and a specified offset.
-    """
-    return _calc_next_tile(current_tile, offset)
