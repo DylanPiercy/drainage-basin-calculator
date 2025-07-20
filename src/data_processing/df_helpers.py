@@ -9,13 +9,12 @@ import rasterio
 import shutil
 import numpy as np
 
-from scipy import ndimage
 from pathlib import Path
 from rasterio.windows import Window
 from rasterio.transform import from_origin
 
 from utils.paths import TEMP_DIR, TEMP_SUF
-from utils.constants import nbr_offsets, INITIAL_PADDING, FINAL_PADDING
+from utils.constants import nbr_offsets, FILL_PADDING
 from utils.d_utils import read_dem
 from .tile_finder import find_next_tile
 
@@ -79,7 +78,7 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
     If a neighbor does not exist, it pads with zeros.
     """
     # Set the padding size
-    padding = INITIAL_PADDING
+    padding = FILL_PADDING
 
     # Read the original DEM tile
     print(f"Padding [Msg 1/4]: Reading original DEM -> {tile_path.name}")
@@ -127,12 +126,20 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
             except Exception as e:
                 print(f"Padding [ERROR]: Could not read from neighbour {nbr_path.name}. Using zeros.\n   Error: {e}\n")
 
-    # Calculate the new transform for the padded array
+    # Compute true (positive) resolutions
+    xres = org_transform.a
+    yres = abs(org_transform.e)
+
+    # shift the origin northward by padding * yres
+    xoff = org_transform.xoff - (padding * xres)
+    yoff = org_transform.yoff + (padding * yres)
+
+    # from_origin expects positive xsize, ysize
     padded_transform = from_origin(
-        org_transform.xoff - (padding * org_transform.a),
-        org_transform.yoff - (padding * org_transform.e), # transform.e is negative
-        org_transform.a,
-        org_transform.e
+        xoff,
+        yoff,
+        xres,
+        yres
     )
 
     print(f"Padding [Msg 4/4]: Successfully padded DEM -> {tile_path.name}")
@@ -176,12 +183,7 @@ def apply_mask(dem_path: Path, ocean_mask: np.ndarray) -> bool:
             arr = dst.read(1)
             nodata = dst.nodata
 
-            kernel = np.ones((3, 3), dtype=int)
-            land_neighbors = ndimage.convolve(~ocean_mask, kernel, mode='constant', cval=0)
-            coastal_ocean = ocean_mask & (land_neighbors > 0)
-
-            arr[ocean_mask & ~coastal_ocean] = nodata
-            arr[coastal_ocean] = 0
+            arr[ocean_mask] = nodata
             dst.write(arr, 1)
 
         print(f"Masking [Msg 2/2]: Applied ocean mask to DEM -> {dem_path.name}")
@@ -213,75 +215,68 @@ def wbt_fill(wbt: whitebox.WhiteboxTools, temp_in_dem: Path, temp_out_dem: Path)
         return False
 
 
-def crop_dem(temp_out_path: Path) -> tuple[np.ndarray | None, float]:
+def crop_dem(dem_path: Path) -> bool:
     """
-    Opens the temporary padded, filled DEM file and crops it to the final padding size.
+    Opens the filled padded DEM and crops it to remove the padding.
     """
-    print(f"Cropping [Msg 1/2]: Cropping filled padded DEM -> {temp_out_path.name}")
+    print(f"Cropping [Msg 1/2]: Cropping filled padded DEM -> {dem_path.name}")
 
-    pixels_to_crop = INITIAL_PADDING - FINAL_PADDING
+    # Check if the file exists
+    if not dem_path.exists():
+        print(f"Cropping [ERROR]: Filled padded DEM does not exist -> {dem_path.name}")
+        return False
+
+    # Calculate the number of pixels to crop
+    pixels_to_crop = FILL_PADDING
+
+    # Check the number of pixels to crop is valid
+    if pixels_to_crop < 0:
+        print(f"Cropping [ERROR]: pixels_to_crop < 0 ({pixels_to_crop}) -> {dem_path.name}")
+        return False
     
-    with rasterio.open(temp_out_path) as src:
-        filled_padded_dem = src.read(1)
+    # Open the filled padded DEM and crop it
+    with rasterio.open(dem_path) as src:
         nodata = src.nodata
+        profile = src.profile.copy()
+        orig_width = src.width
+        orig_height = src.height
 
-        org_rows, org_cols = filled_padded_dem.shape
+        win = Window(
+            col_off=pixels_to_crop,                 # type: ignore
+            row_off=pixels_to_crop,                 # type: ignore
+            width=orig_width - 2 * pixels_to_crop,  # type: ignore
+            height=orig_height - 2 * pixels_to_crop,# type: ignore
+        )
+
+        cropped_dem = src.read(1, window=win)
+        new_transform = src.window_transform(win)
+
+        org_rows, org_cols = src.read(1).shape
         print(f"Cropping [DEBUG]: Padded filled DEM shape: ({org_rows} x {org_cols})")
 
-        # Ensure the number of rows/cols to crop is valid
-        if pixels_to_crop < 0:
-            print(f"Cropping [ERROR]: Crop value is less than 0, cannot crop less than 0 rows/cols -> {temp_out_path.name}")
-            return None, nodata
-
-        # Crop the filled padded DEM
-        if pixels_to_crop > 0:
-            cropped_dem = filled_padded_dem[pixels_to_crop:-pixels_to_crop, pixels_to_crop:-pixels_to_crop]
-        else:
-            cropped_dem = filled_padded_dem
-
-        # Validate the cropped array
-        if cropped_dem.size == 0:
-            print(f"Cropping [ERROR]: Cropping resulted in an empty array (0x0) -> {temp_out_path.name}")
-            return None, nodata
-        
-        print(f"Cropping [Msg 2/2]: Successfully cropped filled padded DEM -> {temp_out_path.name}")
-
-        new_rows, new_cols = cropped_dem.shape
-        print(f"Cropping [DEBUG]: Cropped filled DEM shape: ({new_rows} x {new_cols})")
-
-        return cropped_dem, nodata
-
-
-def save_dem(cropped_dem: np.ndarray, out_path: Path, org_profile: dict, nodata: float) -> bool:
-    """
-    Saves a cropped DEM array to a final output file with updated metadata.
-    """
-    print(f"Saving [Msg 1/2]: Saving final DEM -> {out_path.name}")
-    try:
-        # Update profile for the final cropped DEM
-        final_profile = org_profile.copy()
-        final_transform = from_origin(
-            org_profile['transform'].xoff - (FINAL_PADDING * org_profile['transform'].a),
-            org_profile['transform'].yoff - (FINAL_PADDING * org_profile['transform'].e),
-            org_profile['transform'].a,
-            org_profile['transform'].e
-        )
-        final_profile.update({
-            'height': cropped_dem.shape[0],
-            'width': cropped_dem.shape[1],
-            'transform': final_transform,
-            'nodata': nodata
-        })
-
-        with rasterio.open(out_path, 'w', **final_profile) as dst:
-            dst.write(cropped_dem, 1)
-        
-        print(f"Saving [Msg 2/2]: Successfully saved final filled DEM -> {out_path.name}")
-        return True
-
-    except Exception as e:
-        print(f"Saving [ERROR]: Error during final saving -> {out_path.name}\n   ERROR: {e}")
+    # Validate the cropped array
+    if cropped_dem.size == 0:
+        print(f"Cropping [ERROR]: Cropping resulted in an empty array (0x0) -> {dem_path.name}")
         return False
+    
+    # Update the profile for the cropped DEM
+    new_height, new_width = cropped_dem.shape
+    profile.update({
+        'height': new_height,
+        'width': new_width,
+        'transform': new_transform,
+        'nodata': nodata
+    })
+
+    # Write the cropped DEM to the original file path
+    with rasterio.open(dem_path, 'w', **profile) as dst:
+        dst.write(cropped_dem, 1)
+
+    print(f"Cropping [Msg 2/2]: Successfully cropped filled padded DEM -> {dem_path.name}")
+
+    print(f"Cropping [DEBUG]: Cropped filled DEM shape: ({new_height} x {new_width})")
+
+    return True
 
 
 def clean_up(dem_file: Path | None, temp_files: list, delete_org: bool = False):
@@ -293,9 +288,6 @@ def clean_up(dem_file: Path | None, temp_files: list, delete_org: bool = False):
     msg_count = len(temp_files)
     if delete_org and dem_file is not None:
         msg_count += 1
-
-    for i, temp_file in enumerate(temp_files):
-        print(f"Cleaning [DEBUG]: {temp_file.name}")
     
     # Delete temporary files
     for i, temp_file in enumerate(temp_files):
