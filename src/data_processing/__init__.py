@@ -1,13 +1,13 @@
 """
-Package for DEM preprocessing
+__init__.py
+~ Initialisation file for the data_processing package.
+Contains functions for filling depressions in DEMs and stitching tiles.
 """
 
 from .depression_filler import fill_dems
-from .tile_finder import find_next_tile
 from .tile_stitcher import stitch_tiles
 
 __all__ = [
     "fill_dems",
-    "find_next_tile",
     "stitch_tiles"
 ]

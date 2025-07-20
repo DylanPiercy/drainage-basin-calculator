@@ -1,5 +1,7 @@
 """
-Module initialization for map creation.
+__init__.py
+~ Initialisation file for the map_creation package.
+Contains functions for creating various layers for the map visualisation.
 """
 
 from .display_basins import create_basins_layer

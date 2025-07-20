@@ -1,6 +1,5 @@
 """
 __init__.py
-~ Initialisation for utils package
+~ Initialisation file for the utils package.
+This file is intentionally left empty to mark the directory as a package.
 """
-
-# This file is intentionally left empty to mark the directory as a package.

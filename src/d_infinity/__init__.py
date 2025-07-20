@@ -1,5 +1,7 @@
 """
-Package for D-infinity flow algorithms.
+__init__.py
+~ Initialisation file for the d_infinity package.
+Contains the main function to compute the D-infinity flow algorithm.
 """
 
 from .d_infinity import compute_d_inf
