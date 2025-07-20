@@ -112,7 +112,7 @@ def fill_dems():
         print(f"\nDepression Filler [EXITING]: No DEM files found in:\n   - {DATA_DIR}\n")
         return
 
-    print(f"Depression Filler [STARTING]: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
+    print(f"Depression Filler [INFO]: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
 
     # Initialise counters
     successful_files, total_files = 0, len(dem_files)
