@@ -207,7 +207,7 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     # Flood-fill upstream
     labels = _flood_fill_upstream(nrows, ncols, upstream, outlets)
 
-    # Polygonize features
+    # Polygonise features
     features_count, geojson = _polygonise_features(labels, transform, crs)
 
     # Ensure output directory exists
