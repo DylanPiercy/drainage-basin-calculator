@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # The folder containing the files you want to split.
-SOURCE_DIR="data"
+SOURCE_DIR="../puerto_rico_data_strm3"
 # The base name for the new subfolders.
 DEST_DIR_PREFIX="batch"
 # The maximum number of files to place in each subfolder.

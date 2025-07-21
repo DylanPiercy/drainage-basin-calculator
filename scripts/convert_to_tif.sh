@@ -1,6 +1,24 @@
+#!/bin/bash
+
 # Process each .hgt folder (folder and .hgt deleted after conversion)
 
-DATA_DIR="data"
+
+# --- Dependency Check ---
+# if ! command -v gdal_translate &> /dev/null; then
+#     echo "GDAL is not installed. Please install it to continue."
+#     if [[ "$OSTYPE" == "linux-gnu"* ]]; then
+#         echo "On Fedora/CentOS, you can install it with: sudo dnf install gdal gdal-libs"
+#         echo "On Debian/Ubuntu, you can install it with: sudo apt-get install gdal-bin"
+#     elif [[ "$OSTYPE" == "darwin"* ]]; then
+#         echo "On macOS, you can install it with Homebrew: brew install gdal"
+#     elif [[ "$OSTYPE" == "cygwin" ]] || [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "win32" ]]; then
+#         echo "On Windows, you can install it from https://trac.osgeo.org/osgeo4w/"
+#     fi
+#     exit 1
+# fi
+
+
+DATA_DIR="../puerto_rico_data_strm3"
 shopt -s nullglob  # So *.hgt expands to nothing if no matches
 
 # Get list of files
