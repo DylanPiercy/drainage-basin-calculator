@@ -1,7 +1,7 @@
 """
 df_helpers.py
 ~ Depression Filler Helpers
-This file contains helper functions for depression_filler.py.
+This module contains helper functions for depression_filler.py.
 """
 
 import whitebox
@@ -14,8 +14,7 @@ from rasterio.windows import Window
 from rasterio.transform import from_origin
 
 from utils.paths import TEMP_DIR, TEMP_SUF
-from utils.constants import nbr_offsets, FILL_PADDING
-from utils.d_utils import read_dem
+from utils.constants import nbr_offsets, FILL_PADDING, OCEAN_THRESHOLD
 from .tile_finder import find_next_tile
 
 
@@ -82,7 +81,13 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
 
     # Read the original DEM tile
     print(f"Padding [Msg 1/4]: Reading original DEM -> {tile_path.name}")
-    org_dem, org_nodata, org_transform, org_profile = read_dem(tile_path)
+
+    with rasterio.open(tile_path) as src:
+        org_dem = src.read(1, masked=True)
+        org_nodata = src.nodata
+        org_transform = src.transform
+        org_profile = src.profile.copy()
+    src.close()
 
     # Create a padded array with zeros
     print(f"Padding [Msg 2/4]: Padding original DEM by {padding} rows/cols on each side -> {tile_path.name}")
@@ -121,7 +126,7 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
             # Read data from the source window and place it in the destination slice
             try:
                 window = Window.from_slices(rows=src_r_slice, cols=src_c_slice)
-                data = n_src.read(1, window=window)
+                data = n_src.read(1, window=window, masked=True)
                 padded_dem[dest_r_slice, dest_c_slice] = data
             except Exception as e:
                 print(f"Padding [ERROR]: Could not read from neighbour {nbr_path.name}. Using zeros.\n   Error: {e}\n")
@@ -173,17 +178,20 @@ def save_padded_dem(dem_path: Path, profile: dict, padded_dem: np.ndarray, padde
     return padded_dem_path
 
 
-def apply_mask(dem_path: Path, ocean_mask: np.ndarray) -> bool:
+def correct_mask(dem_path: Path) -> bool:
     """
     Appliers the ocean mask to the DEM before it is filled.
     """
     print(f"Masking [Msg 1/2]: Applying ocean mask to DEM -> {dem_path.name}")
     try:
         with rasterio.open(dem_path, 'r+') as dst:
-            arr = dst.read(1)
+            arr = dst.read(1, masked=True)
             nodata = dst.nodata
 
-            arr[ocean_mask] = nodata
+            # TODO: Add logic that flood-fills all nodata cells,
+            #  if the size of the area is not above the threshold for an ocean,
+            #  then try and smooth those cells out giving them a value
+
             dst.write(arr, 1)
 
         print(f"Masking [Msg 2/2]: Applied ocean mask to DEM -> {dem_path.name}")
@@ -248,10 +256,10 @@ def crop_dem(dem_path: Path) -> bool:
             height=orig_height - 2 * pixels_to_crop,# type: ignore
         )
 
-        cropped_dem = src.read(1, window=win)
+        cropped_dem = src.read(1, window=win, masked=True)
         new_transform = src.window_transform(win)
 
-        org_rows, org_cols = src.read(1).shape
+        org_rows, org_cols = src.read(1, masked=True).shape
         print(f"Cropping [DEBUG]: Padded filled DEM shape: ({org_rows} x {org_cols})")
 
     # Validate the cropped array
