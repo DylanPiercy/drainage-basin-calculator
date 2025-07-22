@@ -19,7 +19,7 @@ def compute_d8(in_dem: Path) -> tuple[Path, Path]:
     dir_tif, acc_tif = setup_output_dirs(in_dem.stem, "d8")
 
     # Read the input DEM
-    dem, nodata, transform, profile = read_dem(in_dem)
+    dem, nodata, transform, profile, mask = read_dem(in_dem)
     cellsize_x = transform.a
     cellsize_y = -transform.e
 
@@ -29,13 +29,13 @@ def compute_d8(in_dem: Path) -> tuple[Path, Path]:
     print(f"[D8]: D8 flow direction calculated for tile -> {tile_name}.")
         
     print(f"\n[D8]: Computing D8 flow accumulation for tile -> {tile_name}...")
-    acc = calc_flow_accumulation(dem, nodata, r_rows, r_cols)
+    acc = calc_flow_accumulation(dem, mask, nodata, r_rows, r_cols)
     print(f"[D8]: D8 flow accumulation calculated for tile -> {tile_name}.")
 
     # Write the results to GeoTIFFs
     print(f"\nWriting D8 output GeoTIFFs for tile -> {tile_name}...")
     write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
-    write_tiff(acc_tif, acc, profile, rasterio.float64, None)
+    write_tiff(acc_tif, acc, profile, rasterio.float64, nodata)
 
     return dir_tif, acc_tif
 
