@@ -16,7 +16,9 @@ def _load_geotiffs(dir_tif, acc_tif):
     """
     # Load flow direction GeoTIFF
     with rasterio.open(dir_tif) as src:
-        dir_dem = src.read(1)
+        dir_ma = src.read(1, masked=True)
+        dir_dem = dir_ma.data
+        mask = dir_ma.mask
         nodata = src.nodata
         transform = src.transform
         crs = src.crs
@@ -25,7 +27,7 @@ def _load_geotiffs(dir_tif, acc_tif):
     with rasterio.open(acc_tif) as src:
         acc_dem = src.read(1)
 
-    return dir_dem, acc_dem, nodata, transform, crs
+    return dir_dem, acc_dem, nodata, transform, crs, mask
 
 
 def _reconstruct_receivers(dir_dem):
@@ -55,8 +57,16 @@ def _reconstruct_receivers(dir_dem):
                 # Get offset
                 di, dj = nbr_offsets[facet]
 
-                r_rows[i, j] = i + di
-                r_cols[i, j] = j + dj
+                ri, rj = i + di, j + dj
+
+                # If receiver goes out of bounds, mark cell as self-receiving
+                if 0 <= ri < nrows and 0 <= rj < ncols:
+                    r_rows[i, j] = ri
+                    r_cols[i, j] = rj
+                else:
+                    # self-receiving: stays at current location
+                    r_rows[i, j] = i
+                    r_cols[i, j] = j
 
     return r_rows, r_cols
 
@@ -177,14 +187,11 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     print(f"Delineating from:\n   - {dir_tif}\n   - {acc_tif}")
 
     # Load direction and accumulation arrays
-    dir_dem, acc_dem, nodata, transform, crs = _load_geotiffs(dir_tif, acc_tif)
+    dir_dem, acc_dem, nodata, transform, crs, mask = _load_geotiffs(dir_tif, acc_tif)
 
     # Print accumulation range
     print("Accumulation range:", 
         np.nanmin(acc_dem), "–", np.nanmax(acc_dem))
-
-    # Mask ocean or no-data
-    mask = (acc_dem <= 0) | np.isnan(acc_dem)
 
     # Reconstruct receivers & weights
     r_rows, r_cols = _reconstruct_receivers(dir_dem)
