@@ -15,7 +15,7 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
     nrows, ncols = dem.shape
 
     # Output arrays
-    angles = np.full((nrows, ncols), np.nan, dtype=np.float64)
+    angles = np.full((nrows, ncols), nodata, dtype=np.float64)
     r_rows = np.full((nrows, ncols), -1, dtype=np.int32) # receiver rows
     r_cols = np.full((nrows, ncols), -1, dtype=np.int32) # receiver columns
 
@@ -63,7 +63,7 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
                 r_cols[i, j] = j + dcol
             else:
                 # Pit or flat: self-receive
-                angles[i, j] = np.nan
+                angles[i, j] = nodata
                 r_rows[i, j] = i
                 r_cols[i, j] = j
 
