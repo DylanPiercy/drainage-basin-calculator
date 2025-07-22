@@ -25,7 +25,7 @@ def compute_d8(in_dem: Path) -> tuple[Path, Path]:
 
     # Compute D8 flow direction and accumulation
     print(f"\n[D8]: Computing D8 flow direction for tile -> {tile_name}...")
-    angles, r_rows, r_cols = calc_flow_direction(dem, nodata,cellsize_x, cellsize_y)
+    angles, r_rows, r_cols = calc_flow_direction(dem, nodata, cellsize_x, cellsize_y)
     print(f"[D8]: D8 flow direction calculated for tile -> {tile_name}.")
         
     print(f"\n[D8]: Computing D8 flow accumulation for tile -> {tile_name}...")
