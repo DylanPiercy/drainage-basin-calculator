@@ -8,8 +8,10 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
 _PR_DATA = "puerto_rico_data"
 _ST_DATA = "sao_tome_data"
+_PR3_DATA = "puerto_rico_data_strm3"
+_ST3_DATA = "sao_tome_data_strm3"
 
-DATA_DIR = PROJECT_ROOT / _PR_DATA
+DATA_DIR = PROJECT_ROOT / _PR3_DATA
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # External Drive Directory
