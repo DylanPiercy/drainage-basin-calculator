@@ -11,12 +11,6 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     """
     Fills depressions in a single DEM file using padding from neighbours.
     """
-    # DEBUG
-    with rasterio.open(dem_path) as src:
-        org_rows, org_cols = src.height, src.width
-        print(f"[DEBUG]: DEM shape ({org_rows} x {org_cols}) for {dem_path}")
-    src.close()
-
     # Define the output files and paths
     out_path = FILLED_DIR / f"{dem_path.stem}{FILLED_SUF}"
 
@@ -33,9 +27,9 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
         return False
 
     # Correct mask for any missing values
-    # if not correct_mask(padded_dem_path):
-    #     clean_up(None, [padded_dem_path])
-    #     return False
+    if not correct_mask(padded_dem_path):
+        clean_up(None, [padded_dem_path])
+        return False
 
     # Fill the depressions in the DEM using WhiteboxTools
     if not wbt_fill(wbt, padded_dem_path, out_path):
