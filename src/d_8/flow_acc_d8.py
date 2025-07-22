@@ -18,12 +18,15 @@ def calc_flow_accumulation(dem: np.ndarray, mask: np.ndarray, nodata: float,
 
     # Count inflows for each cell (the number of cells that flow into each cell)
     inflow_count = np.zeros((nrows, ncols), dtype=np.int32)
+
     for i in range(nrows):
         for j in range(ncols):
+
             ri, rj = r_rows[i, j], r_cols[i, j]
+
             if (0 <= ri < nrows and 0 <= rj < ncols
-                    and not mask[i, j] and not mask[ri, rj]
-                    and (ri != i or rj != j)):  # skip self-receiving (pits)
+                    and not mask[i, j] and not mask[ri, rj] # skip nodata cells
+                    and (ri != i or rj != j)):              # skip self-receiving (pits)
                 inflow_count[ri, rj] += 1
 
     # Initialise queue with cells that have no inflow (sources)
@@ -36,10 +39,11 @@ def calc_flow_accumulation(dem: np.ndarray, mask: np.ndarray, nodata: float,
         ri, rj = r_rows[i, j], r_cols[i, j]
 
         if (0 <= ri < nrows and 0 <= rj < ncols
-                and not mask[ri, rj]
+                and not mask[ri, rj]        # skip nodata cells
                 and (ri != i or rj != j)):  # skip self-receiving (pits)
             acc[ri, rj] += acc[i, j]
             inflow_count[ri, rj] -= 1
+            
             if inflow_count[ri, rj] == 0:
                 queue.append((ri, rj))
 
