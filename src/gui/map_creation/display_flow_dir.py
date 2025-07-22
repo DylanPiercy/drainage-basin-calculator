@@ -56,7 +56,7 @@ def create_dir_layer(tif_path: Path, opacity=0.7, name='Flow Direction'):
     """
     # Check if the GeoTIFF path provided is valid
     if tif_path is None:
-        raise ValueError("GeoTIFF path cannot be None.")
+        raise ValueError("GeoTIFF path is None.")
     if not Path(tif_path).exists():
         raise FileNotFoundError(f"GeoTIFF file not found:\n   - {tif_path}")
 
