@@ -63,7 +63,7 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
                 r_cols[i, j] = j + dcol
             else:
                 # Pit or flat: self-receive
-                angles[i, j] = nodata
+                angles[i, j] = np.nan
                 r_rows[i, j] = i
                 r_cols[i, j] = j
 
