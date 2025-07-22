@@ -16,6 +16,7 @@ from rasterio.transform import from_origin
 from utils.paths import TEMP_DIR, TEMP_SUF
 from utils.constants import nbr_offsets, FILL_PADDING, OCEAN_THRESHOLD
 from .tile_finder import find_next_tile
+import scipy.ndimage
 
 
 def _wbt_callback(msg):
@@ -180,17 +181,25 @@ def save_padded_dem(dem_path: Path, profile: dict, padded_dem: np.ndarray, padde
 
 def correct_mask(dem_path: Path) -> bool:
     """
-    Appliers the ocean mask to the DEM before it is filled.
+    Applies the ocean mask to the DEM before it is filled.
+    For each contiguous region of zeros, performs a flood fill. Only if the size of the filled region is greater than OCEAN_THRESHOLD will it be marked as nodata.
     """
     print(f"Masking [Msg 1/2]: Applying ocean mask to DEM -> {dem_path.name}")
     try:
         with rasterio.open(dem_path, 'r+') as dst:
-            arr = dst.read(1, masked=True)
+            arr = dst.read(1)
             nodata = dst.nodata
 
-            # TODO: Add logic that flood-fills all nodata cells,
-            #  if the size of the area is not above the threshold for an ocean,
-            #  then try and smooth those cells out giving them a value
+            # Find all contiguous regions of zeros
+            zero_mask = (arr == 0)
+            structure = np.ones((3, 3), dtype=bool)  # 8-connectivity
+            labeled, num_features = scipy.ndimage.label(zero_mask, structure=structure) # type: ignore
+
+            for region_label in range(1, int(num_features) + 1):
+                region = (labeled == region_label)
+                region_size = np.sum(region)
+                if region_size > OCEAN_THRESHOLD:
+                    arr[region] = nodata
 
             dst.write(arr, 1)
 
