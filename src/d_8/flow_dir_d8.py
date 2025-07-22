@@ -31,7 +31,7 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
             best_drop = 0.0
             best_facet = -1
 
-            # TODO: Test if using neighbour_offsets shape[0] yeilds the same result
+            # TODO: Test if using neighbour_offsets shape[0] yields the same result
             # Examine the 8 neighbors
             for facet in range(8):
                 drow, dcol = nbr_offsets[facet]
