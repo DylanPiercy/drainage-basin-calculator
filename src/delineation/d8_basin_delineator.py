@@ -5,7 +5,7 @@ import math
 import numpy as np
 
 from rasterio.features import shapes
-from utils.constants import nbr_offsets, BASIN_THRESHOLD
+from utils.constants import nbr_offsets, OUTLET_THRESHOLD
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 
@@ -76,7 +76,7 @@ def _identify_outlets(dir_dem, acc_dem, mask):
             if mask[i,j]:
                 continue
             # Skip cells with low flow accumulation
-            if acc_dem[i,j] < BASIN_THRESHOLD:
+            if acc_dem[i,j] < OUTLET_THRESHOLD:
                 continue
 
             angle = dir_dem[i, j]

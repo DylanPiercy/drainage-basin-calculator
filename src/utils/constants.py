@@ -16,9 +16,9 @@ nbr_offsets = np.array([
 DEFAULT_OPACITY = 0.7
 
 # Threshold for flow accumulation to consider a cell as an outlet
-BASIN_THRESHOLD = 1000
+OUTLET_THRESHOLD = 300
 
-OCEAN_THRESHOLD = 100
+OCEAN_THRESHOLD = 300
 
 # Maximum latitude and longitude values for the DEM tiles
 MAX_NORTH = 59
@@ -26,4 +26,4 @@ MAX_SOUTH = 56
 MAX_LONG = 179
 
 # DEM padding constant
-FILL_PADDING = 5
+FILL_PADDING = 50
