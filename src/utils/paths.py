@@ -11,6 +11,7 @@ _ST_DATA = "sao_tome_data"
 _PR3_DATA = "puerto_rico_data_strm3"
 _ST3_DATA = "sao_tome_data_strm3"
 _TEST_DATA = "test_data"
+_MAD3_DATA = "madagascar_data_strm3"
 
 DATA_DIR = PROJECT_ROOT / _TEST_DATA
 OUT_DIR = PROJECT_ROOT / "outputs"

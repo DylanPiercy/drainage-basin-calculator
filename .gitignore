@@ -35,6 +35,7 @@ puerto_rico_data_strm3/
 sao_tome_data/
 sao_tome_data_strm3/
 test_data/
+madagascar_data_strm3/
 
 # Log files
 *.log
