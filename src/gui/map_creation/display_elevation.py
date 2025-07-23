@@ -22,9 +22,10 @@ def _load_elevation_data(tif_path):
         raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
     
     # Create a mask for nodata values
-    mask = (dem.data == nodata) | dem.mask
+    data = dem.data
+    mask = dem.mask
 
-    return dem.data, mask, bounds
+    return data, mask, bounds
 
 
 def _normalize_elevation(dem: np.ndarray, mask: np.ndarray) -> np.ndarray:
