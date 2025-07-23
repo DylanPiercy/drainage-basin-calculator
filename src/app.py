@@ -64,11 +64,11 @@ def main():
     region_name = "Puerto_Rico"
 
     # Fill depressions in DEMs
-    # try:
-    #     fill_dems()
-    # except KeyboardInterrupt:
-    #     print("\n[EXITING]: Process interrupted by user. Exiting...\n")
-    #     return
+    try:
+        fill_dems()
+    except KeyboardInterrupt:
+        print("\n[EXITING]: Process interrupted by user. Exiting...\n")
+        return
 
     print("[INFO]: Depression filling completed.")
 
