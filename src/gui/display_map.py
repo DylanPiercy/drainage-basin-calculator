@@ -61,9 +61,11 @@ def create_master_map(dem_path: Path,
 
     # Add layers to the map
     if elevation_layer:
+        elevation_layer.show = False
         elevation_layer.add_to(map)
         add_elevation_legend(map, dem_path)
     if direction_layer:
+        direction_layer.show = False
         direction_layer.add_to(map)
     if accumulation_layer:
         accumulation_layer.add_to(map)
