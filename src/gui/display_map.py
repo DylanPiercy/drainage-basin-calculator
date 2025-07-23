@@ -4,7 +4,7 @@ from pathlib import Path
 
 from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
 from .map_creation import (create_folium_map, setup_out_path,
-                           create_elevation_layer,
+                           create_elevation_layer, add_elevation_legend,
                            create_dir_layer,
                            create_acc_layer,
                            create_basins_layer)
@@ -62,6 +62,7 @@ def create_master_map(dem_path: Path,
     # Add layers to the map
     if elevation_layer:
         elevation_layer.add_to(map)
+        add_elevation_legend(map, dem_path)
     if direction_layer:
         direction_layer.add_to(map)
     if accumulation_layer:
