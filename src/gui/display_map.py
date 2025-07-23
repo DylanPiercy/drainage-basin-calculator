@@ -79,27 +79,3 @@ def create_master_map(dem_path: Path,
     print(f"Wrote: {out_path}")
 
     return map
-
-
-if __name__ == '__main__':
-    """
-    Main entry point for the script. Expects four command-line arguments:
-    """
-    # Check for correct number of command-line arguments
-    if len(sys.argv) < 5 or len(sys.argv) > 6:
-        print("Usage: python display_map.py <dem.tif> <direction.tif> <accumulation.tif> <basins.geojson> [method]")
-        sys.exit(1)
-
-    # Collect file paths from command-line arguments
-    dem_file = Path(sys.argv[1])
-    dir_file = Path(sys.argv[2])
-    acc_file = Path(sys.argv[3])
-    basins_file = Path(sys.argv[4])
-    method = sys.argv[5] if len(sys.argv) > 5 else "dinf"
-
-    # Generate the map
-    try:
-        create_master_map(dem_file, dir_file, acc_file, basins_file, method)
-    except ValueError as e:
-        print(f"Error: {e}")
-        sys.exit(1)
