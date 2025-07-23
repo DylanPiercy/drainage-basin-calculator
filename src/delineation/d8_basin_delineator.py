@@ -163,9 +163,6 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
         used_ids.add(label_id)
         label_id += 1
 
-    # print the number of labels that were not used
-    print(f"Number of labels that were not used: {len(set(range(1, label_id)) - used_ids)}")
-
     return labels.reshape((nrows, ncols))
 
 
@@ -178,11 +175,8 @@ def _polygonise_features(labels, transform, crs):
     label_polygons = defaultdict(list)
     unique_labels = np.unique(labels)
 
-    print(f"Found {len(unique_labels)} unique labels")
-
     for label_val in unique_labels:
         if label_val == 0:
-            print(f"Label {label_val} is the background")
             continue  # skip background
 
         # Create a binary mask for this label
@@ -197,13 +191,6 @@ def _polygonise_features(labels, transform, crs):
             poly = Polygon(coords)
             if poly.is_valid and poly.area > 0:
                 label_polygons[label_val].append(poly)
-
-        if len(contours) > 1:
-            print(f"Label {label_val} produced {len(contours)} polygons")
-
-        if label_val not in label_polygons:
-            print(f"Label {label_val} has no valid polygons (maybe all masked or zero area)")
-
 
     # Merge all polygons for each label
     for label_val, poly_list in label_polygons.items():
@@ -237,7 +224,7 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
 
     # Print accumulation range
     print("Accumulation range:", 
-        np.nanmin(acc_dem), "–", np.nanmax(acc_dem))
+        np.nanmin(acc_dem[acc_dem != nodata]), "–", np.nanmax(acc_dem[acc_dem != nodata]))
 
     # Reconstruct receivers & weights
     r_rows, r_cols = _reconstruct_receivers(dir_dem)
