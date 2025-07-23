@@ -91,13 +91,13 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
     src.close()
 
     # Create a padded array with zeros
-    print(f"Padding [Msg 2/4]: Padding original DEM by {padding} rows/cols on each side -> {tile_path.name}")
+    print(f"Padding [Msg 2/4]: Padding by {padding} rows/cols on each side of -> {tile_path.name}")
     nrows, ncols = org_dem.shape
     padded_shape = (nrows + (padding * 2), ncols + (padding * 2))
     padded_dem = np.full(padded_shape, org_nodata, dtype=org_dem.dtype)
     padded_dem[padding:-padding, padding:-padding] = org_dem
 
-    print(f"Padding [Msg 3/4]: Finding and reading padding rows/cols from neighbours -> {tile_path.name}")
+    print(f"Padding [Msg 3/4]: Finding and reading padding rows/cols from neighbours of -> {tile_path.name}")
     for drow, dcol in nbr_offsets:
         nbr_path = find_next_tile(tile_path, (drow, dcol))
 
@@ -132,13 +132,16 @@ def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
             except Exception as e:
                 print(f"Padding [ERROR]: Could not read from neighbour {nbr_path.name}. Using zeros.\n   Error: {e}\n")
 
-    # Compute true (positive) resolutions
+    # Apply the transformation to the padded DEM
     xres = org_transform.a
     yres = abs(org_transform.e)
 
-    # shift the origin northward by padding * yres
+    # This correction is needed to ensure that the padded DEM is correctly aligned with the original DEM.
+    # This is not a perfect solution and should be improved in the future.
+    yres_correction_shift = 0.003
+
     xoff = org_transform.xoff - (padding * xres)
-    yoff = org_transform.yoff + (padding * yres)
+    yoff = org_transform.yoff + (padding * yres) - yres_correction_shift
 
     # from_origin expects positive xsize, ysize
     padded_transform = from_origin(
