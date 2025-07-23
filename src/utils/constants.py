@@ -1,5 +1,10 @@
 import numpy as np
 
+_STRM1_DATA_CELL_SIZE = 30
+_STRM3_DATA_CELL_SIZE = 90
+
+DATA_CELL_SIZE = _STRM3_DATA_CELL_SIZE
+
 # Offsets to the eight neighboring cells relative to a central cell
 nbr_offsets = np.array([
     (-1,  0),  # North

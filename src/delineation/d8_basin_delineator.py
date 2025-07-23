@@ -9,7 +9,7 @@ from skimage.measure import find_contours
 from shapely.ops import unary_union
 from collections import defaultdict
 
-from utils.constants import nbr_offsets, OUTLET_THRESHOLD
+from utils.constants import nbr_offsets, OUTLET_THRESHOLD, DATA_CELL_SIZE
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 
@@ -215,7 +215,8 @@ def _polygonise_features(labels, transform, crs, acc_dem=None, outlets=None, nco
         if merged_poly.is_valid and merged_poly.area > 0:
             props = {'basin_id': int(label_val)}
             if label_val in label_to_outlet_accum:
-                props['outlet_accum'] = label_to_outlet_accum[label_val]
+                props['outlet_accum'] = float(label_to_outlet_accum[label_val])  # type: ignore
+                props['basin_area'] = round(float(label_to_outlet_accum[label_val] * (DATA_CELL_SIZE ** 2) / 1000000), 1)  # type: ignore
             features.append({
                 'type': 'Feature',
                 'properties': props,
