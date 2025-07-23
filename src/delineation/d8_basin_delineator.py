@@ -4,7 +4,11 @@ import rasterio
 import math
 import numpy as np
 
-from rasterio.features import shapes
+from shapely.geometry import Polygon, mapping
+from skimage.measure import find_contours
+from shapely.ops import unary_union
+from collections import defaultdict
+
 from utils.constants import nbr_offsets, OUTLET_THRESHOLD
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
@@ -142,6 +146,8 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
     labels = np.zeros(size, dtype=np.int32)
     label_id = 1
 
+    used_ids = set()
+
     for out_idx in outlets:
         if labels[out_idx] != 0:
             continue
@@ -154,27 +160,67 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
             for up in upstream[cur]:
                 if labels[up] == 0:
                     stack.append(up)
+        used_ids.add(label_id)
         label_id += 1
+
+    # print the number of labels that were not used
+    print(f"Number of labels that were not used: {len(set(range(1, label_id)) - used_ids)}")
 
     return labels.reshape((nrows, ncols))
 
 
 def _polygonise_features(labels, transform, crs):
     """
-    Polygonise the labeled array into GeoJSON features.
+    Polygonise the labeled array into GeoJSON features using 8-connectivity,
+    merging all polygons that share the same basin label.
     """
     features = []
-    for geom, val in shapes(labels.astype('int32'), mask=(labels > 0), transform=transform):
-        features.append({
-            'type': 'Feature',
-            'properties': {'basin_id': int(val)},
-            'geometry': geom
-        })
+    label_polygons = defaultdict(list)
+    unique_labels = np.unique(labels)
+
+    print(f"Found {len(unique_labels)} unique labels")
+
+    for label_val in unique_labels:
+        if label_val == 0:
+            print(f"Label {label_val} is the background")
+            continue  # skip background
+
+        # Create a binary mask for this label
+        mask = labels == label_val
+
+        # Use 8-connectivity to trace the outline
+        contours = find_contours(mask.astype(np.uint8), level=0.5)
+
+        for contour in contours:
+            # Convert from (row, col) to (x, y) using transform
+            coords = [transform * (c[1], c[0]) for c in contour]
+            poly = Polygon(coords)
+            if poly.is_valid and poly.area > 0:
+                label_polygons[label_val].append(poly)
+
+        if len(contours) > 1:
+            print(f"Label {label_val} produced {len(contours)} polygons")
+
+        if label_val not in label_polygons:
+            print(f"Label {label_val} has no valid polygons (maybe all masked or zero area)")
+
+
+    # Merge all polygons for each label
+    for label_val, poly_list in label_polygons.items():
+        merged_poly = unary_union(poly_list)
+        if merged_poly.is_valid and merged_poly.area > 0:
+            features.append({
+                'type': 'Feature',
+                'properties': {'basin_id': int(label_val)},
+                'geometry': mapping(merged_poly)
+            })
+
     geojson = {
         'type': 'FeatureCollection',
         'crs': {'type': 'name', 'properties': {'name': crs.to_string()}},
         'features': features
     }
+    
 
     return len(features), geojson
 
