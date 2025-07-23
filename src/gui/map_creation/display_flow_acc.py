@@ -22,7 +22,7 @@ def _load_accumulation_data(tif_path):
 
 
     data = acc_ma.data
-    mask = acc_ma.mask | (data <= 0)
+    mask = acc_ma.mask
 
     return data, mask, bounds
 
@@ -31,9 +31,10 @@ def _normalize_log_scale(data: np.ndarray, mask: np.ndarray) -> np.ndarray:
     """
     Applies log scaling and normalizes data to a [0, 1] range.
     """
-    log_data = np.log1p(data) # Use log1p to handle values of 0
     valid_pixels = ~mask
-
+    log_data = np.zeros_like(data, dtype=np.float32)
+    log_data[~mask] = np.log1p(data[~mask])
+    
     if np.any(valid_pixels):
         vmin, vmax = np.nanmin(log_data[valid_pixels]), np.nanmax(log_data[valid_pixels])
         norm = (log_data - vmin) / (vmax - vmin) if vmax > vmin else np.zeros_like(log_data)
