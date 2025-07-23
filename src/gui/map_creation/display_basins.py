@@ -118,7 +118,11 @@ def create_basins_layer(geojson_path, name: str = 'Basins'):
             'weight': 1,
             'fillOpacity': 0.6
         },
-        tooltip=folium.GeoJsonTooltip(fields=['basin_id'], aliases=['Basin ID:'], localize=True)
+        tooltip=folium.GeoJsonTooltip(
+            fields=['basin_id', 'outlet_accum'],
+            aliases=['Basin ID:', 'Outlet Accumulation:'],
+            localize=True
+        )
     )
 
     return layer, center

@@ -166,14 +166,31 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
     return labels.reshape((nrows, ncols))
 
 
-def _polygonise_features(labels, transform, crs):
+def _polygonise_features(labels, transform, crs, acc_dem=None, outlets=None, ncols=None):
     """
     Polygonise the labeled array into GeoJSON features using 8-connectivity,
     merging all polygons that share the same basin label.
+    Optionally, if acc_dem, outlets, and ncols are provided, add outlet accumulation to properties.
     """
     features = []
     label_polygons = defaultdict(list)
     unique_labels = np.unique(labels)
+
+    # Map from label to outlet indices (if info provided)
+    label_to_outlet_accum = {}
+    if acc_dem is not None and outlets is not None and ncols is not None:
+        # Build a map from label to all its outlet indices
+        outlet_label_map = defaultdict(list)
+        for out_idx in outlets:
+            i, j = divmod(out_idx, ncols)
+            label = labels[i, j]
+            if label != 0:
+                outlet_label_map[label].append((i, j))
+        # For each label, get the max accumulation at its outlets
+        for label, ij_list in outlet_label_map.items():
+            accs = [float(acc_dem[i, j]) for (i, j) in ij_list]
+            if accs:
+                label_to_outlet_accum[label] = max(accs)
 
     for label_val in unique_labels:
         if label_val == 0:
@@ -196,9 +213,12 @@ def _polygonise_features(labels, transform, crs):
     for label_val, poly_list in label_polygons.items():
         merged_poly = unary_union(poly_list)
         if merged_poly.is_valid and merged_poly.area > 0:
+            props = {'basin_id': int(label_val)}
+            if label_val in label_to_outlet_accum:
+                props['outlet_accum'] = label_to_outlet_accum[label_val]
             features.append({
                 'type': 'Feature',
-                'properties': {'basin_id': int(label_val)},
+                'properties': props,
                 'geometry': mapping(merged_poly)
             })
 
@@ -247,8 +267,8 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     # Flood-fill upstream
     labels = _flood_fill_upstream(nrows, ncols, upstream, outlets)
 
-    # Polygonise features
-    features_count, geojson = _polygonise_features(labels, transform, crs)
+    # Polygonise features (now with outlet accumulation)
+    features_count, geojson = _polygonise_features(labels, transform, crs, acc_dem=acc_dem, outlets=outlets, ncols=ncols)
 
     # Ensure output directory exists
     BASINS_DIR.mkdir(parents=True, exist_ok=True)
