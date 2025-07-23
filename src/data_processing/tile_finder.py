@@ -1,77 +1,53 @@
-import rasterio
-import numpy as np
-from rasterio.windows import Window
+import re
+
 from pathlib import Path
 
-from utils import (
-    MAX_NORTH, MAX_SOUTH, MAX_LONG,
-    FILLED_DIR, FILLED_SUF,
-    nbr_offsets, read_dem
-)
 
-
-def _validate_tile(tile_path: Path) -> bool:
+def find_next_tile(current_tile: Path, offset: tuple) -> Path | None:
     """
-    Validate if the tile path exists and is a valid TIFF file.
+    Calculates the filename of a neighboring tile based on the current tile's name and an offset.
     """
-    if not Path(tile_path).exists():
-        raise FileNotFoundError(f"Tile does not exist:\n   - {tile_path}")
-    if tile_path.suffix.lower() != '.tif':
-        raise ValueError(f"Tile is not a valid TIFF file:\n   - {tile_path}")
-    return True
+    # Use regular expression to parse the filename, e.g., N17W066.tif
+    match = re.match(r"([NS])(\d{2})([EW])(\d{3})", current_tile.stem, re.IGNORECASE)
+    if not match:
+        print(f"WARNING: Could not parse tile name following standard format: {current_tile.name}")
+        return None
 
+    hemi_lat, lat_str, hemi_lon, lon_str = match.groups()
+    lat = int(lat_str)
+    lon = int(lon_str)
+    drow, dcol = offset
 
-def _calc_next_tile(current_tile: Path, new_offset: tuple) -> Path | None:
-    # ... existing implementation unchanged ...
-    pass  # placeholder for brevity
+    # Calculate new Latitude
+    if hemi_lat.upper() == 'N':
+        new_lat = lat - drow
+    else:  # hemi_lat == 'S'
+        new_lat = lat + drow
 
+    new_hemi_lat = hemi_lat.upper()
+    # Handle crossing the equator
+    if new_lat < 0:
+        new_lat = abs(new_lat) - 1
+        new_hemi_lat = 'S' if hemi_lat.upper() == 'N' else 'N'
+    
+    # Calculate new Longitude
+    if hemi_lon.upper() == 'E':
+        new_lon = lon + dcol
+    else:  # hemi_lon == 'W'
+        new_lon = lon - dcol
 
-def find_next_tile(current_tile, offset):
-    """
-    Find the next tile based on the current tile and a specified offset.
-    """
-    return _calc_next_tile(current_tile, offset)
+    new_hemi_lon = hemi_lon.upper()
+    # Handle crossing the prime/anti-meridian
+    if new_lon < 0:
+        new_lon = abs(new_lon) -1
+        new_hemi_lon = 'E' if hemi_lon.upper() == 'W' else 'W'
+    # Handle wrapping around the globe at longitude 180
+    elif new_lon >= 180:
+        new_lon = 179
+        new_hemi_lon = 'W' if hemi_lon.upper() == 'E' else 'E'
 
+    # Format the new filename string
+    neighbor_stem = f"{new_hemi_lat}{new_lat:02d}{new_hemi_lon}{new_lon:03d}"
+    neighbor_name = neighbor_stem + current_tile.suffix
 
-def read_tile_with_padding(tile_path):
-    """
-    Load a DEM tile and, where needed, pull a one-cell strip from neighbors.
-
-    Returns:
-      padded_dem : (nrows+2)x(ncols+2) numpy array
-      transform  : Affine of the *original* tile
-      profile    : rasterio profile of the *original* tile
-    """
-    dem, nodata, transform, profile = read_dem(tile_path)
-    nrows, ncols = dem.shape
-
-    # build padded canvas
-    padded = np.full((nrows+2, ncols+2), nodata, dem.dtype)
-    padded[1:-1, 1:-1] = dem
-
-    # for each of the 8 neighbor offsets
-    for drow, dcol in nbr_offsets:
-        # slice of the *interior* border
-        rows = 0 if drow == -1 else (nrows-1 if drow == 1 else slice(0, nrows))
-        cols = 0 if dcol == -1 else (ncols-1 if dcol == 1 else slice(0, ncols))
-        pad_r = 0 if drow == -1 else (nrows+1 if drow == 1 else slice(1, nrows+1))
-        pad_c = 0 if dcol == -1 else (ncols+1 if dcol == 1 else slice(1, ncols+1))
-
-        border = dem[rows, cols]
-        # only fetch if there’s land (not nodata or zero) on that border
-        if np.any((border != nodata) & (border != 0)):
-            neigh = find_next_tile(tile_path, (drow, dcol))
-            if neigh:
-                with rasterio.open(neigh) as ns:
-                    win = Window(
-                        col_off = (ncols-1 if dcol == -1 else 0),
-                        row_off = (nrows-1 if drow == -1 else 0),
-                        width   = (1 if dcol != 0 else ncols),
-                        height  = (1 if drow != 0 else nrows)
-                    )
-                    vals = ns.read(1, window=win)
-                    # squeeze to match padded slice dimensions
-                    vals = np.squeeze(vals)
-                padded[pad_r, pad_c] = vals
-
-    return padded, transform, profile
+    return current_tile.parent / neighbor_name

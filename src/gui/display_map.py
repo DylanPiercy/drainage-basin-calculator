@@ -1,14 +1,13 @@
-#!/usr/bin/env python3
 import sys
 import folium
 from pathlib import Path
 
-from utils import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
-from .map_creation import create_folium_map, setup_out_path
-from .map_creation import create_elevation_layer
-from .map_creation import create_dir_layer
-from .map_creation import create_acc_layer
-from .map_creation import create_basins_layer
+from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
+from .map_creation import (create_folium_map, setup_out_path,
+                           create_elevation_layer, add_elevation_legend,
+                           create_dir_layer,
+                           create_acc_layer,
+                           create_basins_layer)
 
 
 def _create_layer_safely(create_layer_func, *args):
@@ -27,9 +26,9 @@ def _create_layer_safely(create_layer_func, *args):
 
 
 def create_master_map(dem_path: Path,
-                      dir_path: Path,
-                      acc_path: Path,
-                      basins_path: Path,
+                      dir_path: Path | None = None,
+                      acc_path: Path | None = None,
+                      basins_path: Path | None = None,
                       method: str = "dinf"
                     ):
     """
@@ -50,8 +49,8 @@ def create_master_map(dem_path: Path,
 
     # Create all individual layers safely    
     elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
-    if elevation_layer is None:
-        print("Error: Map creation failed.")
+    if map_bounds is None:
+        print("Error: Map creation failed - Could not determine map bounds.")
         return
     direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
     accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
@@ -61,8 +60,12 @@ def create_master_map(dem_path: Path,
     map = create_folium_map(bounds=map_bounds)
 
     # Add layers to the map
-    elevation_layer.add_to(map)
+    if elevation_layer:
+        elevation_layer.show = False
+        elevation_layer.add_to(map)
+        add_elevation_legend(map, dem_path)
     if direction_layer:
+        direction_layer.show = False
         direction_layer.add_to(map)
     if accumulation_layer:
         accumulation_layer.add_to(map)
@@ -79,27 +82,3 @@ def create_master_map(dem_path: Path,
     print(f"Wrote: {out_path}")
 
     return map
-
-
-if __name__ == '__main__':
-    """
-    Main entry point for the script. Expects four command-line arguments:
-    """
-    # Check for correct number of command-line arguments
-    if len(sys.argv) < 5 or len(sys.argv) > 6:
-        print("Usage: python display_map.py <dem.tif> <direction.tif> <accumulation.tif> <basins.geojson> [method]")
-        sys.exit(1)
-
-    # Collect file paths from command-line arguments
-    dem_file = Path(sys.argv[1])
-    dir_file = Path(sys.argv[2])
-    acc_file = Path(sys.argv[3])
-    basins_file = Path(sys.argv[4])
-    method = sys.argv[5] if len(sys.argv) > 5 else "dinf"
-
-    # Generate the map
-    try:
-        create_master_map(dem_file, dir_file, acc_file, basins_file, method)
-    except ValueError as e:
-        print(f"Error: {e}")
-        sys.exit(1)

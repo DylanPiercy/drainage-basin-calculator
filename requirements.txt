@@ -9,3 +9,4 @@ numba
 folium
 scipy
 pillow
+matplotlib

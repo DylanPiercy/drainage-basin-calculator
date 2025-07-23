@@ -1,5 +1,3 @@
-#!/usr/bin/env python3
-
 import sys
 import json
 import rasterio
@@ -8,7 +6,8 @@ import numpy as np
 
 from pathlib import Path
 from rasterio.features import shapes
-from utils import nbr_offsets, THRESHOLD, BASINS_DIR, DINF_BASIN_SUF
+from utils.constants import nbr_offsets, OUTLET_THRESHOLD
+from utils.paths import BASINS_DIR, DINF_BASIN_SUF
 
 
 def _load_geotiffs(dir_tif, acc_tif):
@@ -109,7 +108,7 @@ def _identify_dinf_outlets(dir_dem, acc_dem, mask, r1_rows, r1_cols, r2_rows, r2
 
     for i in range(nrows):
         for j in range(ncols):
-            if mask[i, j] or acc_dem[i, j] < THRESHOLD:
+            if mask[i, j] or acc_dem[i, j] < OUTLET_THRESHOLD:
                 continue
 
             if math.isnan(dir_dem[i, j]):

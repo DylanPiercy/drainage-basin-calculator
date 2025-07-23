@@ -1,6 +1,8 @@
 import numpy as np
+from collections import deque
 
-def calc_flow_accumulation(dem, nodata, r_rows, r_cols):
+def calc_flow_accumulation(dem: np.ndarray, mask: np.ndarray, nodata: float,
+                        r_rows: np.ndarray, r_cols: np.ndarray) -> np.ndarray:
     """
     Compute D8 flow accumulation by topological order.
     Each cell starts with 1, then adds its flow entirely to its single receiver.
@@ -8,31 +10,41 @@ def calc_flow_accumulation(dem, nodata, r_rows, r_cols):
     # Dimensions of the DEM
     nrows, ncols = dem.shape
 
-    # Initialize accumulations
-    acc = np.ones((nrows, ncols), dtype=np.float64)
+    # Initialise accumulations to nodata everywhere
+    acc = np.full((nrows, ncols), nodata, dtype=np.float64)
 
-    # Set nodata cells to zero accumulation
-    if nodata is not None:
-        acc[dem == nodata] = 0.0
+    # Set valid (non-nodata) cells to 1.0
+    acc[~mask] = 1.0
 
-    # Flatten valid cells into a 1D array
-    valid = np.nonzero(dem.ravel() != nodata)[0]
-    elev = dem.ravel()
+    # Count inflows for each cell (the number of cells that flow into each cell)
+    inflow_count = np.zeros((nrows, ncols), dtype=np.int32)
 
-    # Sort indices by descending elevation
-    order = valid[np.argsort(-elev[valid])]
+    for i in range(nrows):
+        for j in range(ncols):
 
-    # Propagate flow
-    for idx in order:
-        i = int(idx // ncols)
-        j = int(idx % ncols)
+            ri, rj = r_rows[i, j], r_cols[i, j]
 
-        # Downstream receiver
-        ri = int(r_rows[i, j])
-        rj = int(r_cols[i, j])
+            if (0 <= ri < nrows and 0 <= rj < ncols
+                    and not mask[i, j] and not mask[ri, rj] # skip nodata cells
+                    and (ri != i or rj != j)):              # skip self-receiving (pits)
+                inflow_count[ri, rj] += 1
 
-        # If the receiver is within bounds, add the flow
-        if 0 <= ri < nrows and 0 <= rj < ncols:
+    # Initialise queue with cells that have no inflow (sources)
+    queue = deque((i, j) for i in range(nrows) for j in range(ncols)
+                if inflow_count[i, j] == 0 and not mask[i, j])
+
+    # Propagate flow downstream in topological order
+    while queue:
+        i, j = queue.popleft()
+        ri, rj = r_rows[i, j], r_cols[i, j]
+
+        if (0 <= ri < nrows and 0 <= rj < ncols
+                and not mask[ri, rj]        # skip nodata cells
+                and (ri != i or rj != j)):  # skip self-receiving (pits)
             acc[ri, rj] += acc[i, j]
+            inflow_count[ri, rj] -= 1
+            
+            if inflow_count[ri, rj] == 0:
+                queue.append((ri, rj))
 
     return acc

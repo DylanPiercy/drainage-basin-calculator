@@ -1,12 +1,14 @@
 # Unzip all zipped folders (deletes the zipped folder after inflating)
-total=$(ls data/*.zip 2>/dev/null | wc -l)
+data_dir="../puerto_rico_data_strm3"
+
+total=$(ls $data_dir/*.zip 2>/dev/null | wc -l)
 count=0
 unzipped=0
 
 echo
 echo "Found $total .zip files to unzip ..."
 
-for zip in data/*.zip; do
+for zip in $data_dir/*.zip; do
   count=$((count + 1))
   echo
   echo "[$count / $total] Unzipping $zip ..."

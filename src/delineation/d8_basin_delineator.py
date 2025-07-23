@@ -1,13 +1,16 @@
-#!/usr/bin/env python3
-
 import sys
 import json
 import rasterio
 import math
 import numpy as np
 
-from rasterio.features import shapes
-from utils import nbr_offsets, THRESHOLD, BASINS_DIR, D8_BASIN_SUF
+from shapely.geometry import Polygon, mapping
+from skimage.measure import find_contours
+from shapely.ops import unary_union
+from collections import defaultdict
+
+from utils.constants import nbr_offsets, OUTLET_THRESHOLD, DATA_CELL_SIZE
+from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 
 def _load_geotiffs(dir_tif, acc_tif):
@@ -17,7 +20,9 @@ def _load_geotiffs(dir_tif, acc_tif):
     """
     # Load flow direction GeoTIFF
     with rasterio.open(dir_tif) as src:
-        dir_dem = src.read(1)
+        dir_ma = src.read(1, masked=True)
+        dir_dem = dir_ma.data
+        mask = dir_ma.mask
         nodata = src.nodata
         transform = src.transform
         crs = src.crs
@@ -26,7 +31,7 @@ def _load_geotiffs(dir_tif, acc_tif):
     with rasterio.open(acc_tif) as src:
         acc_dem = src.read(1)
 
-    return dir_dem, acc_dem, nodata, transform, crs
+    return dir_dem, acc_dem, nodata, transform, crs, mask
 
 
 def _reconstruct_receivers(dir_dem):
@@ -56,8 +61,16 @@ def _reconstruct_receivers(dir_dem):
                 # Get offset
                 di, dj = nbr_offsets[facet]
 
-                r_rows[i, j] = i + di
-                r_cols[i, j] = j + dj
+                ri, rj = i + di, j + dj
+
+                # If receiver goes out of bounds, mark cell as self-receiving
+                if 0 <= ri < nrows and 0 <= rj < ncols:
+                    r_rows[i, j] = ri
+                    r_cols[i, j] = rj
+                else:
+                    # self-receiving: stays at current location
+                    r_rows[i, j] = i
+                    r_cols[i, j] = j
 
     return r_rows, r_cols
 
@@ -77,7 +90,7 @@ def _identify_outlets(dir_dem, acc_dem, mask):
             if mask[i,j]:
                 continue
             # Skip cells with low flow accumulation
-            if acc_dem[i,j] < THRESHOLD:
+            if acc_dem[i,j] < OUTLET_THRESHOLD:
                 continue
 
             angle = dir_dem[i, j]
@@ -133,6 +146,8 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
     labels = np.zeros(size, dtype=np.int32)
     label_id = 1
 
+    used_ids = set()
+
     for out_idx in outlets:
         if labels[out_idx] != 0:
             continue
@@ -145,27 +160,75 @@ def _flood_fill_upstream(nrows, ncols, upstream, outlets):
             for up in upstream[cur]:
                 if labels[up] == 0:
                     stack.append(up)
+        used_ids.add(label_id)
         label_id += 1
 
     return labels.reshape((nrows, ncols))
 
 
-def _polygonise_features(labels, transform, crs):
+def _polygonise_features(labels, transform, crs, acc_dem=None, outlets=None, ncols=None):
     """
-    Polygonise the labeled array into GeoJSON features.
+    Polygonise the labeled array into GeoJSON features using 8-connectivity,
+    merging all polygons that share the same basin label.
+    Optionally, if acc_dem, outlets, and ncols are provided, add outlet accumulation to properties.
     """
     features = []
-    for geom, val in shapes(labels.astype('int32'), mask=(labels > 0), transform=transform):
-        features.append({
-            'type': 'Feature',
-            'properties': {'basin_id': int(val)},
-            'geometry': geom
-        })
+    label_polygons = defaultdict(list)
+    unique_labels = np.unique(labels)
+
+    # Map from label to outlet indices (if info provided)
+    label_to_outlet_accum = {}
+    if acc_dem is not None and outlets is not None and ncols is not None:
+        # Build a map from label to all its outlet indices
+        outlet_label_map = defaultdict(list)
+        for out_idx in outlets:
+            i, j = divmod(out_idx, ncols)
+            label = labels[i, j]
+            if label != 0:
+                outlet_label_map[label].append((i, j))
+        # For each label, get the max accumulation at its outlets
+        for label, ij_list in outlet_label_map.items():
+            accs = [float(acc_dem[i, j]) for (i, j) in ij_list]
+            if accs:
+                label_to_outlet_accum[label] = max(accs)
+
+    for label_val in unique_labels:
+        if label_val == 0:
+            continue  # skip background
+
+        # Create a binary mask for this label
+        mask = labels == label_val
+
+        # Use 8-connectivity to trace the outline
+        contours = find_contours(mask.astype(np.uint8), level=0.5)
+
+        for contour in contours:
+            # Convert from (row, col) to (x, y) using transform
+            coords = [transform * (c[1], c[0]) for c in contour]
+            poly = Polygon(coords)
+            if poly.is_valid and poly.area > 0:
+                label_polygons[label_val].append(poly)
+
+    # Merge all polygons for each label
+    for label_val, poly_list in label_polygons.items():
+        merged_poly = unary_union(poly_list)
+        if merged_poly.is_valid and merged_poly.area > 0:
+            props = {'basin_id': int(label_val)}
+            if label_val in label_to_outlet_accum:
+                props['outlet_accum'] = float(label_to_outlet_accum[label_val])  # type: ignore
+                props['basin_area'] = round(float(label_to_outlet_accum[label_val] * (DATA_CELL_SIZE ** 2) / 1000000), 1)  # type: ignore
+            features.append({
+                'type': 'Feature',
+                'properties': props,
+                'geometry': mapping(merged_poly)
+            })
+
     geojson = {
         'type': 'FeatureCollection',
         'crs': {'type': 'name', 'properties': {'name': crs.to_string()}},
         'features': features
     }
+    
 
     return len(features), geojson
 
@@ -178,14 +241,11 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     print(f"Delineating from:\n   - {dir_tif}\n   - {acc_tif}")
 
     # Load direction and accumulation arrays
-    dir_dem, acc_dem, nodata, transform, crs = _load_geotiffs(dir_tif, acc_tif)
+    dir_dem, acc_dem, nodata, transform, crs, mask = _load_geotiffs(dir_tif, acc_tif)
 
     # Print accumulation range
     print("Accumulation range:", 
-        np.nanmin(acc_dem), "–", np.nanmax(acc_dem))
-
-    # Mask ocean or no-data
-    mask = (acc_dem <= 0) | np.isnan(acc_dem)
+        np.nanmin(acc_dem[acc_dem != nodata]), "–", np.nanmax(acc_dem[acc_dem != nodata]))
 
     # Reconstruct receivers & weights
     r_rows, r_cols = _reconstruct_receivers(dir_dem)
@@ -208,8 +268,8 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     # Flood-fill upstream
     labels = _flood_fill_upstream(nrows, ncols, upstream, outlets)
 
-    # Polygonize features
-    features_count, geojson = _polygonise_features(labels, transform, crs)
+    # Polygonise features (now with outlet accumulation)
+    features_count, geojson = _polygonise_features(labels, transform, crs, acc_dem=acc_dem, outlets=outlets, ncols=ncols)
 
     # Ensure output directory exists
     BASINS_DIR.mkdir(parents=True, exist_ok=True)

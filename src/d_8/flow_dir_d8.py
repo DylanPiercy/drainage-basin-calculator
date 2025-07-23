@@ -2,11 +2,11 @@ import math
 import numpy as np
 
 from numba import njit, prange
-from utils import nbr_offsets
+from utils.constants import nbr_offsets
 
 
 @njit(parallel=True)
-def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
+def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
     """
     Numba-parallel D8 flow-direction: choose the single steepest drop neighbor.
     Returns angles (facet*45°) and receiver row/col arrays.
@@ -15,31 +15,32 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
     nrows, ncols = dem.shape
 
     # Output arrays
-    angles = np.full((nrows, ncols), np.nan, dtype=np.float64)
-    r_rows = np.full((nrows, ncols), -1, dtype=np.int32)
-    r_cols = np.full((nrows, ncols), -1, dtype=np.int32)
+    angles = np.full((nrows, ncols), nodata, dtype=np.float64)
+    r_rows = np.full((nrows, ncols), -1, dtype=np.int32) # receiver rows
+    r_cols = np.full((nrows, ncols), -1, dtype=np.int32) # receiver columns
 
     # Iterate over interior cells (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows-1):
         for j in range(1, ncols-1):
-            z0 = dem[i, j]
-
+            
             # Skip nodata cells
+            z0 = dem[i, j]
             if z0 == nodata or math.isnan(z0):
                 continue
 
             best_drop = 0.0
             best_facet = -1
 
-            # TODO: Test if using neighbour_offsets shape[0] yeilds the same result
-            # Examine the 8 neighbors
+            # TODO: Test if using neighbour_offsets shape[0] yields the same result
+
+            # Examine the 8 neighbours
             for facet in range(8):
                 drow, dcol = nbr_offsets[facet]
                 ni = i + drow
                 nj = j + dcol
-                z1 = dem[ni, nj]
 
-                # Skip if neighbor is nodata or out of bounds
+                # Skip nodata neighbour cells
+                z1 = dem[ni, nj]
                 if z1 == nodata or math.isnan(z1):
                     continue
 
@@ -49,7 +50,7 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
                 dist = math.hypot(dx, dy)
                 drop = (z0 - z1) / dist
 
-                # Check if this neighbor is the steepest
+                # Check if this neighbour is the steepest
                 if drop > best_drop:
                     best_drop = drop
                     best_facet = facet
@@ -69,6 +70,6 @@ def _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata):
     return angles, r_rows, r_cols
 
 
-def calc_flow_direction(dem, cellsize_x, cellsize_y, nodata):
+def calc_flow_direction(dem, nodata, cellsize_x, cellsize_y):
     """Wrapper for Numba-accelerated D8 flow-direction."""
-    return _calc_flow_direction_d8(dem, cellsize_x, cellsize_y, nodata)
+    return _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y)

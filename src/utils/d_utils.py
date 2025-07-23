@@ -42,15 +42,18 @@ def read_dem(path: Path):
     Read DEM array, nodata, affine transform, and profile from GeoTIFF.
     """
     with rasterio.open(path) as src:
-        dem = src.read(1)
+        dem = src.read(1, masked=True)
         nodata = src.nodata
         transform = src.transform
         profile = src.profile.copy()
+    
+    data = dem.data
+    mask = dem.mask
 
-    return dem, nodata, transform, profile
+    return data, nodata, transform, profile, mask
 
 
-def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata):
+def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: float):
     """
     Write a single-band GeoTIFF with updated profile settings.
     """

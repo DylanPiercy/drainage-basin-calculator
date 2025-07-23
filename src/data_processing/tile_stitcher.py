@@ -1,28 +1,37 @@
-import rasterio
-from rasterio.merge import merge
-from collections import defaultdict
-from d_8.flow_acc_d8 import border_transfers
+from pathlib import Path
+
+from utils.constants import FILL_PADDING
+from .ts_helpers import initialise_directories, merge_tiles
 
 
-def resolve_intertile_accum(tile_to_acc_path):
-    incoming = defaultdict(float)
-    for src, (_, _), tgt, (ti,tj), flow in border_transfers:
-        incoming[(tgt, ti, tj)] += flow
-    # Apply to each target TIFF
-    for (tif, i, j), total in incoming.items():
-        with rasterio.open(tile_to_acc_path[tif], 'r+') as ds:
-            arr = ds.read(1)
-            arr[i, j] += total
-            ds.write(arr, 1)
+def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
+    """
+    Crops padding from a list of GeoTIFF tiles and merges them into a single mosaic.
+    """
+    print("\nStitcher [INFO]: Starting tile stitcher...")
+    
+    if not tile_paths:
+        print("Stitcher [ERROR]: No tiles provided to stitch.")
+        return None
 
+    # Create directories and out path
+    out_path = initialise_directories(new_name)
 
-def mosaic_to_global(tile_paths, out_path, dtype, nodata):
-    srcs = [rasterio.open(p) for p in tile_paths]
-    arrs, transf = merge(srcs)
-    meta = srcs[0].meta.copy()
-    meta.update({
-        'height': arrs.shape[1], 'width': arrs.shape[2],
-        'transform': transf, 'dtype': dtype, 'nodata': nodata
-    })
-    with rasterio.open(out_path, 'w', **meta) as dst:
-        dst.write(arrs)
+    try:
+        # Merge the cropped tiles
+        print(f"Stitching [Msg 1/2]: Merging {len(tile_paths)} tiles...")
+        merge_tiles(tile_paths, out_path)
+            
+        print(f"Stitching [Msg 2/2]: Successfully created stitched file -> {out_path.name}")
+        return out_path
+    
+    except KeyboardInterrupt:
+        print("\nStitching [EXITING]: Process interrupted by user. Exiting...\n")
+        raise KeyboardInterrupt
+
+    except Exception as e:
+        print(f"Stitching [ERROR]: An error occurred during the stitching process.\n   ERROR: {e}")
+        return None
+
+    finally:
+        print(f"Stitching [DONE]: Finished stitching tiles. Output saved to:\n   - {out_path}\n")
