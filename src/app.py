@@ -1,5 +1,7 @@
 import sys
 from pathlib import Path
+import numpy as np
+import rasterio
 
 from d_8 import compute_d8
 from d_infinity import compute_d_inf
@@ -62,37 +64,38 @@ def main():
     region_name = "Puerto_Rico"
 
     # Fill depressions in DEMs
-    try:
-        fill_dems()
-    except KeyboardInterrupt:
-        print("\n[EXITING]: Process interrupted by user. Exiting...\n")
-        return
+    # try:
+    #     fill_dems()
+    # except KeyboardInterrupt:
+    #     print("\n[EXITING]: Process interrupted by user. Exiting...\n")
+    #     return
 
     print("[INFO]: Depression filling completed.")
 
     # Get all filled tiles
     filled_tiles = _get_filled_tiles()
+    raw_tiles = _get_raw_dems()
 
     # Stitch all filled tiles together
-    try:
-        stitched_DEM = stitch_tiles(filled_tiles, region_name)
-        if stitched_DEM is None:
-            print("[EXITING]: Stitching failed")
-            return
-    except KeyboardInterrupt:
-        print("\n[EXITING]: Process interrupted by user. Exiting...\n")
-        return
+    # try:
+    #     stitched_DEM = stitch_tiles(filled_tiles, region_name)
+    #     if stitched_DEM is None:
+    #         print("[EXITING]: Stitching failed")
+    #         return
+    # except KeyboardInterrupt:
+    #     print("\n[EXITING]: Process interrupted by user. Exiting...\n")
+    #     return
 
     if to_use_d8:
         # Compute D8 flow direction and accumulation on the stitched DEM
-        global_dir_file, global_acc_file = compute_d8(stitched_DEM)
+        global_dir_file, global_acc_file = compute_d8(filled_tiles[0])
 
         # Calculate basins
         basins_geojson = delineate_d8_basin(global_dir_file, global_acc_file, region_name)
 
         # Create the master map for D8
         create_master_map(
-            dem_path=stitched_DEM,
+            dem_path=filled_tiles[0],
             dir_path=global_dir_file,
             acc_path=global_acc_file,
             basins_path=basins_geojson,
