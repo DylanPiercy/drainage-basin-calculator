@@ -30,7 +30,7 @@ def select_dataset():
 
         # Print the dataset information
         mark = "✓" if downloaded else " "
-        line = f"{key}. [{mark}] {ds.name:<25}"
+        line = f"{key}. [{mark}] {ds.name:<30}"
         if downloaded:
             line += "  (downloaded)"
         else:
