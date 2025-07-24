@@ -169,7 +169,7 @@ def pad_dem(tile_path: Path, pad_long: bool) -> tuple[np.ndarray, dict, rasterio
 
     padded_transform = from_origin(xoff, yoff, xres, yres)
 
-    print(f"[Depression Filler]: Successfully padded DEM -> {tile_path.name}")
+    print(f"[Depression Filler]: Padded DEM -> {tile_path.name}")
 
     return padded_dem, org_profile, padded_transform
 
@@ -311,7 +311,7 @@ def crop_dem(dem_path: Path, crop_long: bool) -> bool:
     with rasterio.open(dem_path, 'w', **profile) as dst:
         dst.write(cropped_dem, 1)
 
-    print(f"[Depression Filler]: Successfully cropped filled padded DEM -> {dem_path.name}")
+    print(f"[Depression Filler]: Cropped filled padded DEM -> {dem_path.name}")
 
     return True
 
@@ -351,6 +351,6 @@ def final_cleanup():
     try:
         if TEMP_DIR.exists():
             shutil.rmtree(TEMP_DIR)
-            print(f"[Depression Filler]: Successfully deleted temporary directory:\n   - {TEMP_DIR}")
+            print(f"[Depression Filler]: Deleted temporary directory:\n   - {TEMP_DIR}")
     except OSError as e:
         print(f"[Depression Filler]: WARNING - Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}")
