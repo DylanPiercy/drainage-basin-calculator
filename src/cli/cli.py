@@ -1,3 +1,9 @@
+"""
+cli.py
+~ Command Line Interface
+Contains functions to print output and get user input.
+"""
+
 from utils.paths import DATASETS_STRM3, DATA_DIR, check_ds_downloaded
 
 
