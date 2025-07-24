@@ -10,18 +10,17 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     """
     Delineate a basin using precomputed flow-direction and flow-accumulation TIFFs.
     """
-    print("\nDelineating D8 basins...")
-    print(f"Delineating from:\n   - {dir_tif}\n   - {acc_tif}")
+    print("\n[Delineator]: Delineating D8 basins...")
+    print(f"[Delineator]: Delineating from provided files:\n   - {dir_tif}\n   - {acc_tif}")
 
     # Load direction and accumulation arrays
     try:
         dir_dem, acc_dem, nodata, transform, crs, mask = load_geotiffs(dir_tif, acc_tif)
     except ValueError as e:
-        raise ValueError(f"Error loading geotiffs - {e}")
+        raise ValueError(f"[Delineator]: ERROR - Failed to load geotiffs - {e}")
 
     # Print accumulation range
-    print("Accumulation range:", 
-        np.nanmin(acc_dem[acc_dem != nodata]), "–", np.nanmax(acc_dem[acc_dem != nodata]))
+    print(f"[Delineator]: Accumulation range: {np.nanmin(acc_dem[acc_dem != nodata])} – {np.nanmax(acc_dem[acc_dem != nodata])}")
 
     # Reconstruct receivers & weights
     r_rows, r_cols = reconstruct_receivers(dir_dem)
@@ -31,9 +30,9 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
 
     # If no outlets found, exit early
     if not outlets:
-        print("No outlets found. Exiting...")
+        print("[Delineator]: No outlets found. Exiting...")
         return
-    print(f"Found {len(outlets)} outlets.")
+    print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
 
     # Dimensions of the direction array
     nrows, ncols = dir_dem.shape
@@ -58,7 +57,6 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
         json.dump(geojson, f)
 
     # Print summary
-    print(f"Mapped {features_count} basin polygons.")
-    print(f"Wrote: {basin_geojson}")
+    print(f"[Delineator]: D8 basins delineated and saved to:\n   - {basin_geojson}")
 
     return basin_geojson
