@@ -30,8 +30,8 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
 
     # If no outlets found, exit early
     if not outlets:
-        print("[Delineator]: No outlets found. Exiting...")
-        return
+        raise ValueError("[Delineator]: No outlets found. Exiting...")
+
     print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
 
     # Dimensions of the direction array
