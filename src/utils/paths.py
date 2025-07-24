@@ -119,29 +119,22 @@ def set_dataset(key: str):
     TEMP_DIR     = DATA_DIR     / "temp"
 
 
-def dataset_tif_count(key: str) -> int:
+def check_ds_downloaded(key: str) -> bool:
     """
-    Return the number of .tif files currently in the key's folder.
-    If the folder doesn't exist, returns 0.
+    Return true if the dataset folder exists and contains the correct number of files
     """
     ds = DATASETS_STRM3.get(key)
     if not ds:
         raise KeyError(f"No such dataset key: {key!r}")
+
     folder = PROJECT_ROOT / ds.folder
+
     if not folder.is_dir():
-        return 0
-    return len(list(folder.glob("*.tif")))
+        return False
+    if len(list(folder.glob("*.tif"))) != ds.file_count:
+        return False
 
-
-def is_dataset_downloaded(key: str) -> bool:
-    """
-    Returns True iff the dataset folder exists AND contains
-    at least as many .tif files as ds.file_count.
-    """
-    ds = DATASETS_STRM3.get(key)
-    if not ds:
-        raise KeyError(f"No such dataset key: {key!r}")
-    return dataset_tif_count(key) >= ds.file_count
+    return True
 
 
 # Output directory

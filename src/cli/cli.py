@@ -1,5 +1,4 @@
-from utils.paths import (PROJECT_ROOT, DATASETS_STRM3, DATA_DIR,
-                        dataset_tif_count, is_dataset_downloaded)
+from utils.paths import DATASETS_STRM3, DATA_DIR, check_ds_downloaded
 
 
 def print_begin():
@@ -23,18 +22,16 @@ def select_dataset():
 
     for key, ds in DATASETS_STRM3.items():
         # Check if the dataset is downloaded
-        downloaded = is_dataset_downloaded(key)
-
-        # Check is the dataset contains the correct number of files
-        correct_count = dataset_tif_count(key) >= ds.file_count
-
-        # Check if the dataset is correct
-        correct = downloaded and correct_count
+        try:
+            downloaded = check_ds_downloaded(key)
+        except KeyError:
+            print(f"WARNING: Dataset {key} not found. Please check the dataset name and try again.")
+            continue
 
         # Print the dataset information
-        mark = "✓" if correct else " "
+        mark = "✓" if downloaded else " "
         line = f"{key}. [{mark}] {ds.name:<25}"
-        if correct:
+        if downloaded:
             line += "  (downloaded)"
         else:
             line += (
