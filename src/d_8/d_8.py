@@ -37,6 +37,6 @@ def compute_d8(in_dem: Path) -> tuple[Path, Path]:
     write_tiff(dir_tif, angles, profile, rasterio.float32, nodata)
     write_tiff(acc_tif, acc, profile, rasterio.float64, nodata)
 
-    print(f"[D8]: D8 flow algorithm completed for tile -> {tile_name}")
+    print(f"[D8]: D8 flow algorithm completed for tile -> {tile_name}\n")
 
     return dir_tif, acc_tif
