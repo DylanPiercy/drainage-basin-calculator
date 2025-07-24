@@ -37,19 +37,19 @@ def create_master_map(dem_path: Path,
     # Check method type
     if method == "d8":
         suffix = f"{D8_MASTER_SUF}"
-        print(f"\nGenerating D8 map with all data layers...")
+        print(f"\n[Mapper]: Generating D8 map with all data layers...")
     elif method == "dinf":
         suffix = f"{DINF_MASTER_SUF}"
-        print(f"\nGenerating D-infinity map with all data layers...")
+        print(f"\n[Mapper]: Generating D-infinity map with all data layers...")
     else:
-        raise ValueError(f"Map creation failed - Unknown method '{method}'. Use 'd8' or 'dinf'.")
+        raise ValueError(f"[Mapper]: ERROR - Map creation failed - Unknown method '{method}'. Use 'd8' or 'dinf'.")
     
-    print(f"Mapping from:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
+    print(f"[Mapper]: Mapping from provided files:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
 
-    # Create all individual layers safely    
+    # Create all individual layers safely
     elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
     if map_bounds is None:
-        raise ValueError("Map creation failed - Could not determine map bounds.")
+        raise ValueError("[Mapper]: ERROR - Map creation failed, could not determine map bounds.")
     direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
     accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
     basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
@@ -78,6 +78,6 @@ def create_master_map(dem_path: Path,
 
     # Save the map
     map.save(out_path)
-    print(f"Wrote: {out_path}")
+    print(f"[Mapper]: Map created and saved to:\n   - {out_path}")
 
     return map
