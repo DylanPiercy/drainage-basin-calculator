@@ -1,4 +1,5 @@
 import numpy as np
+
 from collections import deque
 
 def calc_flow_accumulation(dem: np.ndarray, mask: np.ndarray, nodata: float,

@@ -2,13 +2,15 @@ import math
 import numpy as np
 
 from numba import njit, prange
+
 from utils.constants import nbr_offsets
 
 
 @njit(parallel=True)
-def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
+def _calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
+                            tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Numba-parallel D8 flow-direction: choose the single steepest drop neighbor.
+    Numba-parallel D8 flow-direction: choose the single steepest drop neighbour from current cell.
     Returns angles (facet*45°) and receiver row/col arrays.
     """
     # Dimensions of the DEM
@@ -18,6 +20,8 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
     angles = np.full((nrows, ncols), nodata, dtype=np.float64)
     r_rows = np.full((nrows, ncols), -1, dtype=np.int32) # receiver rows
     r_cols = np.full((nrows, ncols), -1, dtype=np.int32) # receiver columns
+
+    # TODO: Iterate over border cells but make sure to only examine the neighbours a cell has.
 
     # Iterate over interior cells (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows-1):
@@ -31,10 +35,8 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
             best_drop = 0.0
             best_facet = -1
 
-            # TODO: Test if using neighbour_offsets shape[0] yields the same result
-
-            # Examine the 8 neighbours
-            for facet in range(8):
+            # Examine the neighbours
+            for facet in range(nbr_offsets.shape[0]):
                 drow, dcol = nbr_offsets[facet]
                 ni = i + drow
                 nj = j + dcol
@@ -70,6 +72,9 @@ def _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y ):
     return angles, r_rows, r_cols
 
 
-def calc_flow_direction(dem, nodata, cellsize_x, cellsize_y):
-    """Wrapper for Numba-accelerated D8 flow-direction."""
+def calc_flow_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
+                        tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """
+    Wrapper for Numba-accelerated D8 flow-direction.
+    """
     return _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y)

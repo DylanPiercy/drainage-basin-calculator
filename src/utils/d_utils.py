@@ -5,9 +5,8 @@ from pathlib import Path
 from .paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
                     D8_DIR_SUF, D8_ACC_SUF, DINF_DIR_SUF, DINF_ACC_SUF)
 
-# TODO: Add proper error handling
 
-def setup_output_dirs(stem: str, method: str = "dinfinity"):
+def setup_output_dirs(stem: str, method: str = "dinf") -> tuple[Path, Path]:
     """
     Create and return output paths for flow-direction and flow-accumulation TIFFs.
     """
@@ -39,7 +38,7 @@ def setup_output_dirs(stem: str, method: str = "dinfinity"):
 
 def read_dem(path: Path):
     """
-    Read DEM array, nodata, affine transform, and profile from GeoTIFF.
+    Read DEM array, nodata, affine transform, profile, and mask from GeoTIFF.
     """
     with rasterio.open(path) as src:
         dem = src.read(1, masked=True)
