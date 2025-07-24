@@ -1,11 +1,11 @@
 import io
 import base64
-from pathlib import Path
-
+import rasterio
 import folium
+
+from pathlib import Path
 from PIL import Image
 
-# TODO: Add full error handling and logging
 
 def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
     """
@@ -15,34 +15,59 @@ def setup_out_path(in_path: Path, out_dir: Path, suffix: str) -> Path:
     return out_dir / f"{in_path.stem}{suffix}"
 
 
+def load_data(tif_path):
+    """
+    Loads data, mask, and bounds from a GeoTIFF.
+    """
+    try:
+        with rasterio.open(tif_path) as src:
+            dem = src.read(1, masked=True)
+            b = src.bounds
+            bounds = [[b.bottom, b.left], [b.top, b.right]]
+    except rasterio.errors.RasterioIOError: # type: ignore
+        raise IOError(f"Failed to read GeoTIFF file:\n   - {tif_path}")
+    except Exception as e:
+        raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")
+    
+    data = dem.data
+    mask = dem.mask
+
+    return data, mask, bounds
+
+
 def image_to_data_uri(img_array: object, mode: str = 'RGBA') -> str:
-    """Encode a NumPy array as a PNG Data URI."""
+    """
+    Encode a NumPy array as a PNG Data URI.
+    """
     img = Image.fromarray(img_array, mode=mode) # type: ignore
     buf = io.BytesIO()
     img.save(buf, format='PNG')
     data = base64.b64encode(buf.getvalue()).decode('utf-8')
+
     return f'data:image/png;base64,{data}'
 
 
-def create_folium_map(bounds: list | None = None,
-                      center: list | None = None,
+def create_folium_map(bounds: list,
+                      centre: list | None = None,
                       zoom_start: int = 10) -> folium.Map:
-    """Create a Folium map centered on the provided bounds or center point, with toggleable base layers."""
-    map_center = center
+    """
+    Create a Folium map centered on the provided bounds or center point.
+    """
+    map_centre = centre
 
-    if bounds is not None:
-        # Calculate center from bounds: [[south, west], [north, east]]
+    # Calculate center from bounds: [[south, west], [north, east]]
+    if map_centre is None:
         south, west = bounds[0]
         north, east = bounds[1]
-        map_center = [(south + north) / 2.0, (west + east) / 2.0]
+        map_centre = [(south + north) / 2.0, (west + east) / 2.0]
 
     # Create the map with no default base tiles
-    m = folium.Map(location=map_center, zoom_start=zoom_start, tiles=None)
+    map = folium.Map(location=map_centre, zoom_start=zoom_start, tiles=None)
 
     # Add OpenStreetMap as a base layer
-    folium.TileLayer('OpenStreetMap', name='OpenStreetMap', control=True).add_to(m)
+    folium.TileLayer('OpenStreetMap', name='OpenStreetMap', control=True).add_to(map)
 
-    # Add a blank ocean-blue map as a custom base layer
+    # Add a blank map as a custom base layer
     # This uses a 1x1 blue PNG as a data URI for all tiles
     blue_tile = (
         'data:image/png;base64,'
@@ -57,6 +82,6 @@ def create_folium_map(bounds: list | None = None,
         show=False,
         min_zoom=0,
         max_zoom=22
-    ).add_to(m)
+    ).add_to(map)
 
-    return m
+    return map
