@@ -1,3 +1,8 @@
+"""
+d_utils.py
+~ Directional Algorithms Utilities
+Utility functions for the D8 and D-Infinity flow direction and accumulation algorithms.
+"""
 import rasterio
 import numpy as np
 from pathlib import Path

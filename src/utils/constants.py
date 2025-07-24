@@ -1,11 +1,40 @@
-import numpy as np
+"""
+constants.py
+~ Constants Module
+Constants used throughout the project.
+DATA_CELL_SIZE, FILL_PADDING, OCEAN_THRESHOLD, OUTLET_THRESHOLD and DEFAULT_OPACITY can be modified for experimentation,
+do not modify any other constants!
+"""
 
+# Data cell size for the STRM1 and STRM3 datasets,
+# the height/width of a cell in metres.
 _STRM1_DATA_CELL_SIZE = 30
 _STRM3_DATA_CELL_SIZE = 90
 
+"""
+Modifiable constants
+"""
+# Choose the data cell size to use depending on the dataset,
+# this is used to calculate a basin area in the tooltips display.
 DATA_CELL_SIZE = _STRM3_DATA_CELL_SIZE
 
-# Offsets to the eight neighboring cells relative to a central cell
+# Padding to add to the DEM tiles when filling depressions to avoid edge artifacts.
+FILL_PADDING = 50
+
+# Threshold of cell count to consider a region of cells as an ocean.
+OCEAN_THRESHOLD = 300
+
+# Threshold of flow accumulation to consider a cell as an outlet
+OUTLET_THRESHOLD = 300
+
+# Default opacity for map layers.
+DEFAULT_OPACITY = 0.7
+"""
+End of modifiable constants
+"""
+
+# The offsets to the eight neighbouring cells relative to a central cell
+import numpy as np
 nbr_offsets = np.array([
     (-1,  0),  # North
     (-1, +1),  # Northeast
@@ -17,18 +46,7 @@ nbr_offsets = np.array([
     (-1, -1)   # Northwest
 ], dtype=np.int64)
 
-# Default opacity for plotting maps
-DEFAULT_OPACITY = 0.7
-
-# Threshold for flow accumulation to consider a cell as an outlet
-OUTLET_THRESHOLD = 300
-
-OCEAN_THRESHOLD = 300
-
-# Maximum latitude and longitude values for the DEM tiles
+# Maximum latitude and longitude values for DEM tiles in a dataset.
 MAX_NORTH = 59
 MAX_SOUTH = 56
 MAX_LONG = 179
-
-# DEM padding constant
-FILL_PADDING = 50
