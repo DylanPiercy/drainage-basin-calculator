@@ -1,0 +1,3 @@
+https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N00E006.SRTMGL3.hgt/N00E006.SRTMGL3.hgt.zip
+https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N01E007.SRTMGL3.hgt/N01E007.SRTMGL3.hgt.zip
+https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/S01E006.SRTMGL3.hgt/S01E006.SRTMGL3.hgt.zip

@@ -1,104 +1,143 @@
 #!/bin/bash
 
+# download.sh
+# Downloads a selected dataset from NASA Earthdata Search.
+# A text file containing the URLs of the datasets to download is required.
+# The base of this script was taken from the NASA Earthdata Search website,
+# modifications were made for usability, debugging and reusability.
+# https://urs.earthdata.nasa.gov/
+#
+# Usage: ./download.sh <text_file_containing_urls>
+#
+
+set -euo pipefail
+
 GREP_OPTIONS=''
 
+# Create temporary files for cookies and netrc
 cookiejar=$(mktemp cookies.XXXXXXXXXX)
 netrc=$(mktemp netrc.XXXXXXXXXX)
 chmod 0600 "$cookiejar" "$netrc"
-function finish {
-  rm -rf "$cookiejar" "$netrc"
+
+# Clean up temporary files
+# Cleanup on exit
+tmpfiles=("$cookiejar" "$netrc")
+cleanup() {
+    rm -f "${tmpfiles[@]}"
 }
+trap 'cleanup' EXIT
 
-trap finish EXIT
-WGETRC="$wgetrc"
-
-prompt_credentials() {
-    echo "Enter your Earthdata Login or other provider supplied credentials"
-    read -p "Username (dylanpiercy37): " username
+# Prompt the user for their Earthdata Login credentials
+function prompt_credentials() {
+    echo "Enter your Earthdata Login credentials"
+    read -p "Username: " username
     username=${username:-dylanpiercy37}
-    read -s -p "Password: " password
+    read -p "Password: " password
     echo "machine urs.earthdata.nasa.gov login $username password $password" >> $netrc
     echo
+    cat <<EOF >> "$netrc"
+machine urs.earthdata.nasa.gov login $username password $password
+EOF
 }
 
+# On authentication failure, print an error message and exit
 exit_with_error() {
     echo
     echo "Unable to Retrieve Data"
-    echo
     echo $1
-    echo
-    echo "https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W066.SRTMGL3.hgt/N17W066.SRTMGL3.hgt.zip"
     echo
     exit 1
 }
 
-prompt_credentials
-  detect_app_approval() {
-    approved=`curl -s -b "$cookiejar" -c "$cookiejar" -L --max-redirs 5 --netrc-file "$netrc" https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W066.SRTMGL3.hgt/N17W066.SRTMGL3.hgt.zip -w '\n%{http_code}' | tail  -1`
-    if [ "$approved" -ne "200" ] && [ "$approved" -ne "301" ] && [ "$approved" -ne "302" ]; then
-        # User didn't approve the app. Direct users to approve the app in URS
-        exit_with_error "Please ensure that you have authorized the remote application by visiting the link below "
+# Ensure URS app is approved
+detect_app_approval() {
+    local url="$1"
+    local code
+    code=$(curl -s -b "$cookiejar" -c "$cookiejar" \
+        --netrc-file "$netrc" --max-redirs 5 -L "$url" -w '%{http_code}' -o /dev/null)
+    if [[ $code -ne 200 && $code -ne 301 && $code -ne 302 ]]; then
+        exit_with_error "Please authorise at https://urs.earthdata.nasa.gov"
     fi
 }
 
+# Test curl auth
 setup_auth_curl() {
-    # Firstly, check if it require URS authentication
-    status=$(curl -s -z "$(date)" -w '\n%{http_code}' https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W066.SRTMGL3.hgt/N17W066.SRTMGL3.hgt.zip | tail -1)
-    if [[ "$status" -ne "200" && "$status" -ne "304" ]]; then
-        # URS authentication is required. Now further check if the application/remote service is approved.
-        detect_app_approval
+    local test_url="$1"
+    local status
+    status=$(curl -s -z "$(date)" -w '%{http_code}' -o /dev/null "$test_url")
+    if [[ $status -ne 200 && $status -ne 304 ]]; then
+        detect_app_approval "$test_url"
     fi
 }
 
-setup_auth_wget() {
-    # The safest way to auth via curl is netrc. Note: there's no checking or feedback
-    # if login is unsuccessful
+# Set up authentication for wget as a fallback
+function setup_auth_wget() {
     touch ~/.netrc
-    chmod 0600 ~/.netrc
-    credentials=$(grep 'machine urs.earthdata.nasa.gov' ~/.netrc)
-    if [ -z "$credentials" ]; then
-        cat "$netrc" >> ~/.netrc
+    chmod 600 ~/.netrc
+    grep -q 'machine urs.earthdata.nasa.gov' ~/.netrc || cat "$netrc" >> ~/.netrc
+}
+
+# Download URLs from the provided file
+fetch_urls() {
+    local urls_file="$1"
+    local output_dir="$2"
+    # Read all non-comment, non-blank lines into array
+    mapfile -t urls < <(grep -Ev '^\s*(#|$)' "$urls_file" | sed 's/\r$//')
+    if [ ${#urls[@]} -eq 0 ]; then
+        exit_with_error "No URLs found in $urls_file"
+    fi
+
+    if command -v curl >/dev/null 2>&1; then
+        # Test authentication with the first URL
+        setup_auth_curl "${urls[0]}"
+
+        for url in "${urls[@]}"; do
+            echo "Downloading: $url"
+            filename="${url##*/}"
+            stripped="${filename%%\?*}"
+            target="$output_dir/$stripped"
+            echo " -> $target"
+            curl -f -b "$cookiejar" -c "$cookiejar" -L --netrc-file "$netrc" \
+                -g -o "$target" -- "$url" || \
+                exit_with_error "Failed to download $url"
+        done
+    elif command -v wget >/dev/null 2>&1; then
+        echo "WARNING: curl not found, using wget"
+        setup_auth_wget
+
+        for url in "${urls[@]}"; do
+            echo "Downloading: $url"
+            filename="${url##*/}"
+            stripped="${filename%%\?*}"
+            target="$output_dir/$stripped"
+            echo " -> $target"
+            wget --load-cookies "$cookiejar" --save-cookies "$cookiejar" \
+                --keep-session-cookies -O "$target" "$url" || \
+                exit_with_error "Failed to download $url"
+            echo
+        done
+    else
+        exit_with_error "No downloader found. Install curl or wget."
     fi
 }
 
-fetch_urls() {
-  if command -v curl >/dev/null 2>&1; then
-      setup_auth_curl
-      while read -r line; do
-        # Get everything after the last '/'
-        filename="${line##*/}"
+# Main script execution
+if [[ $# -ne 1 ]]; then
+    echo "Usage: $0 <urls_file>"
+    exit 1
+fi
 
-        # Strip everything after '?'
-        stripped_query_params="${filename%%\?*}"
+urls_file="$1"
+[[ -f "$urls_file" ]] || exit_with_error "File not found: $urls_file"
 
-        curl -f -b "$cookiejar" -c "$cookiejar" -L --netrc-file "$netrc" -g -o $stripped_query_params -- $line && echo || exit_with_error "Command failed with error. Please retrieve the data manually."
-      done;
-  elif command -v wget >/dev/null 2>&1; then
-      # We can't use wget to poke provider server to get info whether or not URS was integrated without download at least one of the files.
-      echo
-      echo "WARNING: Can't find curl, use wget instead."
-      echo "WARNING: Script may not correctly identify Earthdata Login integrations."
-      echo
-      setup_auth_wget
-      while read -r line; do
-        # Get everything after the last '/'
-        filename="${line##*/}"
+# Create output directory named after the input file (no extension)
+base=$(basename "$urls_file")
+dirname="${base%.*}"
+mkdir -p "$dirname"
 
-        # Strip everything after '?'
-        stripped_query_params="${filename%%\?*}"
+echo "Downloading files into directory: $dirname"
 
-        wget --load-cookies "$cookiejar" --save-cookies "$cookiejar" --output-document $stripped_query_params --keep-session-cookies -- $line && echo || exit_with_error "Command failed with error. Please retrieve the data manually."
-      done;
-  else
-      exit_with_error "Error: Could not find a command-line downloader.  Please install curl or wget"
-  fi
-}
+prompt_credentials
+fetch_urls "$urls_file" "$dirname"
 
-fetch_urls <<'EDSCEOF'
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W066.SRTMGL3.hgt/N17W066.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W067.SRTMGL3.hgt/N17W067.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W068.SRTMGL3.hgt/N17W068.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W068.SRTMGL3.hgt/N18W068.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W067.SRTMGL3.hgt/N18W067.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W066.SRTMGL3.hgt/N18W066.SRTMGL3.hgt.zip
-EDSCEOF
+echo && echo "All downloads complete! Saved to: $dirname" && echo
