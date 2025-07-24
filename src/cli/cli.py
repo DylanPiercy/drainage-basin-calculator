@@ -10,7 +10,7 @@ def print_begin():
     print("The program will ask you to select a dataset and a pipeline order, and then will run the pipeline in the order you selected.")
 
 
-def select_dataset():
+def select_dataset() -> str:
     """
     Allow the user to select a dataset from the list of available datasets.
     Display if the dataset is downloaded.
@@ -92,3 +92,25 @@ def select_pipeline_order():
         choice = input("Invalid choice. Please enter a valid number: ")
 
     return choice
+
+
+def set_outlet_threshold() -> int | None:
+    """
+    Set the outlet threshold for the D-algorithm.
+    """
+    print("Would you like to set a custom outlet threshold?")
+    print("NOTE: This value represents the minimum number of cells that must be flow to a cell to be considered an outlet.")
+    while True:
+        set_choice = input("Please make your choice (y/n): ").strip().lower()
+        if set_choice == "y":
+            while True:
+                value = input("Enter the outlet threshold for the D-algorithm (Default: 300, Min: 50): ")
+                if value == "n":
+                    return None
+                if value.isdigit() and int(value) > 50:
+                    return int(value)
+                print("Invalid choice. Please enter a valid number greater than 50; or 'n' to cancel.")
+        elif set_choice == "n":
+            return None
+        else:
+            print("Invalid choice. Please enter 'y' or 'n'.")
