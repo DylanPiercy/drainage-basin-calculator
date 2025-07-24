@@ -57,6 +57,6 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
         json.dump(geojson, f)
 
     # Print summary
-    print(f"[Delineator]: D8 basins delineated and saved to:\n   - {basin_geojson}")
+    print(f"[Delineator]: D8 basins delineated and saved to:\n   - {basin_geojson}\n")
 
     return basin_geojson
