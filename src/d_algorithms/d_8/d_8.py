@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .flow_dir_d8 import calc_flow_direction
 from .flow_acc_d8 import calc_flow_accumulation
-from utils.d_utils import setup_output_dirs, read_dem, write_tiff
+from d_algorithms.d_utils import setup_output_dirs, read_dem, write_tiff
 
 
 def compute_d8(in_dem: Path) -> tuple[Path, Path]: 

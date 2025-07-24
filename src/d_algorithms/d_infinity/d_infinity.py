@@ -4,7 +4,7 @@ from pathlib import Path
 
 from .flow_dir_dinf import calc_flow_direction
 from .flow_acc_dinf import calc_flow_accumulation
-from utils.d_utils import setup_output_dirs, read_dem, write_tiff
+from d_algorithms.d_utils import setup_output_dirs, read_dem, write_tiff
 
 
 def _compute_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float):
@@ -47,7 +47,7 @@ def compute_d_inf(in_dem: Path):
     dir_tif, acc_tif = setup_output_dirs(in_dem.stem)
 
     # Read the input DEM
-    dem, nodata, transform, profile = read_dem(in_dem)
+    dem, nodata, transform, profile, mask = read_dem(in_dem)
     cellsize_x = transform.a
     cellsize_y = -transform.e
 
@@ -58,24 +58,6 @@ def compute_d_inf(in_dem: Path):
     # Write the results to GeoTIFFs
     print('\nWriting output GeoTIFFs for D-Infinity...')
     write_tiff(dir_tif, angles, profile, rasterio.float32, np.nan)
-    write_tiff(acc_tif, accumulations, profile, rasterio.float64, None)
+    write_tiff(acc_tif, accumulations, profile, rasterio.float64, np.nan)
 
     return dir_tif, acc_tif
-
-
-if __name__ == '__main__':
-    """
-    Run the main function when this script is executed.
-    """
-    import sys
-
-    # Check for correct number of command-line arguments
-    if len(sys.argv) != 2:
-        print("Usage: python d_infinity.py <input_dem.tif>")
-        exit(1)
-
-    # Parse command-line arguments
-    in_dem = Path(sys.argv[1])
-
-    # Compute D-infinity flow direction and accumulation
-    _, _ = compute_d_inf(in_dem)

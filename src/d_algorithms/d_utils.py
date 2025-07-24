@@ -7,7 +7,7 @@ import rasterio
 import numpy as np
 from pathlib import Path
 
-from .paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
+from utils.paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
                     D8_DIR_SUF, D8_ACC_SUF, DINF_DIR_SUF, DINF_ACC_SUF)
 
 
