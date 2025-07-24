@@ -1,7 +1,7 @@
 """
 ts_helpers.py
 ~ Tile Stitcher Helpers
-This file contains helper functions for tile_stitcher.py.
+This module contains helper functions for tile_stitcher.py.
 """
 import rasterio
 
@@ -16,16 +16,19 @@ def initialise_directories(new_name: str) -> Path:
     Ensure the stitched and temp directories exist, and return
     the output and temporary crop paths.
     """
-    print("Stitcher [INFO]: Initialising directories...")
+    print("[Stitcher]: Initialising directory and file...")
+
     STITCHED_DIR.mkdir(parents=True, exist_ok=True)
     out_path = STITCHED_DIR / f"{new_name}{STITCHED_SUF}"
+
+    print("[Stitcher]: Directory and file initialised")
 
     return out_path
 
 
 def merge_tiles(tile_paths: list[Path], out_path: Path):
     """
-    Merge a list of GeoTIFF tile paths into a single mosaic at out_path.
+    Merge a list of GeoTIFF tiles into a single mosaic at out_path.
     """
     sources = [rasterio.open(p) for p in tile_paths]
     mosaic, out_trans = merge(sources)
