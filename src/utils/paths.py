@@ -154,6 +154,8 @@ _GEOJSON_SUF = ".geojson"
 _HTML_SUF    = ".html"
 
 # Filename Fragments
+FIL_NOTIF_SUF   = "_filled"
+STI_NOTIF_SUF   = "_stitched"
 FILLED_SUF      = "_filled" + _TIF_SUF
 STITCHED_SUF    = "_stitched" + _TIF_SUF
 TEMP_SUF        = "_temp" + _TIF_SUF
