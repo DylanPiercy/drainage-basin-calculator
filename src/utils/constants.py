@@ -49,4 +49,5 @@ nbr_offsets = np.array([
 # Maximum latitude and longitude values for DEM tiles in a dataset.
 MAX_NORTH = 59
 MAX_SOUTH = 56
-MAX_LONG = 179
+MAX_EAST = 179
+MAX_WEST = 180
