@@ -80,6 +80,7 @@ def select_dataset():
 
 def select_pipeline_order():
     print("Please select the pipeline order you would like to use:")
+    print("NOTE: Running the same pipeline on the same dataset will overwrite the previous results.")
     print("1. Depression Filling  -->  Stitching           -->  D8 Flow Direction, Accumulation and Delineation")
     print("2. Stitching           -->  Depression Filling  -->  D8 Flow Direction, Accumulation and Delineation")
     print("3. Depression Filling  -->  Stitching           -->  D-Infinity Flow Direction, Accumulation and Delineation")
