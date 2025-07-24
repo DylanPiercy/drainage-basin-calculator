@@ -41,6 +41,72 @@ def _load_geojson_data(geojson_path: Path) -> tuple[dict | None, list[float] | N
     return data, center
 
 
+def _build_neighbours(features: list, num_basins: int) -> dict[int, set[int]]:
+    """
+    Builds adjacency mapping between geometries where they touch.
+    """
+    # Build spatial index for neighbours
+    geoms = [shape(feat['geometry']) for feat in features]
+    tree = STRtree(geoms)
+
+    # Map WKB(Well-Known Binary) to index for reliable lookup
+    wkb_map = {geom.wkb: idx for idx, geom in enumerate(geoms)}
+    neighbours = {i: set() for i in range(num_basins)}
+
+    for i, geom in enumerate(geoms):
+        for other in tree.query(geom):
+            if isinstance(other, (int, np.integer)):
+                j = int(other)
+            else:
+                j = wkb_map.get(other.wkb)
+            if j is None:
+                continue
+            if i != j and geom.touches(geoms[j]):
+                neighbours[i].add(j)
+
+    return neighbours
+
+
+def _assign_hues(neighbours: dict[int, set[int]], num_basins: int) -> list[float] | list[None]:
+    """
+    Assigns hues to each feature to maximise contrast with neighbours.
+    """
+    # Greedy hue assignment from a fixed candidate set
+    num_hues = min(max(10, num_basins), 100)
+    candidate_hues = np.linspace(0, 1, num_hues, endpoint=False)
+
+    # Order basins by degree (high first)
+    order = sorted(range(num_basins), key=lambda i: len(neighbours[i]), reverse=True)
+    hues = [None] * num_basins
+    for i in order:
+        used = [h for j, h in enumerate(hues) if j in neighbours[i] and h is not None]
+        if not used:
+            hues[i] = candidate_hues[0]
+        else:
+            best, best_dist = None, -1
+            for h in candidate_hues:
+                d = min(min(abs(h - u), 1 - abs(h - u)) for u in used)
+                if d > best_dist:
+                    best_dist, best = d, h
+            hues[i] = best
+
+    return hues
+
+
+def _convert_hues_to_hex(hues: list[float] | list[None]) -> list[str]:
+    """
+    Converts HSV hues (saturation=1, value=1) to hex colour codes.
+    """
+    colour_list = []
+    for h in hues:
+        if h is None:
+            raise ValueError("Hue assignment failed for a basin")
+        r, g, b = colorsys.hsv_to_rgb(h, 1.0, 1.0)
+        colour_list.append('#{:02x}{:02x}{:02x}'.format(int(r*255), int(g*255), int(b*255)))
+
+    return colour_list
+
+
 def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
     """
     Creates a Folium GeoJson layer where each basin is given a distinct colour.
@@ -57,56 +123,19 @@ def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
 
     # Get features
     features = geojson_data['features']
-    N = len(features)
+    num_basins = len(features)
+    
+    # Build neighbours
+    neighbours = _build_neighbours(features, num_basins)
 
-    # Build spatial index for neighbours
-    geoms = [shape(feat['geometry']) for feat in features]
-    tree = STRtree(geoms)
-
-    # Map WKB(Well-Known Binary) to index for reliable lookup
-    wkb_map = {geom.wkb: idx for idx, geom in enumerate(geoms)}
-    neighbours = {i: set() for i in range(N)}
-
-    for i, geom in enumerate(geoms):
-        for other in tree.query(geom):
-            if isinstance(other, (int, np.integer)):
-                j = int(other)
-            else:
-                j = wkb_map.get(other.wkb)
-            if j is None:
-                continue
-            if i != j and geom.touches(geoms[j]):
-                neighbours[i].add(j)
-
-    # Greedy hue assignment from a fixed candidate set
-    M = min(max(10, N), 100)
-    candidate_hues = np.linspace(0, 1, M, endpoint=False)
-
-    # Order basins by degree (high first)
-    order = sorted(range(N), key=lambda i: len(neighbours[i]), reverse=True)
-    hues = [None] * N
-    for i in order:
-        used = [h for j, h in enumerate(hues) if j in neighbours[i] and h is not None]
-        if not used:
-            hues[i] = candidate_hues[0]
-        else:
-            best, best_dist = None, -1
-            for h in candidate_hues:
-                d = min(min(abs(h - u), 1 - abs(h - u)) for u in used)
-                if d > best_dist:
-                    best_dist, best = d, h
-            hues[i] = best
+    # Assign hues
+    hues = _assign_hues(neighbours, num_basins)
 
     # Convert hues to hex colours
-    color_list = []
-    for h in hues:
-        if h is None:
-            raise ValueError("Hue assignment failed for a basin")
-        r, g, b = colorsys.hsv_to_rgb(h, 1.0, 1.0)
-        color_list.append('#{:02x}{:02x}{:02x}'.format(int(r*255), int(g*255), int(b*255)))
+    colour_list = _convert_hues_to_hex(hues)
 
     # Assign colour property
-    for feat, color in zip(features, color_list):
+    for feat, color in zip(features, colour_list):
         feat.setdefault('properties', {})['_color'] = color
 
     # Create the basins layer
