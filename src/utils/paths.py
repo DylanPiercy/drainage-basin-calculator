@@ -25,12 +25,12 @@ DATA_DIR = PROJECT_ROOT / _TEST_DATA
 # Data Subdirectories
 FILLED_DIR = DATA_DIR / "filled"
 TEMP_DIR = DATA_DIR / "temp"
-STITCHED_DIR = DATA_DIR / "stitched"
 
 # Output directory
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # Output Subdirectories
+STITCHED_DIR = OUT_DIR / "stitched"
 D8_DIR_DIR = OUT_DIR / "d8_direction"
 D8_ACC_DIR = OUT_DIR / "d8_accumulation"
 DINF_DIR_DIR = OUT_DIR / "dinf_direction"
