@@ -1,4 +1,3 @@
-import sys
 import folium
 from pathlib import Path
 
@@ -35,7 +34,7 @@ def create_master_map(dem_path: Path,
     Generates a master Folium map with elevation, direction, accumulation,
     and basin layers from the corresponding data files.
     """
-
+    # Check method type
     if method == "d8":
         suffix = f"{D8_MASTER_SUF}"
         print(f"\nGenerating D8 map with all data layers...")
@@ -43,15 +42,14 @@ def create_master_map(dem_path: Path,
         suffix = f"{DINF_MASTER_SUF}"
         print(f"\nGenerating D-infinity map with all data layers...")
     else:
-        raise ValueError(f"Unknown method '{method}'. Use 'd8' or 'dinf'.")
+        raise ValueError(f"Map creation failed - Unknown method '{method}'. Use 'd8' or 'dinf'.")
     
     print(f"Mapping from:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
 
     # Create all individual layers safely    
     elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
     if map_bounds is None:
-        print("Error: Map creation failed - Could not determine map bounds.")
-        return
+        raise ValueError("Map creation failed - Could not determine map bounds.")
     direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
     accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
     basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
@@ -72,6 +70,7 @@ def create_master_map(dem_path: Path,
     if basins_layer:
         basins_layer.add_to(map)
 
+    # Add layer control
     folium.LayerControl(collapsed=False).add_to(map)
 
     # Setup output path
