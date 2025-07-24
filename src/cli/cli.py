@@ -5,7 +5,7 @@ def print_begin():
     """
     Print the welcome message and the purpose of the program.
     """
-    print("\n\nHello! Welcome to the Drainage Basin Calculator (DBC)!")
+    print("\nHello! Welcome to the Drainage Basin Calculator (DBC)!")
     print("This program aims to calculate and plot drainage basins based off of elevation data contained in a dataset of GeoTIFF files.")
     print("The program will ask you to select a dataset and a pipeline order, and then will run the pipeline in the order you selected.")
 
@@ -17,7 +17,7 @@ def select_dataset() -> str:
     If it is not downloaded, then displays the size of the dataset, the size of the processed dataset,
     and the estimated time to download and process the dataset.
     """
-    print("\nPlease select the dataset you would like to use:")
+    print("\nWhat dataset would you like to use?")
     print("NOTE: If the dataset you select is not currently downloaded, the program will download and process it for you (processing time excludes the time taken to run the pipeline).")
 
     for key, ds in DATASETS_STRM3.items():
@@ -82,7 +82,7 @@ def select_pipeline_order():
     """
     The user can choose between four predefined pipeline orders, or exit the program.
     """
-    print("Please select the pipeline order you would like to use:")
+    print("\nWhat pipeline order would you like to use?")
     print("NOTE: Running the same pipeline on the same dataset will overwrite the previous results.")
     print("1. Depression Filling  -->  Stitching           -->  D8 Flow Direction, Accumulation and Delineation")
     print("2. Stitching           -->  Depression Filling  -->  D8 Flow Direction, Accumulation and Delineation")
@@ -90,7 +90,7 @@ def select_pipeline_order():
     print("4. Stitching           -->  Depression Filling  -->  D-Infinity Flow Direction, Accumulation and Delineation")
     print("5. Exit")
 
-    choice = input("Enter the number of the pipeline order you would like to use: ")
+    choice = input("\nEnter the number of the pipeline order you would like to use: ")
     while choice not in ["1", "2", "3", "4", "5"]:
         choice = input("Invalid choice. Please enter a valid number: ")
 
@@ -101,13 +101,13 @@ def set_outlet_threshold() -> int | None:
     """
     Set the outlet threshold for the D-algorithm.
     """
-    print("Would you like to set a custom outlet threshold?")
+    print("\nWould you like to set a custom outlet threshold?")
     print("NOTE: This value represents the minimum number of cells that must be flow to a cell to be considered an outlet.")
     while True:
-        set_choice = input("Please make your choice (y/n): ").strip().lower()
+        set_choice = input("\nPlease make your choice (y/n): ").strip().lower()
         if set_choice == "y":
             while True:
-                value = input("Enter the outlet threshold for the D-algorithm (Default: 300, Min: 50): ")
+                value = input("\nEnter the outlet threshold for the D-algorithm (Default: 300, Min: 50): ")
                 if value == "n":
                     return None
                 if value.isdigit() and int(value) > 50:

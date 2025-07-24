@@ -70,9 +70,9 @@ def _choose_outlet_threshold():
     The user chooses the outlet threshold.
     """
     outlet_threshold = set_outlet_threshold()
-    if outlet_threshold is None:
-        return
-    # TODO: Added code to change the outlet threshold.
+    if outlet_threshold is not None:
+        import utils.constants as c
+        c.OUTLET_THRESHOLD = outlet_threshold
 
 
 def _initialise_dirs():
