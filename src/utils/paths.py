@@ -102,7 +102,7 @@ TEMP_DIR     = DATA_DIR      / "temp"
 
 def set_dataset(key: str):
     """
-    Given one of "1".."7", re-point DATA_DIR (and its dependent subdirs)
+    Given a key, re-point DATA_DIR (and its dependent subdirs)
     to PROJECT_ROOT / the corresponding strm3 folder.
     """
     try:
@@ -117,6 +117,31 @@ def set_dataset(key: str):
     FILLED_DIR   = DATA_DIR     / "filled"
     STITCHED_DIR = DATA_DIR     / "stitched"
     TEMP_DIR     = DATA_DIR     / "temp"
+
+
+def dataset_tif_count(key: str) -> int:
+    """
+    Return the number of .tif files currently in the key's folder.
+    If the folder doesn't exist, returns 0.
+    """
+    ds = DATASETS_STRM3.get(key)
+    if not ds:
+        raise KeyError(f"No such dataset key: {key!r}")
+    folder = PROJECT_ROOT / ds.folder
+    if not folder.is_dir():
+        return 0
+    return len(list(folder.glob("*.tif")))
+
+
+def is_dataset_downloaded(key: str) -> bool:
+    """
+    Returns True iff the dataset folder exists AND contains
+    at least as many .tif files as ds.file_count.
+    """
+    ds = DATASETS_STRM3.get(key)
+    if not ds:
+        raise KeyError(f"No such dataset key: {key!r}")
+    return dataset_tif_count(key) >= ds.file_count
 
 
 # Output directory

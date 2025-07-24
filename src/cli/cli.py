@@ -1,4 +1,5 @@
-from utils.paths import PROJECT_ROOT, DATASETS_STRM3, DATA_DIR
+from utils.paths import (PROJECT_ROOT, DATASETS_STRM3, DATA_DIR,
+                        dataset_tif_count, is_dataset_downloaded)
 
 
 def print_begin():
@@ -22,14 +23,18 @@ def select_dataset():
 
     for key, ds in DATASETS_STRM3.items():
         # Check if the dataset is downloaded
-        folder = PROJECT_ROOT / ds.folder
-        count = folder.is_dir() and len(list(folder.glob("*.tif")))
-        downloaded = count >= ds.file_count
+        downloaded = is_dataset_downloaded(key)
+
+        # Check is the dataset contains the correct number of files
+        correct_count = dataset_tif_count(key) >= ds.file_count
+
+        # Check if the dataset is correct
+        correct = downloaded and correct_count
 
         # Print the dataset information
-        mark = "✓" if downloaded else " "
+        mark = "✓" if correct else " "
         line = f"{key}. [{mark}] {ds.name:<25}"
-        if downloaded:
+        if correct:
             line += "  (downloaded)"
         else:
             line += (
@@ -41,7 +46,8 @@ def select_dataset():
 
     # Print the custom dataset option
     custom_exists = (DATA_DIR).is_dir()
-    mark = "✓" if custom_exists else " "
+    custom_count = len(list(DATA_DIR.glob("*.tif")))
+    mark = "✓" if custom_exists and custom_count > 0 else " "
     line = f"8. [{mark}] I have set a Custom Dataset (read the README.md for more information)"
     print(line)
 
@@ -61,8 +67,7 @@ def select_dataset():
             if not custom_exists:
                 print("WARNING: Custom dataset not found. Please set a custom dataset first.")
                 continue
-            tif_count = len(list(DATA_DIR.glob("*.tif")))
-            if tif_count == 0:
+            if custom_count == 0:
                 print("WARNING: Custom dataset is empty. Please add some GeoTIFF files to the dataset first.")
                 continue
             return "8"
