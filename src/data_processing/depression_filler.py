@@ -2,14 +2,19 @@ import whitebox
 
 from pathlib import Path
 
-from utils.paths import FILLED_SUF, FILLED_DIR, DATA_DIR, TEMP_DIR, TEMP_SUF
-from .df_helpers import *
+from utils.paths import FILLED_SUF, FILLED_DIR, TEMP_DIR
+from .df_helpers import (init_wbt, check_existence, pad_dem, save_padded_dem,
+                        correct_mask, wbt_fill, crop_dem, clean_up, final_cleanup)
 
 
-# TODO: Set delete_original in clean_up() to True after testing is complete
-def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
+def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
+                    pad_crop: bool = False, pad_crop_long: bool = False) -> bool:
     """
     Fills depressions in a single DEM file using padding from neighbours.
+    If padding and cropping (pad_crop)is enabled, the DEM is padded, saved to a temporary file,
+    and then cropped after filling.
+    If padding and cropping for longitude (pad_crop_long) is enabled, the DEM is padded only for longitude,
+    saved to a temporary file, and then cropped after filling.
     """
     # Define the output files and paths
     out_path = FILLED_DIR / f"{dem_path.stem}{FILLED_SUF}"
@@ -18,64 +23,70 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools) -> bool:
     if not check_existence(out_path):
         return False
     
-    # Pad the original DEM
-    padded_dem, org_profile, padded_transform, nodata = pad_dem(dem_path)
+    # If padding and cropping is enabled, pad the DEM and save the temporary file
+    if pad_crop or pad_crop_long:
+        # Pad the original DEM
+        padded_dem, org_profile, padded_transform = pad_dem(dem_path, pad_crop_long)
 
-    # Save the temporary padded dem file for processing
-    padded_dem_path = save_padded_dem(dem_path, org_profile, padded_dem, padded_transform)
-    if padded_dem_path is None:
-        return False
+        # Save the temporary padded dem file for processing
+        padded_dem_path = save_padded_dem(dem_path, org_profile, padded_dem, padded_transform)
+        if padded_dem_path is None:
+            return False
+
+        dem_to_fill = padded_dem_path
+    else:
+        dem_to_fill = dem_path
 
     # Correct mask for any missing values
-    if not correct_mask(padded_dem_path):
-        clean_up(None, [padded_dem_path])
+    if not correct_mask(dem_to_fill):
+        if dem_path != dem_to_fill:
+            clean_up(dem_path, [dem_to_fill])
+        else:
+            clean_up(dem_path)
         return False
 
     # Fill the depressions in the DEM using WhiteboxTools
-    if not wbt_fill(wbt, padded_dem_path, out_path):
-        clean_up(None, [padded_dem_path])
+    if not wbt_fill(wbt, dem_to_fill, out_path):
+        if dem_path != dem_to_fill:
+            clean_up(dem_path, [dem_to_fill])
+        else:
+            clean_up(dem_path)
         return False
 
-    # Crop the padded filled DEM
-    if not crop_dem(out_path):
-        clean_up(None, [padded_dem_path])
-        return False
+    # If padding and cropping is enabled, crop the filled DEM
+    if pad_crop or pad_crop_long:
+        # Crop the padded filled DEM
+        if not crop_dem(out_path, pad_crop_long):
+            if dem_path != dem_to_fill:
+                clean_up(dem_path, [dem_to_fill])
+            else:
+                clean_up(dem_path)
+            return False
 
     # After successful filling, clean up.
-    clean_up(dem_path, [padded_dem_path])
+    if dem_path != dem_to_fill:
+        clean_up(dem_path, [dem_to_fill])
+    else:
+        clean_up(dem_path)
 
     return True
 
 
-def fill_dems():
+def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool = False):
     """
     Main function to fill depressions in all DEM files found in the data directory.
     """
-    print("\nFiller [INFO]: Starting depression filler...\n")
+    print("\n[Depression Filler]: Starting depression filler...")
+    print(f"[Depression Filler]: Given {len(dem_files)} DEM file(s) to processes")
 
-    # Ensure data directory exists
-    if not DATA_DIR.exists():
-        print(f"\nFiller [ERROR]: Data directory does not exist:\n   - {DATA_DIR}")
-        print("Filler [EXITING]: Please ensure the data directory is set up correctly.\n")
-        return
-
-    # Initialize WhiteboxTools
+    # Initialise WhiteboxTools
     wbt = init_wbt()
     if wbt is None:
-        print("\nFiller [EXITING]: Failed to initialise WhiteboxTools\n")
-        return
+        raise ValueError("[Depression Filler]: EXITING: Failed to initialise WhiteboxTools")
 
     # Ensure necessary directories exist
     FILLED_DIR.mkdir(exist_ok=True)
     TEMP_DIR.mkdir(exist_ok=True)
-
-    # Find all DEM files in the data directory
-    dem_files = list(DATA_DIR.glob("*.tif"))
-    if not dem_files:
-        print(f"\nFiller [EXITING]: No DEM files found in:\n   - {DATA_DIR}\n")
-        return
-
-    print(f"Filler [INFO]: Found {len(dem_files)} DEM files requiring processing in:\n   - {DATA_DIR}\n")
 
     # Initialise counters
     successful_files, total_files = 0, len(dem_files)
@@ -83,20 +94,19 @@ def fill_dems():
     # Process each DEM file
     try:
         for i, dem_path in enumerate(dem_files):
-            print(f"\nINFO: Processing DEM [{i+1}/{total_files}] -> {dem_path.name}")
-            if _fill_single_dem(dem_path, wbt):
+            print(f"\n[Depression Filler]: Processing DEM [{i+1}/{total_files}] -> {dem_path.name}")
+            if _fill_single_dem(dem_path, wbt, pad_crop, pad_crop_long):
                 successful_files += 1
     
     except KeyboardInterrupt:
-        print("\n\nFiller [EXITING]: Process interrupted by user\n")
-        raise KeyboardInterrupt
+        raise KeyboardInterrupt("\n[Depression Filler]: EXITING: Process interrupted by user\n")
 
     except Exception as e:
-        print(f"\n\nFiller [EXITING]: An unexpected error occurred during processing:\n   ERROR: {e}\n")
+        raise Exception(f"\n[Depression Filler]: EXITING: An unexpected error occurred during processing:\n   ERROR: {e}\n")
 
     finally:
         # Final cleanup of temporary directory
         final_cleanup()
 
-        print(f"Filler [DONE]: Successfully processed [{successful_files} / {total_files}] DEMs")
-        print(f"Filler [DONE]: Filled DEMs saved to:\n   - {FILLED_DIR}\n")
+        print(f"\n[Depression Filler]: Successfully processed [{successful_files} / {total_files}] DEMs")
+        print(f"[Depression Filler]: Filled DEMs saved to:\n   - {FILLED_DIR}\n")

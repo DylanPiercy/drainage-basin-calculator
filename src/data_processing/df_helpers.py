@@ -3,10 +3,10 @@ df_helpers.py
 ~ Depression Filler Helpers
 This module contains helper functions for depression_filler.py.
 """
-
 import whitebox
 import rasterio
 import shutil
+import scipy.ndimage
 import numpy as np
 
 from pathlib import Path
@@ -16,10 +16,9 @@ from rasterio.transform import from_origin
 from utils.paths import TEMP_DIR, TEMP_SUF
 from utils.constants import nbr_offsets, FILL_PADDING, OCEAN_THRESHOLD
 from .tile_finder import find_next_tile
-import scipy.ndimage
 
 
-def _wbt_callback(msg):
+def _wbt_callback(msg: str):
     """
     A custom callback function for WhiteboxTools to handle progress messages.
     Limits the output to avoid flooding the console.
@@ -34,22 +33,22 @@ def init_wbt() -> whitebox.WhiteboxTools | None:
     Initialises WhiteboxTools for processing DEM files.
     """
     try:
-        print("Depression Filler [INFO]: Initialising WhiteboxTools for new process...")
+        print("[Depression Filler]: Initialising WhiteboxTools...")
 
         wbt = whitebox.WhiteboxTools()
         wbt.__max_procs = -1
         wbt.verbose = False
 
-        print("Depression Filler [INFO]: WhiteboxTools initialised successfully.")
+        print("[Depression Filler]: WhiteboxTools initialised")
 
         return wbt
     
     except ImportError:
-        print("Depression Filler [ERROR]: WhiteboxTools is not installed. Please install it using 'pip install -r requirements.txt'.")
+        print("[Depression Filler]: ERROR - WhiteboxTools is not installed. Please install it using 'pip install -r requirements.txt'.")
         return None
     
     except Exception as e:
-        print(f"Depression Filler [ERROR]: An error occurred when initialising Whitebox Tools:\n   ERROR: {e}")
+        print(f"[Depression Filler]: ERROR - An error occurred when initialising Whitebox Tools:\n   ERROR: {e}")
         return None
 
 
@@ -59,106 +58,125 @@ def check_existence(out_file: Path) -> bool:
     If it does, it attempts to delete it so it can be recreated, avoiding errors.
     """
     if out_file.exists():
-        print(f"Cleaning [Msg 1/2]: Filled DEM already exists -> {out_file.name} ")
+        print(f"[Depression Filler]: Filled DEM already exists -> {out_file.name} ")
 
         try:
             out_file.unlink()
-            print(f"Cleaning [Msg 2/2]: Filled DEM deleted -> {out_file.name}")
+            print(f"[Depression Filler]: Filled DEM deleted -> {out_file.name}")
 
         except OSError as e:
-            print(f"Cleaning [ERROR]: Error deleting filled DEM -> {out_file.name}:\n   ERROR: {e}")
+            print(f"[Depression Filler]: WARNING - Failed to delete already existing filled DEM -> {out_file.name}:\n   ERROR: {e}")
             return False
         
     return True
 
 
-def pad_dem(tile_path: Path) -> tuple[np.ndarray, dict, rasterio.Affine, float]:
+def pad_dem(tile_path: Path, pad_long: bool) -> tuple[np.ndarray, dict, rasterio.Affine]:
     """
-    Loads a DEM tile and pads it by pulling rows/cols from its 8 neighbors.
-    If a neighbor does not exist, it pads with zeros.
+    Loads a DEM tile and pads it by pulling rows/cols from its 8 neighbours.
+    If a neighbour does not exist, it pads with zeros.
+    If pad_long is enabled, the DEM is padded for longitude only.
     """
     # Set the padding size
     padding = FILL_PADDING
 
-    # Read the original DEM tile
-    print(f"Padding [Msg 1/4]: Reading original DEM -> {tile_path.name}")
+    # If pad_long=True, no north/south padding
+    pad_row = 0 if pad_long else padding
+    pad_col = padding
 
+    # Read the original DEM tile
     with rasterio.open(tile_path) as src:
         org_dem = src.read(1, masked=True)
         org_nodata = src.nodata
         org_transform = src.transform
         org_profile = src.profile.copy()
-    src.close()
 
     # Create a padded array with zeros
-    print(f"Padding [Msg 2/4]: Padding by {padding} rows/cols on each side of -> {tile_path.name}")
     nrows, ncols = org_dem.shape
-    padded_shape = (nrows + (padding * 2), ncols + (padding * 2))
+    padded_shape = (nrows + (pad_row * 2), ncols + (pad_col * 2))
     padded_dem = np.full(padded_shape, org_nodata, dtype=org_dem.dtype)
-    padded_dem[padding:-padding, padding:-padding] = org_dem
 
-    print(f"Padding [Msg 3/4]: Finding and reading padding rows/cols from neighbours of -> {tile_path.name}")
+    # Place the original DEM into its central window
+    row_start = pad_row
+    row_end   = pad_row + nrows
+    col_start = pad_col
+    col_end   = pad_col + ncols
+    padded_dem[row_start:row_end, col_start:col_end] = org_dem
+
+    print(f"[Depression Filler]: Padding by ({pad_row} rows, {pad_col} cols) for -> {tile_path.name}")
+
     for drow, dcol in nbr_offsets:
+        # Skip north/south neighbours if pad_row == 0
+        if pad_row == 0 and drow != 0:
+            continue
+
+        # Find the neighbour tile path
         nbr_path = find_next_tile(tile_path, (drow, dcol))
 
+        # Skip if neighbour does not exist
         if not (nbr_path and nbr_path.exists()):
-            print(f"Padding [WARNING]: No neighbour found for offset ({drow}, {dcol}). Padding with zeros")
             continue
 
         with rasterio.open(nbr_path) as n_src:
-            # Define source window in neighbor based on relative position
-            if drow == -1: src_r_slice = slice(n_src.height - padding, n_src.height)  # Top edge of neighbor
-            elif drow == 1: src_r_slice = slice(0, padding)  # Bottom edge of neighbor
-            else: src_r_slice = slice(0, n_src.height)  # Full height
+            # Define source-window slices
+            if drow == -1:
+                src_r = slice(n_src.height - pad_row, n_src.height)
+            elif drow == 1:
+                src_r = slice(0, pad_row)
+            else:
+                src_r = slice(0, n_src.height)
 
-            if dcol == -1: src_c_slice = slice(n_src.width - padding, n_src.width)  # Left edge of neighbor
-            elif dcol == 1: src_c_slice = slice(0, padding)  # Right edge of neighbor
-            else: src_c_slice = slice(0, n_src.width)  # Full width
+            if dcol == -1:
+                src_c = slice(n_src.width - pad_col, n_src.width)
+            elif dcol == 1:
+                src_c = slice(0, pad_col)
+            else:
+                src_c = slice(0, n_src.width)
 
-            # Define destination slice in the padded array
-            if drow == -1: dest_r_slice = slice(0, padding)  # Top slice of padded array
-            elif drow == 1: dest_r_slice = slice(padded_shape[0] - padding, padded_shape[0])  # Bottom slice
-            else: dest_r_slice = slice(padding, -padding)  # Middle (vertical)
+            # Define destination-window slices
+            if drow == -1:
+                dst_r = slice(0, pad_row)
+            elif drow == 1:
+                dst_r = slice(padded_shape[0] - pad_row, padded_shape[0])
+            else:
+                dst_r = slice(row_start, row_end)
 
-            if dcol == -1: dest_c_slice = slice(0, padding)  # Left slice of padded array
-            elif dcol == 1: dest_c_slice = slice(padded_shape[1] - padding, padded_shape[1])  # Right slice
-            else: dest_c_slice = slice(padding, -padding)  # Middle (horizontal)
+            if dcol == -1:
+                dst_c = slice(0, pad_col)
+            elif dcol == 1:
+                dst_c = slice(padded_shape[1] - pad_col, padded_shape[1])
+            else:
+                dst_c = slice(col_start, col_end)
 
-            # Read data from the source window and place it in the destination slice
+            # Copy the (masked) data from the source window to the destination slice
             try:
-                window = Window.from_slices(rows=src_r_slice, cols=src_c_slice)
+                window = Window.from_slices(rows=src_r, cols=src_c)
                 data = n_src.read(1, window=window, masked=True)
-                padded_dem[dest_r_slice, dest_c_slice] = data
+                padded_dem[dst_r, dst_c] = data
             except Exception as e:
-                print(f"Padding [ERROR]: Could not read from neighbour {nbr_path.name}. Using zeros.\n   Error: {e}\n")
+                print(f"[Depression Filler]: ERROR - Using zeros, failed to read neighbour DEM -> {nbr_path.name}\n   ERROR: {e}")
 
-    # Apply the transformation to the padded DEM
+    # Recompute transform: shift by pad_col columns and pad_row rows
     xres = org_transform.a
     yres = abs(org_transform.e)
 
     # This correction is needed to ensure that the padded DEM is correctly aligned with the original DEM.
-    # This is not a perfect solution and should be improved in the future.
+    # This is not a perfect solution and should be revised in the future.
     yres_correction_shift = 0.003
 
-    xoff = org_transform.xoff - (padding * xres)
-    yoff = org_transform.yoff + (padding * yres) - yres_correction_shift
+    xoff = org_transform.xoff - (col_start * xres)
+    yoff = org_transform.yoff + (row_start * yres) - yres_correction_shift
 
-    # from_origin expects positive xsize, ysize
-    padded_transform = from_origin(
-        xoff,
-        yoff,
-        xres,
-        yres
-    )
+    padded_transform = from_origin(xoff, yoff, xres, yres)
 
-    print(f"Padding [Msg 4/4]: Successfully padded DEM -> {tile_path.name}")
+    print(f"[Depression Filler]: Successfully padded DEM -> {tile_path.name}")
 
-    return padded_dem, org_profile, padded_transform, org_nodata
+    return padded_dem, org_profile, padded_transform
 
 
 def save_padded_dem(dem_path: Path, profile: dict, padded_dem: np.ndarray, padded_transform) -> Path | None:
     """
-    Creates a temporary file for the padded DEM.
+    Saves the padded DEM to a temporary file.
     """
     # Define a path for the temporary file
     padded_dem_path = TEMP_DIR / f"{dem_path.stem}{TEMP_SUF}"
@@ -176,7 +194,7 @@ def save_padded_dem(dem_path: Path, profile: dict, padded_dem: np.ndarray, padde
             dst.write(padded_dem, 1)
     
     except Exception as e:
-        print(f"Saving [ERROR]: Could not save padded DEM to temporary file -> {padded_dem_path.name}:\n   ERROR: {e}")
+        print(f"[Depression Filler]: ERROR - Could not save padded DEM to temporary file -> {padded_dem_path.name}:\n   ERROR: {e}")
         return None
 
     return padded_dem_path
@@ -187,7 +205,7 @@ def correct_mask(dem_path: Path) -> bool:
     Applies the ocean mask to the DEM before it is filled.
     For each contiguous region of zeros, performs a flood fill. Only if the size of the filled region is greater than OCEAN_THRESHOLD will it be marked as nodata.
     """
-    print(f"Masking [Msg 1/2]: Applying ocean mask to DEM -> {dem_path.name}")
+    print(f"[Depression Filler]: Applying ocean mask to DEM -> {dem_path.name}")
     try:
         with rasterio.open(dem_path, 'r+') as dst:
             arr = dst.read(1)
@@ -206,11 +224,11 @@ def correct_mask(dem_path: Path) -> bool:
 
             dst.write(arr, 1)
 
-        print(f"Masking [Msg 2/2]: Applied ocean mask to DEM -> {dem_path.name}")
+        print(f"[Depression Filler]: Applied ocean mask to DEM -> {dem_path.name}")
         return True
 
     except Exception as e:
-        print(f"Masking [ERROR]: Error restoring mask -> {dem_path.name}\n   ERROR: {e}")
+        print(f"[Depression Filler]: ERROR - Failed to apply ocean mask to DEM -> {dem_path.name}\n   ERROR: {e}")
         return False
 
 
@@ -218,7 +236,7 @@ def wbt_fill(wbt: whitebox.WhiteboxTools, temp_in_dem: Path, temp_out_dem: Path)
     """
     Fills depressions in a DEM using WhiteboxTools.
     """
-    print(f"Filling [Msg 1/2]: Filling depressions in DEM -> {temp_in_dem.name}")
+    print(f"[Depression Filler]: Filling depressions in DEM -> {temp_in_dem.name}")
 
     try:
         wbt.fill_depressions(
@@ -227,31 +245,35 @@ def wbt_fill(wbt: whitebox.WhiteboxTools, temp_in_dem: Path, temp_out_dem: Path)
             callback=_wbt_callback
         )
 
-        print(f"Filling [Msg 2/2]: Filled DEM and saved file -> {temp_out_dem.name}")
+        print(f"[Depression Filler]: Filled DEM and saved file -> {temp_out_dem.name}")
         return True
 
     except Exception as e:
-        print(f"Filling [ERROR]: An error occurred while filling depressions in DEM:\n   ERROR: {e}")
+        print(f"[Depression Filler]: ERROR - An unexpected error occurred while filling depressions in DEM:\n   ERROR: {e}")
         return False
 
 
-def crop_dem(dem_path: Path) -> bool:
+def crop_dem(dem_path: Path, crop_long: bool) -> bool:
     """
     Opens the filled padded DEM and crops it to remove the padding.
+    If crop_long is enabled, the DEM is cropped for longitude only.
     """
-    print(f"Cropping [Msg 1/2]: Cropping filled padded DEM -> {dem_path.name}")
+    print(f"[Depression Filler]: Cropping filled padded DEM -> {dem_path.name}")
 
     # Check if the file exists
     if not dem_path.exists():
-        print(f"Cropping [ERROR]: Filled padded DEM does not exist -> {dem_path.name}")
+        print(f"[Depression Filler]: ERROR - Filled padded DEM does not exist to crop -> {dem_path.name}")
         return False
 
-    # Calculate the number of pixels to crop
+    # Set the number of pixels to crop
     pixels_to_crop = FILL_PADDING
+
+    crop_rows = 0 if crop_long else pixels_to_crop
+    crop_cols = pixels_to_crop
 
     # Check the number of pixels to crop is valid
     if pixels_to_crop < 0:
-        print(f"Cropping [ERROR]: pixels_to_crop < 0 ({pixels_to_crop}) -> {dem_path.name}")
+        print(f"[Depression Filler]: ERROR - Number of pixels to crop is < 0 ({pixels_to_crop}) -> {dem_path.name}")
         return False
     
     # Open the filled padded DEM and crop it
@@ -262,21 +284,18 @@ def crop_dem(dem_path: Path) -> bool:
         orig_height = src.height
 
         win = Window(
-            col_off=pixels_to_crop,                 # type: ignore
-            row_off=pixels_to_crop,                 # type: ignore
-            width=orig_width - 2 * pixels_to_crop,  # type: ignore
-            height=orig_height - 2 * pixels_to_crop,# type: ignore
+            col_off = crop_cols,                   # type: ignore
+            row_off = crop_rows,                   # type: ignore
+            width   = orig_width - 2 * crop_cols,  # type: ignore
+            height  = orig_height - 2 * crop_rows, # type: ignore
         )
 
         cropped_dem = src.read(1, window=win, masked=True)
         new_transform = src.window_transform(win)
 
-        org_rows, org_cols = src.read(1, masked=True).shape
-        print(f"Cropping [DEBUG]: Padded filled DEM shape: ({org_rows} x {org_cols})")
-
     # Validate the cropped array
     if cropped_dem.size == 0:
-        print(f"Cropping [ERROR]: Cropping resulted in an empty array (0x0) -> {dem_path.name}")
+        print(f"[Depression Filler]: ERROR - Cropping resulted in an empty array (0x0) -> {dem_path.name}")
         return False
     
     # Update the profile for the cropped DEM
@@ -292,52 +311,46 @@ def crop_dem(dem_path: Path) -> bool:
     with rasterio.open(dem_path, 'w', **profile) as dst:
         dst.write(cropped_dem, 1)
 
-    print(f"Cropping [Msg 2/2]: Successfully cropped filled padded DEM -> {dem_path.name}")
-
-    print(f"Cropping [DEBUG]: Cropped filled DEM shape: ({new_height} x {new_width})")
+    print(f"[Depression Filler]: Successfully cropped filled padded DEM -> {dem_path.name}")
 
     return True
 
 
-def clean_up(dem_file: Path | None, temp_files: list, delete_org: bool = False):
+def clean_up(dem_file: Path, temp_files: list[Path|None] = [None], delete_org: bool = False):
     """
     Deletes the temporary files created during the depression filling process.
-    Also deletes the original DEM file if specified.
+    Also deletes the original DEM file if specified - this is to save space.
     """
-    # The number of files to delete, therefore the number of messages to print
-    msg_count = len(temp_files)
-    if delete_org and dem_file is not None:
-        msg_count += 1
-    
     # Delete temporary files
-    for i, temp_file in enumerate(temp_files):
-        try:
-            temp_file.unlink()
-            print(f"Cleaning [Msg {i+1}/{msg_count}]: Deleted temporary DEM -> {temp_file.name}")
+    for temp_file in temp_files:
+        if temp_file is not None:
+            try:
+                temp_file.unlink()
+                print(f"[Depression Filler]: Deleted temporary DEM -> {temp_file.name}")
 
-        except OSError as e:
-            print(f"WARNING: Failed to delete temporary DEM -> {temp_file.name}")
-            continue
+            except OSError as e:
+                print(f"[Depression Filler]: WARNING - Failed to delete temporary DEM -> {temp_file.name}")
+                continue
     
     # Delete the original DEM if specified
     if delete_org:
-        if dem_file is not None and dem_file.exists():
+        if dem_file.exists():
             try:
                 dem_file.unlink()
-                print(f"Cleaning [Msg {msg_count}/{msg_count}]: Deleted original DEM -> {dem_file.name}")
+                print(f"[Depression Filler]: Deleted original DEM -> {dem_file.name}")
         
             except OSError as e:
-                print(f"WARNING: Failed to delete original DEM -> {dem_file.name}\n   ERROR: {e}")
+                print(f"[Depression Filler]: WARNING - Failed to delete original DEM -> {dem_file.name}\n   ERROR: {e}")
 
 
 def final_cleanup():
     """
     Deletes the temporary directory and any temporary files within it after all processing is complete.
     """
-    print("\nCleaning [Msg 1/2]: Deleting temporary directory and contents...")
+    print("\n[Depression Filler]: Deleting temporary directory and any remaining contents...")
     try:
         if TEMP_DIR.exists():
             shutil.rmtree(TEMP_DIR)
-            print(f"Cleaning [Msg 2/2]: Successfully deleted temporary directory:\n   - {TEMP_DIR}\n")
+            print(f"[Depression Filler]: Successfully deleted temporary directory:\n   - {TEMP_DIR}")
     except OSError as e:
-        print(f"WARNING: Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}\n")
+        print(f"[Depression Filler]: WARNING - Could not delete temp directory:\n   - {TEMP_DIR}\n   ERROR: {e}")
