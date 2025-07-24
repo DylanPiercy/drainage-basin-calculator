@@ -8,7 +8,7 @@ from .df_helpers import (init_wbt, check_existence, pad_dem, save_padded_dem,
 
 
 def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
-                    pad_crop: bool = False, pad_crop_long: bool = False) -> bool:
+                    pad_crop: bool = False, pad_crop_long: bool = False) -> Path | None:
     """
     Fills depressions in a single DEM file using padding from neighbours.
     If padding and cropping (pad_crop)is enabled, the DEM is padded, saved to a temporary file,
@@ -21,7 +21,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
 
     # Delete the output file if it already exists    
     if not check_existence(out_path):
-        return False
+        return None
     
     # If padding and cropping is enabled, pad the DEM and save the temporary file
     if pad_crop or pad_crop_long:
@@ -31,7 +31,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
         # Save the temporary padded dem file for processing
         padded_dem_path = save_padded_dem(dem_path, org_profile, padded_dem, padded_transform)
         if padded_dem_path is None:
-            return False
+            return None
 
         dem_to_fill = padded_dem_path
     else:
@@ -43,7 +43,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
             clean_up(dem_path, [dem_to_fill])
         else:
             clean_up(dem_path)
-        return False
+        return None
 
     # Fill the depressions in the DEM using WhiteboxTools
     if not wbt_fill(wbt, dem_to_fill, out_path):
@@ -51,7 +51,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
             clean_up(dem_path, [dem_to_fill])
         else:
             clean_up(dem_path)
-        return False
+        return None
 
     # If padding and cropping is enabled, crop the filled DEM
     if pad_crop or pad_crop_long:
@@ -61,7 +61,7 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
                 clean_up(dem_path, [dem_to_fill])
             else:
                 clean_up(dem_path)
-            return False
+            return None
 
     # After successful filling, clean up.
     if dem_path != dem_to_fill:
@@ -69,10 +69,10 @@ def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
     else:
         clean_up(dem_path)
 
-    return True
+    return out_path
 
 
-def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool = False):
+def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool = False) -> list[Path]:
     """
     Main function to fill depressions in all DEM files found in the data directory.
     """
@@ -91,12 +91,17 @@ def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool 
     # Initialise counters
     successful_files, total_files = 0, len(dem_files)
 
+    # Initialise list to store filled DEM paths
+    filled_dem_paths = []
+
     # Process each DEM file
     try:
         for i, dem_path in enumerate(dem_files):
             print(f"\n[Depression Filler]: Processing DEM [{i+1}/{total_files}] -> {dem_path.name}")
-            if _fill_single_dem(dem_path, wbt, pad_crop, pad_crop_long):
+            filled_dem = _fill_single_dem(dem_path, wbt, pad_crop, pad_crop_long)
+            if filled_dem is not None:
                 successful_files += 1
+                filled_dem_paths.append(filled_dem)
     
     except KeyboardInterrupt:
         raise KeyboardInterrupt("\n[Depression Filler]: EXITING: Process interrupted by user\n")
@@ -110,3 +115,5 @@ def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool 
 
         print(f"\n[Depression Filler]: Successfully processed [{successful_files} / {total_files}] DEMs")
         print(f"[Depression Filler]: Filled DEMs saved to:\n   - {FILLED_DIR}\n")
+
+    return filled_dem_paths
