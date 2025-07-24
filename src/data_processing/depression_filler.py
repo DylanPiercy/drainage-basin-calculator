@@ -85,8 +85,8 @@ def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool 
         raise ValueError("[Depression Filler]: EXITING: Failed to initialise WhiteboxTools")
 
     # Ensure necessary directories exist
-    FILLED_DIR.mkdir(exist_ok=True)
-    TEMP_DIR.mkdir(exist_ok=True)
+    FILLED_DIR.mkdir(parents=True, exist_ok=True)
+    TEMP_DIR.mkdir(parents=True, exist_ok=True)
 
     # Initialise counters
     successful_files, total_files = 0, len(dem_files)
