@@ -24,12 +24,10 @@ def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
         return out_path
     
     except KeyboardInterrupt:
-        print("\n[Stitcher] [EXITING]: Process interrupted by user. Exiting...\n")
-        raise KeyboardInterrupt
+        raise KeyboardInterrupt("\n[Stitcher] Process interrupted by user. Exiting...\n")
 
     except Exception as e:
-        print(f"[Stitching]: ERROR: An error occurred during the stitching process.\n   ERROR: {e}")
-        return None
+        raise Exception(f"[Stitcher]: ERROR: An error occurred during the stitching process.\n   ERROR: {e}")
 
     finally:
         print(f"[Stitcher]: DONE: Finished stitching tiles. Output saved to:\n   - {out_path}\n")
