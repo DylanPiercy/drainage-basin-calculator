@@ -79,6 +79,9 @@ def select_dataset() -> str:
 
 
 def select_pipeline_order():
+    """
+    The user can choose between four predefined pipeline orders, or exit the program.
+    """
     print("Please select the pipeline order you would like to use:")
     print("NOTE: Running the same pipeline on the same dataset will overwrite the previous results.")
     print("1. Depression Filling  -->  Stitching           -->  D8 Flow Direction, Accumulation and Delineation")
