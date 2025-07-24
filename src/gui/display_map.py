@@ -78,6 +78,6 @@ def create_master_map(dem_path: Path,
 
     # Save the map
     map.save(out_path)
-    print(f"[Mapper]: Map created and saved to:\n   - {out_path}")
+    print(f"[Mapper]: Map created and saved to:\n   - {out_path}\n")
 
     return map
