@@ -1,0 +1,13 @@
+"""
+__init__.py
+~ Initialisation file for the cli package.
+Contains functions from the cli.py module to print output and get user input.
+"""
+
+from .cli import print_begin, select_dataset, select_pipeline_order
+
+__all__ = [
+    "print_begin",
+    "select_dataset",
+    "select_pipeline_order"
+]
