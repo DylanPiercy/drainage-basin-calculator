@@ -20,17 +20,17 @@ _TEST_DATA = "test_data"
 _MAD3_DATA = "madagascar_data_strm3"
 
 # Data directory
-DATA_DIR = PROJECT_ROOT / _TEST_DATA
+DATA_DIR = PROJECT_ROOT / _PR3_DATA
 
 # Data Subdirectories
 FILLED_DIR = DATA_DIR / "filled"
+STITCHED_DIR = DATA_DIR / "stitched"
 TEMP_DIR = DATA_DIR / "temp"
 
 # Output directory
 OUT_DIR = PROJECT_ROOT / "outputs"
 
 # Output Subdirectories
-STITCHED_DIR = OUT_DIR / "stitched"
 D8_DIR_DIR = OUT_DIR / "d8_direction"
 D8_ACC_DIR = OUT_DIR / "d8_accumulation"
 DINF_DIR_DIR = OUT_DIR / "dinf_direction"
