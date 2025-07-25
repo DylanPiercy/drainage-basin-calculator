@@ -2,7 +2,7 @@ import json
 import numpy as np
 
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
-from .bd_helpers import (load_geotiffs, reconstruct_receivers, identify_outlets,
+from .d8_bd_helpers import (load_geotiffs, reconstruct_receivers, identify_outlets,
                         build_reverse_adjacency, flood_fill_upstream, polygonise_features)
 
 

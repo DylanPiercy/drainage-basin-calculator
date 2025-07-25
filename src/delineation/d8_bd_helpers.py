@@ -1,7 +1,7 @@
 """
-bd_helpers.py
-~ Basin Delineator Helpers
-This module contains helper functions for the Basin Delineator application.
+d8_bd_helpers.py
+~ D8 Basin Delineator Helpers
+This module contains helper functions for d8_basin_delineator.py.
 """
 import rasterio
 import math
