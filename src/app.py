@@ -41,9 +41,13 @@ def main():
     choose_outlet_threshold()
 
     # Download the dataset if it is not already downloaded
-    if not p.check_ds_downloaded(dataset_choice):
-        from downloader import download_dataset
-        download_dataset(dataset_choice)
+    try:
+        if not p.check_ds_downloaded(dataset_choice):
+            from downloader import download_dataset
+            download_dataset(dataset_choice)
+    except (EnvironmentError, FileNotFoundError, RuntimeError) as e:
+        print(f"{e}")
+        return
 
     print("\n\n[DBC]: Starting Drainage Basin Calculator...\n")
 

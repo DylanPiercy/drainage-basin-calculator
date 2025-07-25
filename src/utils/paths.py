@@ -136,6 +136,9 @@ def check_ds_downloaded(key: str) -> bool:
 
     return True
 
+# Relative paths for the scripts directory
+SCRIPTS_DIR = Path("scripts")
+DOWNLOAD_TXTS_DIR = SCRIPTS_DIR / "download_txts"
 
 # Output directory
 OUT_DIR = PROJECT_ROOT / "outputs"
@@ -149,6 +152,8 @@ BASINS_DIR   = OUT_DIR / "geojson_basins"
 MAPS_DIR     = OUT_DIR / "maps"
 
 # File Suffixes
+TXT_SUF     = ".txt"
+SH_SUF      = ".sh"
 _TIF_SUF     = ".tif"
 _GEOJSON_SUF = ".geojson"
 _HTML_SUF    = ".html"
