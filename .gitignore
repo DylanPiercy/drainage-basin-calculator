@@ -28,14 +28,24 @@ outputs/
 # Windows thumbnail cache
 Thumbs.db
 
-# Data cache
+# Data directories
 data/
-puerto_rico_data/
-puerto_rico_data_strm3/
-sao_tome_data/
+
+sao_tome_data_strm1/
+puerto_rico_data_strm1/
+madagascar_data_strm1/
+great_britain_data_strm1/
+uk_ireland_data_strm1/
+australia_data_strm1/
+global_data_strm1/
+
 sao_tome_data_strm3/
-test_data/
+puerto_rico_data_strm3/
 madagascar_data_strm3/
+great_britain_data_strm3/
+uk_ireland_data_strm3/
+australia_data_strm3/
+global_data_strm3/
 
 # Log files
 *.log
