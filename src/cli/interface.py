@@ -41,9 +41,8 @@ def select_dataset() -> str:
             line += "(downloaded)"
         else:
             line += (
-                f"Raw: ~{ds.download_size:.1f} MB | "
-                f"Processed: ~{ds.processed_size:.1f} MB | "
-                f"ETA: ~{ds.estimated_time:.0f} min"
+                f"Disk Size (download size): ~{ds.disk_size:.1f} MB | "
+                f"Estimated Download Time: ~{ds.estimated_time:.0f} min"
             )
         print(line)
 

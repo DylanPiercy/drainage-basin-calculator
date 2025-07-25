@@ -9,13 +9,9 @@ from dataclasses import dataclass
 # Project root directory
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
-# External drive directory
-EX_DRIVE_DIR = Path("E:/data")
-
-# Optional data directories
-_PR_DATA = "puerto_rico_data"
-_ST_DATA = "sao_tome_data"
-_TEST_DATA = "test_data"
+# Testing STRM1 data directories
+_PR_DATA = "puerto_rico_data_strm1"
+_ST_DATA = "sao_tome_data_strm1"
 
 # MODIFY THIS TO CHANGE THE CUSTOM DATASET
 _CUSTOM_DATASET = "data"
@@ -28,67 +24,58 @@ class Dataset:
     folder: str
     name: str
     file_count: int
-    download_size: float  # MB
-    processed_size: float # MB
+    disk_size: float # MB
     estimated_time: float # mins
 
-#TODO: Add download size and processed size and estimated time for each dataset
 # STRM3 datasets lookup table
 DATASETS_STRM3: dict[str, Dataset] = {
     "1": Dataset(
         folder="sao_tome_data_strm3",
         name="São Tomé and Príncipe",
         file_count=3,
-        download_size=0.2,
-        processed_size=1.5,
+        disk_size=8.3,
         estimated_time=1.5,
     ),
     "2": Dataset(
         folder="puerto_rico_data_strm3",
         name="Puerto Rico",
         file_count=6,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=16.5,
         estimated_time=1.5,
     ),
     "3": Dataset(
         folder="great_britain_data_strm3",
         name="Great Britain",
         file_count=50,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=1.5,
         estimated_time=1.5,
     ),
     "4": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=100,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=1.5,
         estimated_time=1.5,
     ),
     "5": Dataset(
         folder="madagascar_data_strm3",
         name="Madagascar",
         file_count=78,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=1.5,
         estimated_time=1.5,
     ),
     "6": Dataset(
         folder="australia_data_strm3",
         name="Australia",
         file_count=100,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=1.5,
         estimated_time=1.5,
     ),
     "7": Dataset(
         folder="global_data_strm3",
         name="Global",
         file_count=14297,
-        download_size=1.5,
-        processed_size=1.5,
+        disk_size=1.5,
         estimated_time=5.5,
     ),
 }
