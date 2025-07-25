@@ -31,7 +31,6 @@ if ! command -v gdal_translate >/dev/null 2>&1; then
     exit 1
 fi
 
-
 # Enable nullglob to expand *.hgt to nothing if no matches
 shopt -s nullglob
 
@@ -39,6 +38,7 @@ shopt -s nullglob
 hgt_files=("$target_dir"/*.hgt)
 total=${#hgt_files[@]}
 
+# If no hgt files are found, exit
 if [ $total -eq 0 ]; then
     echo "Done: No .hgt files found in $target_dir."
     exit 0
@@ -48,12 +48,14 @@ echo "Found $total .hgt files to convert to .tif ..."
 
 count=1
 success=0
+
+# Convert the hgt files to tif files
 for hgt_file in "${hgt_files[@]}"; do
     tif_file="${hgt_file%.hgt}.tif"
 
     echo
     echo "[$count / $total] Converting $hgt_file → $tif_file ..."
-  
+
     gdal_translate "$hgt_file" "$tif_file"
 
     if [ $? -eq 0 ]; then
@@ -67,6 +69,7 @@ for hgt_file in "${hgt_files[@]}"; do
     ((count++))
 done
 
+# Print the number of files converted
 if [ $total -gt 0 ]; then
     echo
     echo "Done: Converted [$success / $total] files."
