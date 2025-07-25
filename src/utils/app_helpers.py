@@ -33,7 +33,7 @@ def choose_dataset() -> str:
     if dataset_choice == "9":
         raise KeyboardInterrupt("\n[DBC]: Exiting...\n")
     elif dataset_choice == "8":
-        print("\n[DBC]: Using Custom Dataset: {p.DATA_DIR.name}\n")
+        print(f"\n[DBC]: Using Custom Dataset: {p.DATA_DIR.name}\n")
         return dataset_choice
     else:
         if not set_dataset_path(dataset_choice):
