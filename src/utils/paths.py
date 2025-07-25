@@ -28,18 +28,18 @@ class Dataset:
     folder: str
     name: str
     file_count: int
-    raw_size: float       # GB
-    processed_size: float # GB
+    download_size: float  # MB
+    processed_size: float # MB
     estimated_time: float # mins
 
-
+#TODO: Add download size and processed size and estimated time for each dataset
 # STRM3 datasets lookup table
 DATASETS_STRM3: dict[str, Dataset] = {
     "1": Dataset(
         folder="sao_tome_data_strm3",
         name="São Tomé and Príncipe",
-        file_count=2,
-        raw_size=1.5,
+        file_count=3,
+        download_size=0.2,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -47,7 +47,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="puerto_rico_data_strm3",
         name="Puerto Rico",
         file_count=6,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -55,7 +55,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="great_britain_data_strm3",
         name="Great Britain",
         file_count=50,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -63,7 +63,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=100,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -71,7 +71,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="madagascar_data_strm3",
         name="Madagascar",
         file_count=78,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -79,7 +79,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="australia_data_strm3",
         name="Australia",
         file_count=100,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=1.5,
     ),
@@ -87,7 +87,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="global_data_strm3",
         name="Global",
         file_count=14297,
-        raw_size=1.5,
+        download_size=1.5,
         processed_size=1.5,
         estimated_time=5.5,
     ),
@@ -98,6 +98,16 @@ DATA_DIR     = PROJECT_ROOT  / _CUSTOM_DATASET
 FILLED_DIR   = DATA_DIR      / "filled"
 STITCHED_DIR = DATA_DIR      / "stitched"
 TEMP_DIR     = DATA_DIR      / "temp"
+
+
+# File Suffixes
+TXT_SUF     = ".txt"
+SH_SUF      = ".sh"
+HGT_SUF     = ".hgt"
+ZIP_SUF     = ".zip"
+_TIF_SUF     = ".tif"
+_GEOJSON_SUF = ".geojson"
+_HTML_SUF    = ".html"
 
 
 def set_dataset(key: str):
@@ -119,7 +129,7 @@ def set_dataset(key: str):
     TEMP_DIR     = DATA_DIR     / "temp"
 
 
-def check_ds_downloaded(key: str) -> bool:
+def check_ds_downloaded(key: str, file_type: str = _TIF_SUF) -> bool:
     """
     Return true if the dataset folder exists and contains the correct number of files
     """
@@ -131,7 +141,7 @@ def check_ds_downloaded(key: str) -> bool:
 
     if not folder.is_dir():
         return False
-    if len(list(folder.glob("*.tif"))) != ds.file_count:
+    if len(list(folder.glob(f"*{file_type}"))) != ds.file_count:
         return False
 
     return True
@@ -150,13 +160,6 @@ DINF_DIR_DIR = OUT_DIR / "dinf_direction"
 DINF_ACC_DIR = OUT_DIR / "dinf_accumulation"
 BASINS_DIR   = OUT_DIR / "geojson_basins"
 MAPS_DIR     = OUT_DIR / "maps"
-
-# File Suffixes
-TXT_SUF     = ".txt"
-SH_SUF      = ".sh"
-_TIF_SUF     = ".tif"
-_GEOJSON_SUF = ".geojson"
-_HTML_SUF    = ".html"
 
 # Filename Fragments
 FIL_NOTIF_SUF   = "_filled"
