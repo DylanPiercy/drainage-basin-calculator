@@ -4,7 +4,7 @@ __init__.py
 Contains functions from the cli.py module to print output and get user input.
 """
 
-from .cli import print_begin, select_dataset, select_pipeline_order, set_outlet_threshold
+from .interface import print_begin, select_dataset, select_pipeline_order, set_outlet_threshold
 
 __all__ = [
     "print_begin",
