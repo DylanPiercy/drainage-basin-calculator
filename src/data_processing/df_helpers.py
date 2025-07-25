@@ -28,7 +28,7 @@ def _wbt_callback(msg: str):
         print(msg, flush=True)
 
 
-def init_wbt() -> whitebox.WhiteboxTools | None:
+def init_wbt() -> whitebox.WhiteboxTools:
     """
     Initialises WhiteboxTools for processing DEM files.
     """
@@ -44,12 +44,11 @@ def init_wbt() -> whitebox.WhiteboxTools | None:
         return wbt
     
     except ImportError:
-        print("[Depression Filler]: ERROR - WhiteboxTools is not installed. Please install it using 'pip install -r requirements.txt'.")
-        return None
+        raise ImportError("[Depression Filler]: ERROR - WhiteboxTools is not installed.",
+                          "Please install it using 'pip install -r requirements.txt'.")
     
     except Exception as e:
-        print(f"[Depression Filler]: ERROR - An error occurred when initialising Whitebox Tools:\n   ERROR: {e}")
-        return None
+        raise Exception(f"[Depression Filler]: ERROR - An error occurred when initialising Whitebox Tools:\n   ERROR: {e}")
 
 
 def check_existence(out_file: Path) -> bool:

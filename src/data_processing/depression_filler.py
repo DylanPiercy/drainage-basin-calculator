@@ -80,9 +80,10 @@ def fill_dems(dem_files: list[Path], pad_crop: bool = True, pad_crop_long: bool 
     print(f"[Depression Filler]: Given {len(dem_files)} DEM file(s) to processes")
 
     # Initialise WhiteboxTools
-    wbt = init_wbt()
-    if wbt is None:
-        raise ValueError("[Depression Filler]: EXITING: Failed to initialise WhiteboxTools")
+    try:
+        wbt = init_wbt()
+    except (ImportError, Exception) as e:
+        raise ValueError(e)
 
     # Ensure necessary directories exist
     FILLED_DIR.mkdir(parents=True, exist_ok=True)
