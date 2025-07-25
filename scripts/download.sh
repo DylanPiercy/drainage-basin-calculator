@@ -8,7 +8,6 @@
 # https://urs.earthdata.nasa.gov/
 #
 # Usage: ./download.sh <text_file_containing_urls>
-#
 
 set -euo pipefail
 
@@ -19,7 +18,6 @@ cookiejar=$(mktemp cookies.XXXXXXXXXX)
 netrc=$(mktemp netrc.XXXXXXXXXX)
 chmod 0600 "$cookiejar" "$netrc"
 
-# Clean up temporary files
 # Cleanup on exit
 tmpfiles=("$cookiejar" "$netrc")
 cleanup() {
@@ -130,14 +128,18 @@ fi
 urls_file="$1"
 [[ -f "$urls_file" ]] || exit_with_error "File not found: $urls_file"
 
-# Create output directory named after the input file (no extension)
-base=$(basename "$urls_file")
-dirname="${base%.*}"
-mkdir -p "$dirname"
+# Determine directory for downloads: parent of scripts directory
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+parent_dir="$(dirname "$script_dir")"
 
-echo "Downloading files into directory: $dirname"
+# Create output directory named after input file in parent_dir
+base="$(basename "$urls_file" .txt)"
+output_dir="$parent_dir/$base"
+mkdir -p "$output_dir"
+
+echo "Preparing to download files into directory: $output_dir" && echo
 
 prompt_credentials
-fetch_urls "$urls_file" "$dirname"
+fetch_urls "$urls_file" "$output_dir"
 
-echo && echo "All downloads complete! Saved to: $dirname" && echo
+echo && echo "All downloads complete! Saved to: $output_dir" && echo
