@@ -4,8 +4,8 @@ __init__.py
 Contains the main function to download the dataset.
 """
 
-from .script_manager import download_dataset
+from .script_manager import manage_dataset
 
 __all__ = [
-    "download_dataset"
+    "manage_dataset"
 ]
