@@ -10,6 +10,7 @@
 if [ $# -ne 1 ]; then
     echo
     echo "Usage: $0 <directory_with_hgt_files>"
+    echo
     exit 1
 fi
 
@@ -24,8 +25,11 @@ parent_dir="$(dirname "$script_dir")"
 # Create the target directory
 target_dir="$parent_dir/$base"
 
-
-# TODO: Add dependency check
+# Check if gdal_translate is installed
+if ! command -v gdal_translate >/dev/null 2>&1; then
+    echo "Error: gdal_translate (GDAL) is not installed."
+    exit 1
+fi
 
 
 # Enable nullglob to expand *.hgt to nothing if no matches
