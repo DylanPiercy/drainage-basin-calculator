@@ -28,6 +28,8 @@ target_dir="$parent_dir/$base"
 # Check if gdal_translate is installed
 if ! command -v gdal_translate >/dev/null 2>&1; then
     echo "Error: gdal_translate (GDAL) is not installed."
+    echo "Please read the README.md file for installation instructions."
+    echo
     exit 1
 fi
 
