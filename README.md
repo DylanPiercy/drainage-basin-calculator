@@ -24,3 +24,15 @@ sudo dnf install gdal gdal-libs
 
 # Teaching Server
 https://dp218.teaching.cs.st-andrews.ac.uk/
+
+
+# To use GDAL on Windows
+1 wsl --install
+2 set to AlmaLinux-9 # Get command
+3 Open wsl terminal
+4 sudo dnf config-manager --set-enabled crb
+5 sudo dnf install -y epel-release
+6 sudo dnf clean all
+7 sudo dnf update -y
+8 sudo dnf install -y gdal gdal-libs
+9 gdal_translate --version # Check installed
