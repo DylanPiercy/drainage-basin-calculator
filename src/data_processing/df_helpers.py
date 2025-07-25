@@ -159,13 +159,8 @@ def pad_dem(tile_path: Path, pad_long: bool) -> tuple[np.ndarray, dict, rasterio
     # Recompute transform: shift by pad_col columns and pad_row rows
     xres = org_transform.a
     yres = abs(org_transform.e)
-
-    # This correction is needed to ensure that the padded DEM is correctly aligned with the original DEM.
-    # This is not a perfect solution and should be revised in the future.
-    yres_correction_shift = 0.003
-
     xoff = org_transform.xoff - (col_start * xres)
-    yoff = org_transform.yoff + (row_start * yres) - yres_correction_shift
+    yoff = org_transform.yoff + (row_start * yres)
 
     padded_transform = from_origin(xoff, yoff, xres, yres)
 
