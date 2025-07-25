@@ -93,7 +93,7 @@ def identify_outlets(dir_dem: np.ndarray, acc_dem: np.ndarray, mask: np.ndarray)
     nrows, ncols = dir_dem.shape
     outlets = []
 
-    print(f"[Delineator]: Finding outlets with an outlet threshold of {OUTLET_THRESHOLD}")
+    print(f"[Delineator]: Finding outlets with an outlet threshold of {OUTLET_THRESHOLD} or greater")
 
     for i in range(nrows):
         for j in range(ncols):
