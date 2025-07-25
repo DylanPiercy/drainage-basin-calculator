@@ -42,7 +42,8 @@ def select_dataset() -> str:
         else:
             line += (
                 f"Disk Size (download size): ~{ds.disk_size:.1f} MB | "
-                f"Estimated Download Time: ~{ds.estimated_time:.0f} min"
+                f"File Count: {ds.file_count} | "
+                f"Estimated Download Time: ~{ds.estimated_time:.1f} min"
             )
         print(line)
 
