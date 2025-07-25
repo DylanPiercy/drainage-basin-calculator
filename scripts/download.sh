@@ -128,7 +128,7 @@ fi
 urls_file="$1"
 [[ -f "$urls_file" ]] || exit_with_error "File not found: $urls_file"
 
-# Determine directory for downloads: parent of scripts directory
+# Determine the parent directory of the script
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parent_dir="$(dirname "$script_dir")"
 

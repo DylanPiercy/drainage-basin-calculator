@@ -17,7 +17,7 @@ fi
 data_dir="$1"
 base="$(basename "$data_dir")"
 
-# Determine directory for downloads: parent of scripts directory
+# Determine the parent directory of the script
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 parent_dir="$(dirname "$script_dir")"
 
