@@ -43,9 +43,9 @@ def main():
     # Download the dataset if it is not already downloaded
     try:
         if not p.check_ds_downloaded(dataset_choice):
-            from downloader import download_dataset
-            download_dataset(dataset_choice)
-    except (EnvironmentError, FileNotFoundError, RuntimeError) as e:
+            from downloader import manage_dataset
+            manage_dataset(dataset_choice)
+    except (EnvironmentError, FileNotFoundError, RuntimeError, ValueError) as e:
         print(f"{e}")
         return
 
