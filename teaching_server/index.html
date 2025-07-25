@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <title>Drainage Basin Calculator: Pre-Computed Maps</title>
+    <title>Drainage Basin Calculator: Pre‑Computed Maps</title>
     <style>
         body { font-family: sans-serif; padding: 2rem; }
-        ul { list-style: none; padding: 0; }
+        ul { list-style: none; margin: 0; padding-left: 1rem; }
         li { margin: 0.5rem 0; }
         a { color: #0066cc; text-decoration: none; }
         a:hover { text-decoration: underline; }
@@ -14,17 +14,59 @@
 <body>
     <h1>Available Maps</h1>
     <ul>
-        <li><a href="d8\filled_stitched\puerto_rico_data_strm3_filled_stitched_d8_map.html"  >Puerto Rico STRM3:           Filled   → Stitched → D8</a></li>
-        <li><a href="d8\stitched_filled\puerto_rico_data_strm3_stitched_filled_d8_map.html"  >Puerto Rico STRM3:           Stitched → Filled   → D8</a></li>
+        <!-- Top‑level folder: d8 -->
+        <li>d8
+        <ul>
+            <!-- Sub‑folder: filled_stitched -->
+            <li>filled_stitched
+            <ul>
+                <li><a href="d8/filled_stitched/puerto_rico_data_strm3_filled_stitched_d8_map.html">
+                Puerto Rico STRM3: Filled → Stitched → D8
+                </a></li>
+                <li><a href="d8/filled_stitched/sao_tome_data_strm3_filled_stitched_d8_map.html">
+                São Tomé and Príncipe STRM3: Filled → Stitched → D8
+                </a></li>
+            </ul>
+            </li>
+            <!-- Sub‑folder: stitched_filled -->
+            <li>stitched_filled
+            <ul>
+                <li><a href="d8/stitched_filled/puerto_rico_data_strm3_stitched_filled_d8_map.html">
+                Puerto Rico STRM3: Stitched → Filled → D8
+                </a></li>
+                <li><a href="d8/stitched_filled/sao_tome_data_strm3_stitched_filled_d8_map.html">
+                São Tomé and Príncipe STRM3: Stitched → Filled → D8
+                </a></li>
+            </ul>
+            </li>
+        </ul>
+        </li>
 
-        <li><a href="d8\filled_stitched\sao_tome_data_strm3_filled_stitched_d8_map.html"     >São Tomé and Príncipe STRM3: Filled   → Stitched → D8</a></li>
-        <li><a href="d8\stitched_filled\sao_tome_data_strm3_stitched_filled_d8_map.html"     >São Tomé and Príncipe STRM3: Stitched → Filled   → D8</a></li>
-
-        <li><a href="dinf\filled_stitched\puerto_rico_data_strm3_filled_stitched_dinf_map.html">Puerto Rico STRM3:           Filled   → Stitched → D-Infinity</a></li>
-        <li><a href="dinf\stitched_filled\puerto_rico_data_strm3_stitched_filled_dinf_map.html">Puerto Rico STRM3:           Stitched → Filled   → D-Infinity</a></li>
-
-        <li><a href="dinf\filled_stitched\sao_tome_data_strm3_filled_stitched_dinf_map.html"   >São Tomé and Príncipe STRM3: Filled   → Stitched → D-Infinity</a></li>
-        <li><a href="dinf\stitched_filled\sao_tome_data_strm3_stitched_filled_dinf_map.html"   >São Tomé and Príncipe STRM3: Stitched → Filled   → D-Infinity</a></li>
+        <!-- Top‑level folder: dinf -->
+        <li>dinf
+        <ul>
+            <li>filled_stitched
+            <ul>
+                <li><a href="dinf/filled_stitched/puerto_rico_data_strm3_filled_stitched_dinf_map.html">
+                Puerto Rico STRM3: Filled → Stitched → D‑Infinity
+                </a></li>
+                <li><a href="dinf/filled_stitched/sao_tome_data_strm3_filled_stitched_dinf_map.html">
+                São Tomé and Príncipe STRM3: Filled → Stitched → D‑Infinity
+                </a></li>
+            </ul>
+            </li>
+            <li>stitched_filled
+            <ul>
+                <li><a href="dinf/stitched_filled/puerto_rico_data_strm3_stitched_filled_dinf_map.html">
+                Puerto Rico STRM3: Stitched → Filled → D‑Infinity
+                </a></li>
+                <li><a href="dinf/stitched_filled/sao_tome_data_strm3_stitched_filled_dinf_map.html">
+                São Tomé and Príncipe STRM3: Stitched → Filled → D‑Infinity
+                </a></li>
+            </ul>
+            </li>
+        </ul>
+        </li>
     </ul>
 </body>
 </html>
