@@ -1,59 +1,69 @@
 #!/bin/bash
 
-# Process each .hgt folder (folder and .hgt deleted after conversion)
+# convert_to_tif.sh
+# Converts all .hgt files in a given directory to .tif files.
+# Deletes the .hgt file after conversion.
+#
+# Usage: ./convert_to_tif.sh <directory_with_hgt_files>
+
+# Check if the user has provided a directory with hgt files
+if [ $# -ne 1 ]; then
+    echo
+    echo "Usage: $0 <directory_with_hgt_files>"
+    exit 1
+fi
+
+# Get the directory with hgt files
+data_dir="$1"
+base="$(basename "$data_dir")"
+
+# Determine the parent directory of the script
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+parent_dir="$(dirname "$script_dir")"
+
+# Create the target directory
+target_dir="$parent_dir/$base"
 
 
-# --- Dependency Check ---
-# if ! command -v gdal_translate &> /dev/null; then
-#     echo "GDAL is not installed. Please install it to continue."
-#     if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-#         echo "On Fedora/CentOS, you can install it with: sudo dnf install gdal gdal-libs"
-#         echo "On Debian/Ubuntu, you can install it with: sudo apt-get install gdal-bin"
-#     elif [[ "$OSTYPE" == "darwin"* ]]; then
-#         echo "On macOS, you can install it with Homebrew: brew install gdal"
-#     elif [[ "$OSTYPE" == "cygwin" ]] || [[ "$OSTYPE" == "msys" ]] || [[ "$OSTYPE" == "win32" ]]; then
-#         echo "On Windows, you can install it from https://trac.osgeo.org/osgeo4w/"
-#     fi
-#     exit 1
-# fi
+# TODO: Add dependency check
 
 
-DATA_DIR="../puerto_rico_data_strm3"
-shopt -s nullglob  # So *.hgt expands to nothing if no matches
+# Enable nullglob to expand *.hgt to nothing if no matches
+shopt -s nullglob
 
 # Get list of files
-hgt_files=("$DATA_DIR"/*.hgt)
+hgt_files=("$target_dir"/*.hgt)
 total=${#hgt_files[@]}
 
 if [ $total -eq 0 ]; then
-  echo "Done: No .hgt files found in $DATA_DIR."
-  exit 0
+    echo "Done: No .hgt files found in $target_dir."
+    exit 0
 fi
 
-echo
 echo "Found $total .hgt files to convert to .tif ..."
 
 count=1
 success=0
 for hgt_file in "${hgt_files[@]}"; do
-  tif_file="${hgt_file%.hgt}.tif"
+    tif_file="${hgt_file%.hgt}.tif"
 
-  echo
-  echo "[$count / $total] Converting $hgt_file → $tif_file ..."
+    echo
+    echo "[$count / $total] Converting $hgt_file → $tif_file ..."
   
-  gdal_translate "$hgt_file" "$tif_file"
+    gdal_translate "$hgt_file" "$tif_file"
 
-  if [ $? -eq 0 ]; then
-    echo "Success: Converted file to .tif - Deleting $hgt_file"
-    rm -f "$hgt_file"
-    ((success++))
-  else
-    echo "ERROR: Conversion Failed for $hgt_file — NOT deleting"
-  fi
+    if [ $? -eq 0 ]; then
+        echo "Success: Converted file to .tif - Deleting $hgt_file"
+        rm -f "$hgt_file"
+        ((success++))
+    else
+        echo "ERROR: Conversion Failed for $hgt_file — NOT deleting"
+    fi
 
-  ((count++))
+    ((count++))
 done
 
-echo
-echo "Done: Converted [$success / $total] files."
-echo
+if [ $total -gt 0 ]; then
+    echo
+    echo "Done: Converted [$success / $total] files."
+fi
