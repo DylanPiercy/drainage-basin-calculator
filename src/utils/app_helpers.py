@@ -112,14 +112,23 @@ def run_data_processing(stitch_first: bool, region_name: str) -> Path:
     from data_processing import fill_dems, stitch_tiles
 
     raw_tiles = _get_raw_dems()
+
     if stitch_first:
         # 1) Stitch the raw tiles together
         stitched_DEM = stitch_tiles(raw_tiles, region_name)
         if stitched_DEM is None:
             raise ValueError("[EXITING]: Stitching failed")
 
+        # If the dataset is global, pad and crop for longitude only,
+        # otherwise don't pad or crop (as no neighbours will exist)
+        pad_crop = False
+        pad_crop_long = False
+
+        if p.DATA_DIR.name == "global_data_strm3":
+            pad_crop_long = True
+
         # 2) Fill depressions in DEM
-        filled_tiles = fill_dems([stitched_DEM])
+        filled_tiles = fill_dems([stitched_DEM], pad_crop=pad_crop, pad_crop_long=pad_crop_long)
 
         # Set the tile for the D-algorithm (the first as the list is only one)
         tile_for_d_alg = filled_tiles[0]

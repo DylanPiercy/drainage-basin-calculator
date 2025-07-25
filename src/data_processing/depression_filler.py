@@ -8,7 +8,7 @@ from .df_helpers import (init_wbt, check_existence, pad_dem, save_padded_dem,
 
 
 def _fill_single_dem(dem_path: Path, wbt: whitebox.WhiteboxTools,
-                    pad_crop: bool = False, pad_crop_long: bool = False) -> Path | None:
+                    pad_crop: bool = True, pad_crop_long: bool = False) -> Path | None:
     """
     Fills depressions in a single DEM file using padding from neighbours.
     If padding and cropping (pad_crop)is enabled, the DEM is padded, saved to a temporary file,
