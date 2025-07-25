@@ -54,5 +54,4 @@ done
 if [ $total -gt 0 ]; then
   echo
   echo "Done: Unzipped [$unzipped / $total] files."
-  echo
 fi
