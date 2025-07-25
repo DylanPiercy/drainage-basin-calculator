@@ -25,7 +25,7 @@ def main():
 
     # Choose the dataset
     try:
-        choose_dataset()
+        dataset_choice = choose_dataset()
     except (KeyboardInterrupt, ValueError) as e:
         print(f"{e}")
         return
@@ -39,6 +39,11 @@ def main():
 
     # Choose the outlet threshold
     choose_outlet_threshold()
+
+    # Download the dataset if it is not already downloaded
+    if not p.check_ds_downloaded(dataset_choice):
+        from downloader import download_dataset
+        download_dataset(dataset_choice)
 
     print("\n\n[DBC]: Starting Drainage Basin Calculator...\n")
 

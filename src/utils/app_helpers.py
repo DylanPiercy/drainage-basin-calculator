@@ -22,7 +22,7 @@ def set_dataset_path(choice: str):
     return True
 
 
-def choose_dataset():
+def choose_dataset() -> str:
     """
     The user chooses the dataset.
     """
@@ -34,9 +34,12 @@ def choose_dataset():
         raise KeyboardInterrupt("\n[DBC]: Exiting...\n")
     elif dataset_choice == "8":
         print("\n[DBC]: Using Custom Dataset: {p.DATA_DIR.name}\n")
+        return dataset_choice
     else:
         if not set_dataset_path(dataset_choice):
             raise ValueError("[DBC]: Exiting...\n")
+
+    return dataset_choice
 
 
 def choose_pipeline_order() -> tuple[bool, bool, bool]:
