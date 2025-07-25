@@ -4,7 +4,7 @@ __init__.py
 Contains the main function to compute the D-infinity flow algorithm.
 """
 
-from .d_infinity import compute_d_inf
+from .dinf_manager import compute_d_inf
 
 __all__ = [
     "compute_d_inf"

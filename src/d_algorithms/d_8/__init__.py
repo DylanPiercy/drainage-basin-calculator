@@ -4,7 +4,7 @@ __init__.py
 Contains the main function to compute D8 flow algorithm.
 """
 
-from .d_8 import compute_d8
+from .d8_manager import compute_d8
 
 __all__ = [
     "compute_d8"
