@@ -77,7 +77,7 @@ def choose_outlet_threshold():
     The user chooses the outlet threshold.
     """
     outlet_threshold = set_outlet_threshold()
-    if outlet_threshold is not 0:
+    if outlet_threshold != 0:
         import utils.constants as c
         c.OUTLET_THRESHOLD = outlet_threshold
 
