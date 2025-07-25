@@ -104,6 +104,7 @@ fetch_urls() {
         setup_auth_wget
 
         for url in "${urls[@]}"; do
+            echo && echo
             echo "Downloading: $url"
             filename="${url##*/}"
             stripped="${filename%%\?*}"
@@ -142,4 +143,4 @@ echo "Preparing to download files into directory: $output_dir" && echo
 prompt_credentials
 fetch_urls "$urls_file" "$output_dir"
 
-echo && echo "All downloads complete! Saved to: $output_dir" && echo
+echo && echo "All downloads complete! Saved to: $output_dir"
