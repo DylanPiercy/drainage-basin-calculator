@@ -85,5 +85,5 @@ def convert_ds(dataset_name: str, dataset_folder: str):
     Convert the dataset to GeoTIFF format.
     """
     print(f"[Downloader]: Preparing to convert dataset '{dataset_name}' to GeoTIFF format...\n")
-    _run_script("convert", [dataset_folder])
+    _run_script("convert_to_tif", [dataset_folder])
     print(f"\n[Downloader]: Converted dataset '{dataset_name}' to GeoTIFF format")
