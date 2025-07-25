@@ -84,7 +84,7 @@ def select_dataset() -> str:
     return choice
 
 
-def select_pipeline_order():
+def select_pipeline_order() -> str:
     """
     The user can choose between four predefined pipeline orders, or exit the program.
     """
