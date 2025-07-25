@@ -21,3 +21,6 @@ pip freeze > requirements.txt
 
 # Install library to convert .hgt to .tif
 sudo dnf install gdal gdal-libs
+
+# Teaching Server
+https://dp218.teaching.cs.st-andrews.ac.uk/
