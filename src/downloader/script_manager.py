@@ -51,4 +51,4 @@ def manage_dataset(dataset_choice: str):
             "Please delete the dataset folder and try again."
             )
 
-    print("[Downloader]: Done!\n")
+    print("[Downloader]: Done!")
