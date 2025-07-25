@@ -55,20 +55,19 @@ def choose_pipeline_order() -> tuple[bool, bool, bool]:
     # By default, stitch before filling
     stitch_first = True
 
-    # Handle the pipeline order choice
-    match pipeline_choice:
-        case "1":
-            to_use_d8 = True
-            stitch_first = False
-        case "2":
-            to_use_d8 = True
-        case "3":
-            to_use_dinf = True
-            stitch_first = False
-        case "4":
-            to_use_dinf = True
-        case "5":
-            raise KeyboardInterrupt("\n[DBC]: Exiting...\n")
+    # Handle the pipeline order choice (designed for python 3.9 so cannot use 'match')     
+    if pipeline_choice == "1":
+        to_use_d8 = True
+        stitch_first = False
+    elif pipeline_choice == "2":
+        to_use_d8 = True
+    elif pipeline_choice == "3":
+        to_use_dinf = True
+        stitch_first = False
+    elif pipeline_choice == "4":
+        to_use_dinf = True
+    else:
+        raise KeyboardInterrupt("\n[DBC]: Exiting...\n")
 
     return to_use_d8, to_use_dinf, stitch_first
 
@@ -78,7 +77,7 @@ def choose_outlet_threshold():
     The user chooses the outlet threshold.
     """
     outlet_threshold = set_outlet_threshold()
-    if outlet_threshold is not None:
+    if outlet_threshold is not 0:
         import utils.constants as c
         c.OUTLET_THRESHOLD = outlet_threshold
 

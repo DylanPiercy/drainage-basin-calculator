@@ -103,7 +103,7 @@ def select_pipeline_order():
     return choice
 
 
-def set_outlet_threshold() -> int | None:
+def set_outlet_threshold() -> int:
     """
     Set the outlet threshold for the D-algorithm.
     """
@@ -115,11 +115,11 @@ def set_outlet_threshold() -> int | None:
             while True:
                 value = input("\nEnter the outlet threshold for the D-algorithm (Default: 300, Min: 50): ")
                 if value == "n":
-                    return None
+                    return 0
                 if value.isdigit() and int(value) > 50:
                     return int(value)
                 print("Invalid choice. Please enter a valid number greater than 50; or 'n' to cancel.")
         elif set_choice == "n":
-            return None
+            return 0
         else:
             print("Invalid choice. Please enter 'y' or 'n'.")
