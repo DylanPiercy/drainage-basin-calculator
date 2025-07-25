@@ -36,13 +36,13 @@ def select_dataset() -> str:
 
         # Print the dataset information
         mark = "✓" if downloaded else " "
-        line = f"{key}. [{mark}] {ds.name:<30}"
+        line = f"{key}. [{mark}] {ds.name:<35}"
         if downloaded:
             line += "  (downloaded)"
         else:
             line += (
-                f"  Raw: {ds.raw_size:.1f} GB | "
-                f"Processed: {ds.processed_size:.1f} GB | "
+                f"Raw: ~{ds.download_size:.1f} MB | "
+                f"Processed: ~{ds.processed_size:.1f} MB | "
                 f"ETA: ~{ds.estimated_time:.0f} min"
             )
         print(line)
