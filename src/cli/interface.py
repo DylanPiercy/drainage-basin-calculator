@@ -38,7 +38,7 @@ def select_dataset() -> str:
         mark = "✓" if downloaded else " "
         line = f"{key}. [{mark}] {ds.name:<35}"
         if downloaded:
-            line += "  (downloaded)"
+            line += "(downloaded)"
         else:
             line += (
                 f"Raw: ~{ds.download_size:.1f} MB | "
