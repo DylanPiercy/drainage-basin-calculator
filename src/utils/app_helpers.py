@@ -144,7 +144,6 @@ def run_data_processing(stitch_first: bool, region_name: str) -> Path:
         # 2) Stitch the filled tiles together
         stitched_DEM = stitch_tiles(filled_tiles, region_pipeline_name)
         if stitched_DEM is None:
-            print("[EXITING]: Stitching failed")
             raise ValueError("[EXITING]: Stitching failed")
 
         # Set the tile for the D-algorithm
