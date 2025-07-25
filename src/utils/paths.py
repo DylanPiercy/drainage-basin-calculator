@@ -34,21 +34,21 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="São Tomé and Príncipe",
         file_count=3,
         disk_size=8.3,
-        estimated_time=1.5,
+        estimated_time=0.2,
     ),
     "2": Dataset(
         folder="puerto_rico_data_strm3",
         name="Puerto Rico",
         file_count=8,
         disk_size=16.5,
-        estimated_time=1.5,
+        estimated_time=0.5,
     ),
     "3": Dataset(
         folder="great_britain_data_strm3",
         name="Great Britain",
         file_count=68,
         disk_size=190,
-        estimated_time=1.5,
+        estimated_time=3,
     ),
     "4": Dataset(
         folder="madagascar_data_strm3",
@@ -76,7 +76,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="Global",
         file_count=14297,
         disk_size=38500,
-        estimated_time=5.5,
+        estimated_time=330,
     ),
 }
 
