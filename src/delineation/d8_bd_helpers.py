@@ -8,12 +8,9 @@ import math
 import numpy as np
 
 from pathlib import Path
-from skimage.measure import find_contours
-from shapely.geometry import Polygon, mapping
-from shapely.ops import unary_union
-from collections import defaultdict
 from rasterio.transform import Affine
 from rasterio.crs import CRS
+
 
 from utils.constants import nbr_offsets, OUTLET_THRESHOLD, DATA_CELL_SIZE
 
@@ -154,6 +151,8 @@ def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outle
     Flood-fill upstream from outlet cells.
     This is a 1D array, where each element is the label of the basin that the cell belongs to.
     """
+    print(f"[Delineator]: Flood-filling {len(outlets)} basins... ")
+
     size = nrows * ncols
     labels = np.zeros(size, dtype=np.int32)
     label_id = 1
@@ -179,76 +178,3 @@ def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outle
         label_id += 1
 
     return labels.reshape((nrows, ncols))
-
-
-def polygonise_features(labels: np.ndarray, transform: Affine, crs: CRS,
-                        acc_dem: np.ndarray, outlets: list[int], ncols: int) -> tuple[int, dict]:
-    """
-    Polygonise the labeled array into GeoJSON features using 8-connectivity,
-    merging all polygons that share the same basin label and adding properties to each basin.
-    """
-    features = []
-    label_polygons = defaultdict(list)
-    unique_labels = np.unique(labels)
-
-    # Map from label to outlet indices.
-    label_to_outlet_accum = {}
-
-    # Build a map from label to all its outlet indices
-    if outlets is not None and ncols is not None:
-        outlet_label_map = defaultdict(list)
-
-        for out_idx in outlets:
-            i, j = divmod(out_idx, ncols)
-            label = labels[i, j]
-            if label != 0:
-                outlet_label_map[label].append((i, j))
-
-        # For each label, get the max accumulation at its outlets
-        for label, ij_list in outlet_label_map.items():
-            accs = [float(acc_dem[i, j]) for (i, j) in ij_list]
-            if accs:
-                label_to_outlet_accum[label] = max(accs)
-
-    for label_val in unique_labels:
-        if label_val == 0:
-            continue  # skip background
-
-        # Create a binary mask for this label
-        mask = labels == label_val
-
-        # Use 8-connectivity to trace the outline
-        contours = find_contours(mask.astype(np.uint8), level=0.5)
-
-        # Convert from (row, col) to (x, y) using transform
-        for contour in contours:
-            coords = [transform * (c[1], c[0]) for c in contour]
-            poly = Polygon(coords)
-            if poly.is_valid and poly.area > 0:
-                label_polygons[label_val].append(poly)
-
-    # Merge all polygons for each label
-    for label_val, poly_list in label_polygons.items():
-        merged_poly = unary_union(poly_list)
-
-        if merged_poly.is_valid and merged_poly.area > 0:
-            props = {'basin_id': int(label_val)}
-
-            if label_val in label_to_outlet_accum:
-                props['outlet_accum'] = float(label_to_outlet_accum[label_val])  # type: ignore
-                props['basin_area'] = round(float(label_to_outlet_accum[label_val] * (DATA_CELL_SIZE ** 2) / 1000000), 1)  # type: ignore
-
-            features.append({
-                'type': 'Feature',
-                'properties': props,
-                'geometry': mapping(merged_poly)
-            })
-
-    geojson = {
-        'type': 'FeatureCollection',
-        'crs': {'type': 'name', 'properties': {'name': crs.to_string()}},
-        'features': features
-    }
-    
-
-    return len(features), geojson

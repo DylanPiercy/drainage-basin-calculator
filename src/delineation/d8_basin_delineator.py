@@ -1,9 +1,15 @@
+"""
+d8_basin_delineator.py
+~ D8 Basin Delineator
+This module contains the main function for the D8 Basin Delineator.
+"""
 import json
 import numpy as np
 
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
 from .d8_bd_helpers import (load_geotiffs, reconstruct_receivers, identify_outlets,
-                        build_reverse_adjacency, flood_fill_upstream, polygonise_features)
+                            build_reverse_adjacency, flood_fill_upstream)
+from .polygoniser import polygonise_features_parallel
 
 
 def delineate_d8_basin(dir_tif, acc_tif, dem_name):
@@ -44,7 +50,7 @@ def delineate_d8_basin(dir_tif, acc_tif, dem_name):
     labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
 
     # Polygonise features
-    features_count, geojson = polygonise_features(labels, transform, crs, acc_dem, outlets, ncols)
+    geojson = polygonise_features_parallel(labels, transform, crs, acc_dem, outlets, ncols)
 
     # Ensure output directory exists
     BASINS_DIR.mkdir(parents=True, exist_ok=True)
