@@ -5,6 +5,7 @@ This module contains the polygoniser function for the the basin mapping process.
 """
 import os
 import numpy as np
+import tempfile
 
 from collections import defaultdict
 from shapely.ops import unary_union
@@ -15,7 +16,7 @@ from concurrent.futures import ProcessPoolExecutor
 from utils.constants import DATA_CELL_SIZE
 
 
-# Global variables for polygoniser worker
+# Worker side globals
 _poly_worker_labels = None
 _poly_worker_acc_dem = None
 _poly_worker_outlets = None
@@ -23,7 +24,13 @@ _poly_worker_ncols   = None
 _poly_worker_transform = None
 
 
-def _init_polygoniser_worker(labels, acc_dem, outlet_map, ncols, transform):
+def _init_polygoniser_worker(
+    labels_memmap_path: str,
+    acc_memmap_path: str,
+    outlet_map: dict[int, list[tuple[int,int]]],
+    ncols: int,
+    transform
+):
     """
     Called once per worker process to inject the large arrays & transform
     into module‐level globals, avoiding per‐task pickling.
@@ -32,20 +39,20 @@ def _init_polygoniser_worker(labels, acc_dem, outlet_map, ncols, transform):
     global _poly_worker_ncols, _poly_worker_transform
 
     # Set globals
-    _poly_worker_labels    = labels
-    _poly_worker_acc_dem   = acc_dem
+    _poly_worker_labels    = np.load(labels_memmap_path, mmap_mode='r')
+    _poly_worker_acc_dem   = np.load(acc_memmap_path, mmap_mode='r')
     _poly_worker_outlets   = outlet_map
     _poly_worker_ncols     = ncols
     _poly_worker_transform = transform
 
 
-def _polygonise_single_feature(label_val):
+def _polygonise_single_feature(label_val: int):
     """
     Process a single basin label into a GeoJSON feature.
     """
     # Build properties
     props = {'basin_id': int(label_val)}
-    if label_val in _poly_worker_outlets:
+    if _poly_worker_outlets is not None and label_val in _poly_worker_outlets:
         coords = _poly_worker_outlets[label_val]                                            # type: ignore
         props['outlet_accum'] = float(max(_poly_worker_acc_dem[i, j] for i, j in coords))   # type: ignore
         props['basin_area']   = round(props['outlet_accum'] * (DATA_CELL_SIZE**2) / 1e6, 1) # type: ignore
@@ -85,10 +92,17 @@ def polygonise_features_parallel(
     A parallel implementation of polygonising features,
     using a pool initialiser and a dynamic chunksize.
     """
-    # Build an outlet_map
-    outlet_map = defaultdict(list)
+    print(f"[Delineator] Polygonising features with {n_workers} workers")
 
-    # Add each outlet to the outlet_map
+    # Dump arrays to .npy memmap files
+    tmpdir     = tempfile.mkdtemp(prefix="basin_memmap_")
+    labels_fp  = os.path.join(tmpdir, "labels.npy")
+    acc_fp     = os.path.join(tmpdir, "acc.npy")
+    np.save(labels_fp, labels)
+    np.save(acc_fp,    acc_dem)
+
+    # Build outlet map
+    outlet_map = defaultdict(list)
     for out_idx in outlets:
         i, j = divmod(out_idx, ncols)
         lab = labels[i, j]
@@ -99,13 +113,13 @@ def polygonise_features_parallel(
     unique_labels = [int(lab) for lab in np.unique(labels) if lab != 0]
 
     # Calculate chunksize dynamically
-    chunksize = max(1, len(unique_labels) // n_workers) # type: ignore
+    chunksize = max(1, len(unique_labels) // (n_workers * 4)) # type: ignore
 
-    # Launch pool with initialiser
+    # Launch the process pool
     with ProcessPoolExecutor(
         max_workers=n_workers,
         initializer=_init_polygoniser_worker,
-        initargs=(labels, acc_dem, outlet_map, ncols, transform)
+        initargs=(labels_fp, acc_fp, outlet_map, ncols, transform)
     ) as exe:
         results = exe.map(_polygonise_single_feature, unique_labels, chunksize=chunksize)
         features = [feat for feat in results if feat]
