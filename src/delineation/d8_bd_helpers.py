@@ -12,7 +12,7 @@ from rasterio.transform import Affine
 from rasterio.crs import CRS
 
 
-from utils.constants import nbr_offsets, OUTLET_THRESHOLD, DATA_CELL_SIZE
+from utils.constants import nbr_offsets, OUTLET_THRESHOLD
 
 
 def load_geotiffs(dir_tif: Path, acc_tif: Path) -> \
