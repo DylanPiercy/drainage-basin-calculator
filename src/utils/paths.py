@@ -13,7 +13,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _PR_DATA = "puerto_rico_data_strm1"
 _ST_DATA = "sao_tome_data_strm1"
 
-# MODIFY THIS TO CHANGE THE CUSTOM DATASET
+# Custom dataset directory
 _CUSTOM_DATASET = "data"
 
 @dataclass(frozen=True)
@@ -55,21 +55,21 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="Madagascar",
         file_count=76,
         disk_size=210,
-        estimated_time=1.5,
+        estimated_time=3.2,
     ),
     "5": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=88,
         disk_size=250,
-        estimated_time=1.5,
+        estimated_time=3.5,
     ),
     "6": Dataset(
         folder="australia_data_strm3",
         name="Australia",
         file_count=839,
         disk_size=2350,
-        estimated_time=1.5,
+        estimated_time=30,
     ),
     "7": Dataset(
         folder="global_data_strm3",
