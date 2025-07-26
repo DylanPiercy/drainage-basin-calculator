@@ -11,13 +11,16 @@
   - [Virtual Environment Setup](#setup-virtual-environment)
   - [GDAL Library Install](#gdal-library-install)
   - [Script Configuration](#script-configuration)
+  - [Using a Custom Dataset](#using-a-custom-dataset)
 - [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
 
 ---
 
 ## Pre-Computed Maps on the Teaching Server
 
-If connected to University of St Andrews Eduroam, [pre-computed map outputs can be found here](https://dp218.teaching.cs.st-andrews.ac.uk/):
+The teaching server contains 
+
+If connected to University of St Andrews Eduroam WiFi the teaching server can be accessed [here](https://dp218.teaching.cs.st-andrews.ac.uk/)
 
 > <https://dp218.teaching.cs.st-andrews.ac.uk/>
 
@@ -66,13 +69,15 @@ pip install -r requirements.txt
 
 ### GDAL Library Install
 
-This section provides instructions for setting up GDAL (Geospatial Data Abstraction Library) and configuring scripts for automatic dataset download and processing.
+If you intend to use the interface to download datasets you must set up GDAL (Geospatial Data Abstraction Library).
+
+This section provides instructions for installing the GDAL Library which is required for converting ```.hgt``` files to GeoTIFF (```.tif```) files so that they can be processed by the calculator.
 
 ---
 
 #### 🪟 Windows GDAL Install
 
-##### Step 1.1: Install WSL
+**Step 1.1: Install WSL**
 
 > **💡 Note:** You will be prompted to create a user account during installation.
 
@@ -80,7 +85,7 @@ This section provides instructions for setting up GDAL (Geospatial Data Abstract
 wsl --install
 ```
 
-##### Step 1.2: Launch WSL
+**Step 1.2: Launch WSL**
 
 If the WSL terminal doesn't appear automatically, run:
 
@@ -88,61 +93,51 @@ If the WSL terminal doesn't appear automatically, run:
 wsl.exe
 ```
 
-##### Step 1.3: Verify Ubuntu Installation
+**Step 1.3: Verify Ubuntu Installation**
 
-Ubuntu is installed by default. Step 2 onwards assumes Ubuntu is being used.
+Ubuntu is installed by default. Step 2 onwards assumes Ubuntu is being used. Once you have confirmed Ubuntu is installed and running please continue to step 2.
 
-**WSL Distribution Management:**
+Follow these steps for WSL Distribution Management:
 
-- **List installed distributions:**
+```bash
+# List installed distributions
+wsl.exe --list --verbose
 
-  ```bash
-  wsl.exe --list --verbose
-  ```
+#View available distributions
+wsl.exe --list --online
 
-- **View available distributions:**
+# Install a specific distribution:**
+wsl.exe --install 'distro'
 
-  ```bash
-  wsl.exe --list --online
-  ```
+# Uninstall a distribution
+wsl.exe --unregister 'distro'
+```
 
-- **Install a specific distribution:**
-
-  ```bash
-  wsl.exe --install 'distro'
-  ```
-
-- **Uninstall a distribution:**
-
-  ```bash
-  wsl.exe --unregister 'distro'
-  ```
-
-##### Step 2: Update Package Manager
+**Step 2: Update Package Manager**
 
 ```bash
 sudo apt update -y
 ```
 
-##### Step 3: Install Required Dependencies
+**Step 3: Install Required Dependencies**
 
 ```bash
 sudo apt install -y software-properties-common
 ```
 
-##### Step 4: Add Universe Repository
+**Step 4: Add Universe Repository**
 
 ```bash
 sudo add-apt-repository universe
 ```
 
-##### Step 5: Install GDAL
+**Step 5: Install GDAL**
 
 ```bash
 sudo apt install -y gdal-bin libgdal-dev
 ```
 
-##### Step 6: Verify Installation
+**Step 6: Verify Installation**
 
 ```bash
 gdalinfo --version
@@ -168,37 +163,137 @@ sudo dnf install gdal gdal-libs
 
 ### Script Configuration
 
-> **💡 Note:** This section is only relevant if upon completion of the above section (GDAL install) the scripts return errors related to line endings or file format issues.
+This section is mainly relevant if upon completion of the GDAL Library install the scripts return line ending, file format or permissions errors.
 
-The scripts used for the automatic dataset downloading and processing require LF (Unix) line endings, but they often default to CRLF (Windows) line endings. Use the following commands to fix this:
+The scripts used for the automatic dataset downloading and processing require LF (Unix) line endings, but they often default to CRLF (Windows) line endings.
 
-#### 🪟 Windows (WSL)
+#### 🪟 Windows (WSL: Ubuntu) & 
 
 > **💡 Note:** In WSL, use `/mnt/c/.../scripts` instead of `C:\...\scripts`
 
 ```bash
+# Install dos2unix
 sudo apt install dos2unix
+
+# Navigate to the scripts directory
 cd drainage-basin-calculator/scripts
+
+# Convert all shell script line endings to Unix
 dos2unix *.sh
+
+# Make all of the scripts executable
+chmod +x *.sh
 ```
 
 #### 🐧 Linux
 
-##### Debian-based Distributions
+**Debian-based Distributions**
 
 ```bash
+# Install dos2unix
 sudo apt install -y dos2unix
+
+# Navigate to the scripts directory
 cd drainage-basin-calculator/scripts
+
+# Convert all shell script line endings to Unix
 dos2unix *.sh
+
+# Make all of the scripts executable
+chmod +x *.sh
 ```
 
-##### RPM-based Distributions
+**RPM-based Distributions**
 
 ```bash
+# Install dos2unix
 sudo dnf install -y dos2unix
+
+# Navigate to the scripts directory
 cd drainage-basin-calculator/scripts
+
+# Convert all shell script line endings to Unix
 dos2unix *.sh
+
+# Make all of the scripts executable
+chmod +x *.sh
 ```
+
+---
+
+### Using a Custom Dataset
+
+It is possible to use a custom dataset in an execution of this project.\
+This section will provide instructions on how to download a custom STRM1 or STRM 3 dataset from NASA Earthdata Search.
+
+> **💡 Note:** This project is designed to **ONLY** use NASA STRM1 or STRM3 based datasets.
+
+> **💡 Note:** For Windows a Unix based bash shell must be used when executing the scripts (Recommended: Git Bash)
+
+> **💡 Note:** An STRM1 based datasets will be 9 times larger than an STRM3 based dataset with the same granules, and will take substantially longer to process and produces results for than the STRM3 based datasets.
+
+**Step 1: Open the STRM1 or STRM3 Collection Page**
+
+**1.1:** Click the relevant link:
+
+[NASA Shuttle Radar Topography Mission Global 1 arc second V003 (STRM1)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003)
+
+> <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003>
+
+[NASA Shuttle Radar Topography Mission Global 3 arc second V003 (STRM3)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003)
+
+> <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003>
+
+**1.2:** Click the 'Data Access' button.
+
+**1.3:** Click the 'Download' button inline with 'Earthdata Search'.
+
+**1.4:** Click on the collection in the collections window.
+
+**Step 2: Select an area of the collection to download**
+
+> **💡 Note:** The collections are limited to 59° North and 56° South.
+
+Use the Spatial tool in the top left of the window to draw on the map.\
+This will allow you to select an area of the collection to download.\
+Individual tiles can then be removed from the selected ones if needed, by clicking on them in the map and clicking the cross symbol.
+
+> **💡 Note:** To see all of the tiles selected (for larger areas) please scroll down on the collections window until you see 'Showing ```x``` of ```x``` matching granules'.
+
+**Step 3: Create a download text file**
+
+- **3.1:** Click 'Download All' 
+- **3.2:** Click 'Download Data'
+- **3.3:** Wait for all of the granules to be retrieved then under the 'Download Files' tab, click 'save'.
+- **3.4:** Rename the downloaded txt to 'data'
+
+**Step 4: Run the Shell Scripts**
+
+> **💡 Note:** Please refer to the [GDAL Library Install](#gdal-library-install) and [Script Configuration](#script-configuration) sections.
+
+- **4.1:** Navigate to 'drainage-basin-calculator/scripts' and open a command prompt (Git Bash on Windows) window.
+  
+- **4.2** Run the download script:
+  
+    ```bash
+    ./download.sh <path-to-data.txt>
+    ```
+
+- **4.3** Run the unzip script:
+  
+    ```bash
+    ./unzip.sh data
+    ```
+
+- **4.4** Run the script to convert the files to GeoTIFFs
+
+    ```bash
+    ./convert_to_tif.sh data
+    ```
+
+**Step 5: Run the Drainage Basin Calculator**
+
+You can now run the drainage basin calculator, when prompted to select a dataset input option ```8``` to use the custom dataset.
 
 ---
 
