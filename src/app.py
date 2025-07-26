@@ -77,7 +77,7 @@ def main():
 
     finally:
         print("\n[DBC]: Execution complete")
-        print(f"[DBC]: Output maps saved to:\n   - {p.MAPS_DIR}\n")
+        print(f"[DBC]: If successful, output maps saved to:\n   - {p.MAPS_DIR}\n")
         print("[DBC]: Drainage Basin Calculator closing...\n\n")
 
 
