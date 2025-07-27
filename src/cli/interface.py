@@ -1,5 +1,5 @@
 """
-cli.py
+interface.py
 ~ Command Line Interface
 Contains functions to print output and get user input.
 """
@@ -49,8 +49,8 @@ def select_dataset() -> str:
 
     # Print the custom dataset option
     custom_exists = (DATA_DIR).is_dir()
-    custom_count = len(list(DATA_DIR.glob("*.tif")))
-    mark = "✓" if custom_exists and custom_count > 0 else " "
+    custom_count = len(list(DATA_DIR.glob("*.tif"))) > 0
+    mark = "✓" if custom_exists and custom_count else " "
     line = f"8. [{mark}] I have set a Custom Dataset (read the README.md for more information)"
     print(line)
 
