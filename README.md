@@ -13,6 +13,7 @@
   - [Script Configuration](#script-configuration)
   - [Using a Custom Dataset](#using-a-custom-dataset)
 - [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
+- [Expected Run Times](#expected-run-times)
 
 ---
 
@@ -23,6 +24,70 @@ The teaching server contains
 If connected to University of St Andrews Eduroam WiFi the teaching server can be accessed [here](https://dp218.teaching.cs.st-andrews.ac.uk/)
 
 > <https://dp218.teaching.cs.st-andrews.ac.uk/>
+
+### Run Times and Thresholds
+
+This section notes the run times for each of the datasets available to download (the results of these executions can be found on the teaching server. It also lists the thresholds used for each of the datasets and the output details.
+It lists the run times for each D-algorithm and each pipeline for that algorithm.
+The run time is in minutes and does not include the download time (this can be found in the command line interface).
+
+These times are based on run times from a Desktop PC running Windows 11. Below are the PC specs:
+
+- **CPU: AMD Ryzen 5 7600X 6-Core Processor**
+- **RAM: 32GB 6000MHz CL60 Corsair Vengence**
+- **SSD: Samsung 980 PRO 1TB**
+
+#### D8
+
+**Filled then Stitched**
+
+| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------  | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 0.3      | 66                | 12,401           | 300              | 300             |
+| Puerto Rico           | 0.5      | 200               | 112,599          | 300              | 300             |
+| Great Britain         | 22       | 3953              | 2,149,909        | 300              | 3500            |
+| Madagascar            | 17.2     | 1679              | 6,853,852        | 300              | 3500            |
+| UK and Ireland        | 33       | 5071              | 2,091,136        | 300              | 3500            |
+| Australia             | -        |                   |                  |                  |                 |
+| Global                | -        |                   |                  |                  |                 |
+
+**Stitched then Filled**
+
+| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------  | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 0.3      | 66                | 12,401           | 300              | 300             |
+| Puerto Rico           | 0.7      | 197               | 112,462          | 300              | 300             |
+| Great Britain         | 68       | 3765              | 2,373,113        | 300              | 3500            |
+| Madagascar            | 33       | 1308              | 7,137,463        | 300              | 3500            |
+| UK and Ireland        | -        |                   |                  | 300              | 3500            |
+| Australia             | -        |                   |                  |                  |                 |
+| Global                | -        |                   |                  |                  |                 |
+
+#### D-Infinity
+
+**Filled then Stitched**
+
+| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------  | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | -        |                   |                  |                  |                 |
+| Puerto Rico           | -        |                   |                  |                  |                 |
+| Great Britain         | -        |                   |                  |                  |                 |
+| Madagascar            | -        |                   |                  |                  |                 |
+| UK and Ireland        | -        |                   |                  |                  |                 |
+| Australia             | -        |                   |                  |                  |                 |
+| Global                | -        |                   |                  |                  |                 |
+
+**Stitched then Filled**
+
+| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------  | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | -        |                   |                  |                  |                 |
+| Puerto Rico           | -        |                   |                  |                  |                 |
+| Great Britain         | -        |                   |                  |                  |                 |
+| Madagascar            | -        |                   |                  |                  |                 |
+| UK and Ireland        | -        |                   |                  |                  |                 |
+| Australia             | -        |                   |                  |                  |                 |
+| Global                | -        |                   |                  |                  |                 |
 
 ---
 
@@ -315,29 +380,5 @@ drainage_env\Scripts\activate     # Windows
 # Run the main processing script
 python scripts/process_drainage_basin.py
 ```
-
----
-
-## 🔧 Troubleshooting
-
-### Common Issues
-
-**❌ GDAL not found:**
-
-```bash
-# Verify GDAL installation
-gdalinfo --version
-```
-
-**❌ Permission denied errors:**
-
-```bash
-# Make scripts executable (Linux/MacOS)
-chmod +x scripts/*.sh
-```
-
-**❌ Line ending errors:**
-
-- Follow the [Script Configuration](#script-configuration) section above
 
 ---
