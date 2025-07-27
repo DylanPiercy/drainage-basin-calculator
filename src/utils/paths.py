@@ -55,14 +55,14 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="Madagascar",
         file_count=76,
         disk_size=210,
-        estimated_time=3.2,
+        estimated_time=3.1,
     ),
     "5": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=88,
         disk_size=250,
-        estimated_time=3.5,
+        estimated_time=3.3,
     ),
     "6": Dataset(
         folder="australia_data_strm3",
