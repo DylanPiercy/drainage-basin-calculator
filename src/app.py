@@ -3,6 +3,7 @@ app.py
 ~ Main application file.
 This module contains the main function to run the Drainage Basin Calculator.
 """
+import time
 import utils.paths as p
 
 from cli import print_begin
@@ -20,6 +21,9 @@ def main():
     """
     Main function to run the Drainage Basin Calculator.
     """
+    # Set the success flag to True initially
+    success = True
+
     # Print the welcome message
     print_begin()
 
@@ -28,6 +32,7 @@ def main():
         dataset_choice = choose_dataset()
     except (KeyboardInterrupt, ValueError) as e:
         print(f"{e}")
+        success = False
         return
 
     # Choose the pipeline order
@@ -35,10 +40,14 @@ def main():
         to_use_d8, to_use_dinf, stitch_first = choose_pipeline_order()
     except KeyboardInterrupt as e:
         print(f"{e}")
+        success = False
         return
 
     # Choose the outlet threshold
     choose_outlet_threshold()
+
+    # Record start time
+    start_time = time.time()
 
     # Download the dataset if it is not already downloaded (aslong as it isnt a custom dataset)
     if dataset_choice != "8":
@@ -48,6 +57,7 @@ def main():
                 manage_dataset(dataset_choice)
         except (EnvironmentError, FileNotFoundError, RuntimeError, ValueError) as e:
             print(f"{e}")
+            success = False
             return
 
     print("\n\n[DBC]: Starting Drainage Basin Calculator...\n")
@@ -73,11 +83,22 @@ def main():
     
     except (KeyboardInterrupt, ValueError, Exception) as e:
         print(f"{e}")
+        success = False
         return
 
     finally:
-        print("\n[DBC]: Execution complete")
-        print(f"[DBC]: If successful, output maps saved to:\n   - {p.MAPS_DIR}\n")
+        # Compute elapsed time
+        elapsed = time.time() - start_time
+
+        # Print the final messages based on success or failure
+        if not success:
+            print("\n[DBC]: Execution failed. Please check the error messages above.")
+            print(f"[DBC]: Total execution time: {elapsed:.2f} seconds.\n")
+        else:
+            print("\n[DBC]: Execution finished.")
+            print(f"[DBC]: Total execution time: {elapsed:.2f} seconds.")
+            print(f"[DBC]: Output maps saved to:\n   - {p.MAPS_DIR}\n")
+        
         print("[DBC]: Drainage Basin Calculator closing...\n\n")
 
 
