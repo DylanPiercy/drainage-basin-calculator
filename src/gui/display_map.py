@@ -1,5 +1,12 @@
+"""
+display_map.py
+~ Display GUI Map
+This module contains functions to create and display a Folium map with various layers.
+"""
 import folium
+
 from pathlib import Path
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
 from .map_creation import (create_folium_map, setup_out_path,
@@ -46,13 +53,33 @@ def create_master_map(dem_path: Path,
     
     print(f"[Mapper]: Mapping from provided files:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
 
-    # Create all individual layers safely
-    elevation_layer, map_bounds = _create_layer_safely(create_elevation_layer, dem_path)
+    # Set tasks with their respective functions and arguments
+    tasks = [
+        ("elevation", create_elevation_layer,    (dem_path,)),
+        ("direction", create_dir_layer,          (dir_path,)),
+        ("accumulation", create_acc_layer,       (acc_path,)),
+        ("basins",     create_basins_layer,      (basins_path,)),
+    ]
+
+    results: dict[str, tuple] = {}
+    with ThreadPoolExecutor(max_workers=len(tasks)) as exe:
+        futures = {
+            exe.submit(_create_layer_safely, fn, *args): name
+            for name, fn, args in tasks
+            if args[0] is not None
+        }
+        for fut in as_completed(futures):
+            name = futures[fut]
+            layer, bounds = fut.result()
+            results[name] = (layer, bounds)
+
+    # Pull out elevation first to get the map bounds
+    elevation_layer, map_bounds = results["elevation"]
     if map_bounds is None:
-        raise ValueError("[Mapper]: ERROR - Map creation failed, could not determine map bounds.")
-    direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
-    accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
-    basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
+        raise ValueError("[Mapper]: ERROR - could not determine map bounds.")
+    direction_layer, _   = results.get("direction",    (None, None))
+    accumulation_layer, _= results.get("accumulation", (None, None))
+    basins_layer, _      = results.get("basins",       (None, None))
 
     # Create the base map
     map = create_folium_map(bounds=map_bounds)
