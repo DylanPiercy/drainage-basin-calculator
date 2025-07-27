@@ -10,3 +10,4 @@ folium
 scipy
 pillow
 matplotlib
+scikit-image
