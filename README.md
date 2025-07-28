@@ -6,14 +6,29 @@
 
 ## 📋 Table of Contents
 
-- [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
-- [Project Setup](#project-setup)
-  - [Virtual Environment Setup](#setup-virtual-environment)
-  - [GDAL Library Install](#gdal-library-install)
-  - [Script Configuration](#script-configuration)
-  - [Using a Custom Dataset](#using-a-custom-dataset)
-- [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
-- [Expected Run Times](#expected-run-times)
+- [🗺️ Drainage Basin Calculator](#️-drainage-basin-calculator)
+  - [📋 Table of Contents](#-table-of-contents)
+  - [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
+    - [Run Times and Thresholds](#run-times-and-thresholds)
+      - [D8](#d8)
+      - [D-Infinity](#d-infinity)
+  - [Project Setup](#project-setup)
+    - [Prerequisites](#prerequisites)
+    - [Setup Virtual Environment](#setup-virtual-environment)
+      - [Step 1: Create the virtual environment](#step-1-create-the-virtual-environment)
+      - [Step 2: Activate the virtual environment](#step-2-activate-the-virtual-environment)
+      - [Step 3: Install dependencies](#step-3-install-dependencies)
+    - [GDAL Library Install](#gdal-library-install)
+      - [🪟 Windows GDAL Install](#-windows-gdal-install)
+      - [🐧 Linux GDAL Install](#-linux-gdal-install)
+        - [Debian-based Distributions (Ubuntu, Debian, etc.)](#debian-based-distributions-ubuntu-debian-etc)
+        - [RPM-based Distributions (Fedora, CentOS, RHEL, etc.)](#rpm-based-distributions-fedora-centos-rhel-etc)
+    - [Script Configuration](#script-configuration)
+      - [🪟 Windows (WSL: Ubuntu) \&](#-windows-wsl-ubuntu-)
+      - [🐧 Linux](#-linux)
+    - [Using a Custom Dataset](#using-a-custom-dataset)
+  - [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
+    - [Basic Usage](#basic-usage)
 
 ---
 
