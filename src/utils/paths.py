@@ -69,7 +69,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="Australia",
         file_count=839,
         disk_size=2350,
-        estimated_time=30,
+        estimated_time=6.25,
     ),
     "7": Dataset(
         folder="global_data_strm3",
