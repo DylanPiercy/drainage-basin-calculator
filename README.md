@@ -45,9 +45,9 @@ These times are based on run times from a Desktop PC running Windows 11. Below a
 | --------              | -------  | --------          | -------          | --------         | -------         |
 | São Tomé and Príncipe | 0.3      | 66                | 12,401           | 300              | 300             |
 | Puerto Rico           | 0.5      | 200               | 112,599          | 300              | 300             |
-| Great Britain         | 22       | 3953              | 2,149,909        | 300              | 3500            |
+| Great Britain         | 22       | 3943              | 2,294,311        | 300              | 3500            |
 | Madagascar            | 17.2     | 1679              | 6,853,852        | 300              | 3500            |
-| UK and Ireland        | 33       | 5071              | 2,091,136        | 300              | 3500            |
+| UK and Ireland        | 34.5     | 5175              | 2,097,917        | 300              | 3500            |
 | Australia             | -        |                   |                  |                  |                 |
 | Global                | -        |                   |                  |                  |                 |
 
@@ -59,7 +59,7 @@ These times are based on run times from a Desktop PC running Windows 11. Below a
 | Puerto Rico           | 0.7      | 197               | 112,462          | 300              | 300             |
 | Great Britain         | 68       | 3765              | 2,373,113        | 300              | 3500            |
 | Madagascar            | 33       | 1308              | 7,137,463        | 300              | 3500            |
-| UK and Ireland        | -        |                   |                  | 300              | 3500            |
+| UK and Ireland        | 101      | 4911              | 2,403,586        | 300              | 3500            |
 | Australia             | -        |                   |                  |                  |                 |
 | Global                | -        |                   |                  |                  |                 |
 
