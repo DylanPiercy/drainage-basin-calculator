@@ -384,16 +384,16 @@ You can now run the drainage basin calculator, when prompted to select a dataset
 Once you have completed the setup process, you can run the drainage basin calculator:
 
 ```bash
-# Navigate to your project directory
+# Navigate to the project directory
 cd drainage-basin-calculator
 
-# Activate your virtual environment (if not already active)
+# Activate the virtual environment (if not already active)
 source drainage_env/bin/activate  # Linux/MacOS
 # or
 drainage_env\Scripts\activate     # Windows
 
-# Run the main processing script
-python scripts/process_drainage_basin.py
+# Run the main python file
+python src/app.py
 ```
 
 ---
