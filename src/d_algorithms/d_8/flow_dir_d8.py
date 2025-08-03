@@ -21,8 +21,6 @@ def _calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, c
     r_rows = np.full((nrows, ncols), -1, dtype=np.int32) # receiver rows
     r_cols = np.full((nrows, ncols), -1, dtype=np.int32) # receiver columns
 
-    # TODO: Iterate over border cells but make sure to only examine the neighbours a cell has.
-
     # Iterate over interior cells (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows-1):
         for j in range(1, ncols-1):
