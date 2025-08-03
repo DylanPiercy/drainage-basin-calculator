@@ -37,20 +37,23 @@ def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float
             # Check primary receiver
             if r1_wts[i, j] > 0:
                 ri, rj = r1_rows[i, j], r1_cols[i, j]
-                # ADD THIS CHECK to ignore self-loops
+                # Check to ignore self-loops and ensure valid receiver
                 if (ri, rj) != (i, j) and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
                     inflow_count[ri, rj] += 1
             
             # Check secondary receiver
             if r2_wts[i, j] > 0:
                 ri, rj = r2_rows[i, j], r2_cols[i, j]
-                # ADD THIS CHECK to ignore self-loops
+                # Check to ignore self-loops and ensure valid receiver
                 if (ri, rj) != (i, j) and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
                     inflow_count[ri, rj] += 1
 
-    # Initialise queue with cells that have no inflow (sources)
-    queue = deque((i, j) for i in range(nrows) for j in range(ncols)
-                if inflow_count[i, j] == 0 and not mask[i, j])
+    # Initialize queue with cells that have no inflow (sources)
+    queue = deque()
+    for i in range(nrows):
+        for j in range(ncols):
+            if not mask[i, j] and inflow_count[i, j] == 0:
+                queue.append((i, j))
 
     # Propagate flow downstream in topological order
     while queue:
@@ -62,10 +65,12 @@ def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float
                             (r2_rows[i, j], r2_cols[i, j], r2_wts[i, j])]:
 
             # Check if the receiver is valid and has a weight
-            if w > 0 and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
+            if (w > 0 and 0 <= ri < nrows and 0 <= rj < ncols and 
+                not mask[ri, rj] and (ri != i or rj != j)):
                 acc[ri, rj] += flow * w
                 inflow_count[ri, rj] -= 1
 
+                # Add to queue when all inflows are processed
                 if inflow_count[ri, rj] == 0:
                     queue.append((ri, rj))
 
