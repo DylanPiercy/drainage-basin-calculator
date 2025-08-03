@@ -15,7 +15,7 @@ from .polygoniser import polygonise_features_parallel
 
 def delineate_basins(dir_tif: Path, acc_tif: Path, dem_name: str, d_algorithm: str):
     """
-    Delineate a basin using precomputed D-Infinity flow-direction and accumulation TIFFs.
+    Delineate a basin using a given D-algorithm flow-direction and accumulation GeoTIFFs.
     """
 
     if d_algorithm == "d8":

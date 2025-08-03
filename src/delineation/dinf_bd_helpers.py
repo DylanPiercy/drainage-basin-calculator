@@ -9,7 +9,10 @@ import numpy as np
 from utils.constants import nbr_offsets, OUTLET_THRESHOLD
 
 
-def reconstruct_receivers_dinf(dir_dem):
+def reconstruct_receivers_dinf(dir_dem: np.ndarray) -> tuple:
+    """
+    Reconstruct the primary and secondary receivers for the D-Infinity algorithm.
+    """
     nrows, ncols = dir_dem.shape
     r1_rows, r1_cols = np.full_like(dir_dem, -1, dtype=int), np.full_like(dir_dem, -1, dtype=int)
     r2_rows, r2_cols = np.full_like(dir_dem, -1, dtype=int), np.full_like(dir_dem, -1, dtype=int)
@@ -31,8 +34,13 @@ def reconstruct_receivers_dinf(dir_dem):
     return r1_rows, r1_cols, r2_rows, r2_cols
 
 
-def identify_outlets_dinf(dir_dem, acc_dem, mask, r1_rows, r1_cols, r2_rows, r2_cols):
-    import math
+def identify_outlets_dinf(dir_dem: np.ndarray, acc_dem: np.ndarray, mask: np.ndarray,
+                        r1_rows: np.ndarray, r1_cols: np.ndarray, r2_rows: np.ndarray,
+                        r2_cols: np.ndarray) -> list:
+    """
+    Identify outlet cells as those whose flow receivers (both) lies outside the grid or on masked ground,
+    or are pits/flats with sufficient accumulation. Outlets must be above the OUTLET_THRESHOLD.
+    """
     nrows, ncols = dir_dem.shape
     outlets = []
 
@@ -75,7 +83,12 @@ def identify_outlets_dinf(dir_dem, acc_dem, mask, r1_rows, r1_cols, r2_rows, r2_
 
 
 
-def build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask):
+def build_reverse_adjacency_dinf(nrows: int, ncols: int, r1_rows: np.ndarray, r1_cols: np.ndarray,
+                                  r2_rows: np.ndarray, r2_cols: np.ndarray, mask: np.ndarray) -> list:
+    """
+    Build reverse adjacency list for upstream cells.
+    This is a list of lists, where each list contains the indices of all cells that flow into the cell at the index.
+    """
     size = nrows * ncols
     upstream = [[] for _ in range(size)]
 
