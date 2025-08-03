@@ -1,117 +1,80 @@
+"""
+flow_dir_dinf.py
+~ D-Infinity Flow Direction
+This module contains the D-Infinity flow direction algorithm.
+"""
 import math
 import numpy as np
 
 from numba import njit, prange
+
 from utils.constants import nbr_offsets
 
-
 @njit
-def _compute_plane_gradient(z0, dx1, dy1, z1, dx2, dy2, z2):
-    '''
-    Compute plane gradient in x and y direction given center and two neighbor elevations.
-    '''
-    det = dx1 * dy2 - dx2 * dy1
+def compute_dinf_gradient(dem: np.ndarray, i: int, j: int, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
+    """
+    Computes the gradient (slope and direction angle) using Horn's method over a 3x3 window.
+    """
+    z = dem[i-1:i+2, j-1:j+2]
 
-    if det == 0.0:
-        return 0.0, 0.0
+    # If any value in the window is nodata, mark as flat
+    if np.any(np.isnan(z)) or np.any(z == nodata):
+        return 0.0, np.nan
 
-    dz1 = z1 - z0
-    dz2 = z2 - z0
+    # Horn’s method: gradient in x and y
+    dzdx = ((z[0,2] + 2*z[1,2] + z[2,2]) - (z[0,0] + 2*z[1,0] + z[2,0])) / (nbr_offsets.shape[0] * cellsize_x)
+    dzdy = ((z[2,0] + 2*z[2,1] + z[2,2]) - (z[0,0] + 2*z[0,1] + z[0,2])) / (nbr_offsets.shape[0] * cellsize_y)
 
-    slope_x = (dy2 * dz1 - dy1 * dz2) / det
-    slope_y = (-dx2 * dz1 + dx1 * dz2) / det
+    # Compute slope magnitude
+    slope = math.hypot(dzdx, dzdy)
+    if slope == 0.0:
+        return 0.0, np.nan
 
-    return slope_x, slope_y
+    theta_rad = math.atan2(-dzdy, -dzdx)
+    theta_deg = (math.degrees(theta_rad) + 360) % 360
 
-
-@njit
-def _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, facet):
-    '''
-    Compute slope and angle for a given facet around cell (i,j).
-    Returns (slope, angle) or (-1.0, 0.0) if invalid.
-    '''
-    drow, dcol = nbr_offsets[facet]
-    facet2 = (facet + 1) & 7
-
-    drow2, dcol2 = nbr_offsets[facet2]
-
-    n1r, n1c = i + drow, j + dcol
-    n2r, n2c = i + drow2, j + dcol2
-
-    z0 = dem[i, j]
-    z1 = dem[n1r, n1c]
-    z2 = dem[n2r, n2c]
-
-    if z1 == nodata or z2 == nodata or math.isnan(z0):
-        return -1.0, 0.0
-
-    dx1 = dcol * cellsize_x
-    dy1 = -drow * cellsize_y
-    dx2 = dcol2 * cellsize_x
-    dy2 = -drow2 * cellsize_y
-
-    slope_x, slope_y = _compute_plane_gradient(z0, dx1, dy1, z1, dx2, dy2, z2)
-    slope = math.hypot(slope_x, slope_y)
-
-    math_angle = math.degrees(math.atan2(-slope_y, -slope_x))
-
-    # Convert the mathematical angle (0° = East) to a compass angle
-    # (0° = North) to match the nbr_offsets convention.
-    angle = (450.0 - math_angle) % 360.0
-
-    return slope, angle
+    return slope, theta_deg
 
 
 @njit
-def _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts, i, j):
-    '''
-    Given best angle at (i,j), assign primary and secondary receiver cells and weights.
-    '''
-    best_angle = angles[i, j]
+def get_dinf_receivers(i: int, j: int, angle: float) -> tuple:
+    """
+    Determines the two receiver neighbours and weights based on flow angle.
+    Returns:
+        - primary (row, col), weight
+        - secondary (row, col), weight
+    """
+    # Convert angle to clockwise from north, 0–359
+    sector = angle / 45.0
+    facet = int(sector) % 8
+    frac = sector - facet
 
-    # If the best angle is NaN, no valid flow direction was found.
-    if math.isnan(best_angle):
-        # Self-receive for pits/flats
-        r1_rows[i, j] = i
-        r1_cols[i, j] = j
-        r1_wts[i, j]  = 1.0
-        r2_rows[i, j] = i
-        r2_cols[i, j] = j
-        r2_wts[i, j]  = 0.0
-        return
-
-    # Determine the facet and split weights based on the best angle
-    facet = int(best_angle // 45.0) & 7
     drow1, dcol1 = nbr_offsets[facet]
+    drow2, dcol2 = nbr_offsets[(facet + 1) % 8]
 
-    facet2 = (facet + 1) & 7
-    drow2, dcol2 = nbr_offsets[facet2]
-
-    frac = (best_angle % 45.0) / 45.0
+    r1 = (i + drow1, j + dcol1)
+    r2 = (i + drow2, j + dcol2)
     w1 = 1.0 - frac
     w2 = frac
 
-    # Assign values to the receiver arrays
-    r1_rows[i, j] = i + drow1
-    r1_cols[i, j] = j + dcol1
-    r1_wts[i, j]  = w1
-    r2_rows[i, j] = i + drow2
-    r2_cols[i, j] = j + dcol2
-    r2_wts[i, j]  = w2
+    return r1, w1, r2, w2
 
 
 @njit(parallel=True)
-def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
+def calc_flow_direction_dinf(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
     """
-    Numba-parallel D-infinity flow direction calculation.
-    This revised version directly checks the 8 neighbor drops for robustness.
+    Full D-Infinity flow direction with an uphill sanity check.
+    Computes direction angle and receivers, overriding D-inf result if it points uphill.
     """
     nrows, ncols = dem.shape
+
     angles = np.full((nrows, ncols), np.nan, dtype=np.float64)
-    r1_rows, r1_cols = np.full((nrows, ncols), -1, dtype=np.int32), np.full((nrows, ncols), -1, dtype=np.int32)
-    r1_wts = np.zeros((nrows, ncols), dtype=np.float32)
-    r2_rows, r2_cols = np.full((nrows, ncols), -1, dtype=np.int32), np.full((nrows, ncols), -1, dtype=np.int32)
-    r2_wts = np.zeros((nrows, ncols), dtype=np.float32)
+    r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)
+    r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)
+    r1_wts  = np.zeros((nrows, ncols), dtype=np.float32)
+    r2_rows = np.full((nrows, ncols), -1, dtype=np.int32)
+    r2_cols = np.full((nrows, ncols), -1, dtype=np.int32)
+    r2_wts  = np.zeros((nrows, ncols), dtype=np.float32)
 
     for i in prange(1, nrows - 1):
         for j in range(1, ncols - 1):
@@ -119,48 +82,58 @@ def _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata):
             if z0 == nodata or math.isnan(z0):
                 continue
 
-            # Find the steepest slope among the 8 neighbors
-            max_slope = 0.0
-            flow_angle = -1.0
+            slope, angle = compute_dinf_gradient(dem, i, j, nodata, cellsize_x, cellsize_y)
+            
+            use_d8_escape = True
 
-            # Check all 8 neighbors to find the steepest downward slope
-            for k in range(8):
-                di, dj = nbr_offsets[k]
-                ni, nj = i + di, j + dj
-                z_neighbor = dem[ni, nj]
+            if slope > 0 and not math.isnan(angle):
+                (r1, w1, r2, w2) = get_dinf_receivers(i, j, angle)
 
-                if z_neighbor == nodata or math.isnan(z_neighbor):
-                    continue
-                
-                # Calculate drop over distance (slope)
-                dist = math.hypot(dj * cellsize_x, -di * cellsize_y)
-                slope = (z0 - z_neighbor) / dist
+                z_r1_safe = dem[r1[0], r1[1]] if 0 <= r1[0] < nrows and 0 <= r1[1] < ncols else nodata
+                z_r2_safe = dem[r2[0], r2[1]] if 0 <= r2[0] < nrows and 0 <= r2[1] < ncols else nodata
 
-                if slope > max_slope:
-                    max_slope = slope
-                    # If flow is along a cardinal/diagonal, angle is exact
-                    flow_angle = float(k * 45.0)
+                r1_is_uphill = z_r1_safe > z0 if z_r1_safe != nodata else True
+                r2_is_uphill = z_r2_safe > z0 if z_r2_safe != nodata else True
 
-            # If a downward slope was found, determine the D-infinity angle
-            if max_slope > 0:
-                # This part is simplified for clarity, using the steepest facet
-                # but could be expanded to a more complex D-infinity calculation if needed.
-                slope, angle = _evaluate_facet(dem, cellsize_x, cellsize_y, nodata, i, j, int(flow_angle / 45.0) % 8)
-                if slope > 0:
-                    angles[i, j] = angle
-                else: # Fallback for complex flat areas
-                    angles[i, j] = np.nan
-            else:
-                angles[i, j] = np.nan  # Pit or flat
+                if not r1_is_uphill and not r2_is_uphill:
+                    # Both receivers are valid. Use D-infinity split.
+                    angles[i, j], use_d8_escape = angle, False
+                    r1_rows[i, j], r1_cols[i, j], r1_wts[i, j] = r1[0], r1[1], w1
+                    r2_rows[i, j], r2_cols[i, j], r2_wts[i, j] = r2[0], r2[1], w2
 
-            # Assign receivers based on the final angle
-            _assign_receivers(angles, r1_rows, r1_cols, r1_wts, r2_rows, r2_cols, r2_wts, i, j)
+                elif not r1_is_uphill and r2_is_uphill:
+                    # Only r1 is valid. Route all flow to r1.
+                    angles[i, j], use_d8_escape = angle, False
+                    r1_rows[i, j], r1_cols[i, j], r1_wts[i, j] = r1[0], r1[1], 1.0
+                    r2_rows[i, j], r2_cols[i, j], r2_wts[i, j] = i, j, 0.0  # Dummy receiver
+
+                elif r1_is_uphill and not r2_is_uphill:
+                    # Only r2 is valid. Route all flow to r2.
+                    angles[i, j], use_d8_escape = angle, False
+                    r1_rows[i, j], r1_cols[i, j], r1_wts[i, j] = r2[0], r2[1], 1.0
+                    r2_rows[i, j], r2_cols[i, j], r2_wts[i, j] = i, j, 0.0  # Dummy receiver
+
+            # If both receivers are uphill, use D8 escape to find a path to a lower neighbour
+            if use_d8_escape:
+                # Only allow flow to strictly lower neighbours
+                max_drop = -np.inf
+                best_ni, best_nj = -1, -1
+                for drow, dcol in nbr_offsets:
+                    ni, nj = i + drow, j + dcol
+                    if 0 <= ni < nrows and 0 <= nj < ncols:
+                        z_neighbour = dem[ni, nj]
+                        if not math.isnan(z_neighbour) and z_neighbour != nodata:
+                            drop = z0 - z_neighbour
+                            if drop > max_drop:  # Only strictly lower
+                                max_drop = drop
+                                best_ni, best_nj = ni, nj
+
+                if max_drop > 0 and best_ni != -1:
+                    # Only assign if there is a strictly lower neighbour
+                    r1_rows[i, j], r1_cols[i, j], r1_wts[i, j] = best_ni, best_nj, 1.0
+                else:
+                    # True pit/flat, self-receive as last resort
+                    r1_rows[i, j], r1_cols[i, j] = i, j
+                    r1_wts[i, j] = 1.0
 
     return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
-
-
-def calc_flow_direction(dem, cellsize_x, cellsize_y, nodata):
-    '''
-    Wrapper for Numba-accelerated D-infinity flow direction.
-    '''
-    return _calc_flow_direction_jit(dem, cellsize_x, cellsize_y, nodata)
