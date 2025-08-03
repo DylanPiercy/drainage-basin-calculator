@@ -304,23 +304,23 @@ chmod +x *.sh
 ### Using a Custom Dataset
 
 It is possible to use a custom dataset in an execution of this project.\
-This section will provide instructions on how to download a custom STRM1 or STRM 3 dataset from NASA Earthdata Search.
+This section will provide instructions on how to download a custom SRTM1 or SRTM3 dataset from NASA Earthdata Search.
 
-> **💡 Note:** This project is designed to **ONLY** use NASA STRM1 or STRM3 based datasets.
+> **💡 Note:** This project is designed to **ONLY** use NASA SRTM1 or SRTM3 based datasets.
 
 > **💡 Note:** For Windows a Unix based bash shell must be used when executing the scripts (Recommended: Git Bash)
 
-> **💡 Note:** An STRM1 based datasets will be 9 times larger than an STRM3 based dataset with the same granules, and will take substantially longer to process and produces results for than the STRM3 based datasets.
+> **💡 Note:** An SRTM1 based datasets will be 9 times larger than an SRTM3 based dataset with the same granules, and will take substantially longer to process and produces results for than the SRTM3 based datasets.
 
-**Step 1: Open the STRM1 or STRM3 Collection Page**
+**Step 1: Open the SRTM1 or SRTM3 Collection Page**
 
 **1.1:** Click the relevant link:
 
-[NASA Shuttle Radar Topography Mission Global 1 arc second V003 (STRM1)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003)
+[NASA Shuttle Radar Topography Mission Global 1 arc second V003 (SRTM1)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003)
 
 > <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003>
 
-[NASA Shuttle Radar Topography Mission Global 3 arc second V003 (STRM3)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003)
+[NASA Shuttle Radar Topography Mission Global 3 arc second V003 (SRTM3)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003)
 
 > <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003>
 
