@@ -57,7 +57,7 @@ def read_dem(path: Path):
     return data, nodata, transform, profile, mask
 
 
-def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: float):
+def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: float, code: str):
     """
     Write a single-band GeoTIFF with updated profile settings.
     """
@@ -70,4 +70,4 @@ def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: floa
     with rasterio.open(path, 'w', **profile) as dst:
         dst.write(array.astype(dtype), 1)
 
-    print(f"Wrote: {path}")
+    print(f"[{code}]: Wrote: {path}")

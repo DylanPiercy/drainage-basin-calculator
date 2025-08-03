@@ -1,11 +1,13 @@
 """
 __init__.py
 ~ Initialisation file for the d_infinity package.
-Contains the main function to compute the D-infinity flow algorithm.
+This file initialises the D-Infinity flow direction and accumulation algorithms.
 """
 
-from .dinf_manager import compute_d_inf
+from .flow_dir_dinf import calc_flow_direction_dinf
+from .flow_acc_dinf import calc_flow_accumulation_dinf
 
 __all__ = [
-    "compute_d_inf"
+    "calc_flow_direction_dinf",
+    "calc_flow_accumulation_dinf"
 ]

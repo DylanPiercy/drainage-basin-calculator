@@ -156,15 +156,15 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
     """
     Run the D-algorithm chosen by the user.
     """
+    from d_algorithms import compute_d_alg
     from gui import create_master_map
 
     # Run the D-algorithm
     if to_use_d8:
-        from d_algorithms import compute_d8
         from delineation import delineate_d8_basin
 
         # Compute D8 flow direction and accumulation on the tile for the D-algorithm
-        dir_file, acc_file = compute_d8(tile_for_d_alg)
+        dir_file, acc_file = compute_d_alg(tile_for_d_alg, "d8")
 
         # Delineate basins
         basins_geojson = delineate_d8_basin(dir_file, acc_file, region_name)
@@ -179,11 +179,10 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         )
 
     elif to_use_dinf:
-        from d_algorithms import compute_d_inf
         from delineation import delineate_dinf_basin
 
         # Compute D-Infinity flow direction and accumulation on the tile for the D-algorithm
-        dir_file, acc_file = compute_d_inf(tile_for_d_alg)
+        dir_file, acc_file = compute_d_alg(tile_for_d_alg, "dinf")
 
         # Delineate basins
         basins_geojson = delineate_dinf_basin(dir_file, acc_file, region_name)
