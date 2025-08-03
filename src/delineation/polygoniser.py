@@ -92,7 +92,7 @@ def polygonise_features_parallel(
     A parallel implementation of polygonising features,
     using a pool initialiser and a dynamic chunksize.
     """
-    print(f"[Delineator] Polygonising features with {n_workers} workers")
+    print(f"[Delineator]: Polygonising features with {n_workers} workers")
 
     # Dump arrays to .npy memmap files
     tmpdir     = tempfile.mkdtemp(prefix="basin_memmap_")
