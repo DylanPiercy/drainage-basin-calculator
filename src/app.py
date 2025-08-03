@@ -49,7 +49,7 @@ def main():
     # Record start time
     start_time = time.time()
 
-    # Download the dataset if it is not already downloaded (aslong as it isnt a custom dataset)
+    # Download the dataset if it is not already downloaded (as long as it isn't a custom dataset)
     if dataset_choice != "8":
         try:
             if not p.check_ds_downloaded(dataset_choice):
