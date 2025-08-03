@@ -32,6 +32,7 @@ def reconstruct_receivers_dinf(dir_dem):
 
 
 def identify_outlets_dinf(dir_dem, acc_dem, mask, r1_rows, r1_cols, r2_rows, r2_cols):
+    import math
     nrows, ncols = dir_dem.shape
     outlets = []
 
@@ -41,20 +42,37 @@ def identify_outlets_dinf(dir_dem, acc_dem, mask, r1_rows, r1_cols, r2_rows, r2_
         for j in range(ncols):
             if mask[i, j] or acc_dem[i, j] < OUTLET_THRESHOLD:
                 continue
-            if math.isnan(dir_dem[i, j]):
+
+            angle = dir_dem[i, j]
+
+            # If the cell is a pit or flat, it's an outlet
+            if math.isnan(angle):
                 outlets.append(i * ncols + j)
                 continue
 
-            # Check both receivers
-            r1_out = (r1_rows[i,j] < 0 or r1_rows[i,j] >= nrows or
-                      r1_cols[i,j] < 0 or r1_cols[i,j] >= ncols or mask[r1_rows[i,j], r1_cols[i,j]])
-            r2_out = (r2_rows[i,j] < 0 or r2_rows[i,j] >= nrows or
-                      r2_cols[i,j] < 0 or r2_cols[i,j] >= ncols or mask[r2_rows[i,j], r2_cols[i,j]])
+            # Get both receivers
+            r1i, r1j = r1_rows[i, j], r1_cols[i, j]
+            r2i, r2j = r2_rows[i, j], r2_cols[i, j]
 
-            if r1_out and r2_out:
+            # Check if r1 is out of bounds or masked
+            r1_masked = (
+                r1i < 0 or r1i >= nrows or
+                r1j < 0 or r1j >= ncols or
+                mask[r1i, r1j]
+            )
+            # Check if r2 is out of bounds or masked
+            r2_masked = (
+                r2i < 0 or r2i >= nrows or
+                r2j < 0 or r2j >= ncols or
+                mask[r2i, r2j]
+            )
+
+            # Both receivers are masked, therefore an outlet
+            if r1_masked and r2_masked:
                 outlets.append(i * ncols + j)
 
     return outlets
+
 
 
 def build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask):
