@@ -68,7 +68,7 @@ def calc_flow_direction_dinf(dem: np.ndarray, nodata: float, cellsize_x: float, 
     """
     nrows, ncols = dem.shape
 
-    angles = np.full((nrows, ncols), np.nan, dtype=np.float64)
+    angles = np.full((nrows, ncols), nodata, dtype=np.float64)
     r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)
     r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)
     r1_wts  = np.zeros((nrows, ncols), dtype=np.float32)
