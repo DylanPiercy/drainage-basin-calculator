@@ -4,6 +4,7 @@ app_helpers.py
 Contains helper functions for the app.py module.
 """
 import sys
+
 from pathlib import Path
 
 import utils.paths as p
@@ -157,17 +158,18 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
     Run the D-algorithm chosen by the user.
     """
     from d_algorithms import compute_d_alg
-    from delineation import delineate_basins
     from gui import create_master_map
 
     # Run the D-algorithm
     if to_use_d8:
+        from delineation import delineate_d8_basins
+
         # Compute D8 flow direction and accumulation on the tile for the D-algorithm
-        dir_file, acc_file = compute_d_alg(tile_for_d_alg, "d8")
+        dir_file, acc_file, r_rows, r_cols = compute_d_alg(tile_for_d_alg, "d8")
 
         # Delineate basins
         try:
-            basins_geojson = delineate_basins(dir_file, acc_file, region_name, "d8")
+            basins_geojson = delineate_d8_basins(r_rows, r_cols, acc_file, region_name)
         except ValueError as e:
             print(f"{e}")
             basins_geojson = None
@@ -182,12 +184,14 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         )
 
     elif to_use_dinf:
+        from delineation import delineate_dinf_basins
+
         # Compute D-Infinity flow direction and accumulation on the tile for the D-algorithm
-        dir_file, acc_file = compute_d_alg(tile_for_d_alg, "dinf")
+        dir_file, acc_file, recs1, recs2 = compute_d_alg(tile_for_d_alg, "dinf")
 
         # Delineate basins
         try:
-            basins_geojson = delineate_basins(dir_file, acc_file, region_name, "dinf")
+            basins_geojson = delineate_dinf_basins(recs1, recs2, acc_file, region_name)
         except ValueError as e:
             print(f"{e}")
             basins_geojson = None

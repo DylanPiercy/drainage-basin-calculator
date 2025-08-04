@@ -1,0 +1,61 @@
+"""
+d8_basin_delineator.py
+~ D8 Basin Delineator
+This module contains the main function to delineate basins using the D8 algorithm.
+"""
+import json
+import numpy as np
+
+from utils.paths import BASINS_DIR, D8_BASIN_SUF, DINF_BASIN_SUF
+from .d8_bd_helpers import identify_outlets_d8, build_reverse_adjacency_d8
+from .shared_bd_helpers import load_geotiffs, flood_fill_upstream
+from .polygoniser import polygonise_features_parallel
+
+
+def delineate_d8_basins(r_rows, r_cols, acc_tif, dem_name: str):
+    """
+    Delineate a basin using the D8 computed flow-direction and accumulation values.
+    """
+    print(f"\n[Delineator]: Delineating D8 basins...")
+
+    # Load flow accumulation GeoTIFF data
+    accumulations, transform, crs, mask = load_geotiffs(acc_tif)
+
+    # Print accumulation range
+    print(f"[Delineator]: Accumulation range: {np.nanmin(accumulations[accumulations > 0])} – {np.nanmax(accumulations[accumulations > 0])}")
+
+    # Identify outlet cells
+    outlets = identify_outlets_d8(r_rows, r_cols, accumulations, mask)
+    
+    # If no outlets found, exit early
+    if not outlets:
+        raise ValueError("[Delineator]: No outlets found.")
+
+    print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
+
+    # Dimensions of the accumulations array
+    nrows, ncols = accumulations.shape
+
+    # Build reverse adjacency
+    upstream = build_reverse_adjacency_d8(nrows, ncols, r_rows, r_cols, mask)
+
+    # Flood-fill upstream
+    labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
+
+    # Polygonise features
+    geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols)
+
+    # Ensure output directory exists
+    BASINS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Define output GeoJSON path
+    basin_geojson = BASINS_DIR / f"{dem_name}{D8_BASIN_SUF}"
+
+    # Write output
+    with open(basin_geojson, 'w') as f:
+        json.dump(geojson, f)
+
+    # Print summary
+    print(f"[Delineator]: D8 basins delineated and saved to:\n   - {basin_geojson}\n")
+
+    return basin_geojson

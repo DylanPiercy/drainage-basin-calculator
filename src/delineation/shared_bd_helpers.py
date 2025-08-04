@@ -7,34 +7,23 @@ import rasterio
 import numpy as np
 
 from pathlib import Path
-from rasterio.transform import Affine
-from rasterio.crs import CRS
 
 
-def load_geotiffs(dir_tif: Path, acc_tif: Path) -> \
-    tuple[np.ndarray, np.ndarray, float, Affine, CRS, np.ndarray]:
+def load_geotiffs(acc_tif: Path) -> tuple:
     """
-    Load flow direction and accumulation GeoTIFFs.
+    Load flow accumulation GeoTIFF data.
     """
-    # Load flow direction GeoTIFF
-    with rasterio.open(dir_tif) as src:
-        dir_ma = src.read(1, masked=True)
-        dir_dem = dir_ma.data
-        mask = dir_ma.mask
-        nodata = src.nodata
+    with rasterio.open(acc_tif) as src:
+        acc_ma = src.read(1, masked=True)
+        acc_dem = acc_ma.data
+        mask = acc_ma.mask
         transform = src.transform
         crs = src.crs
 
-    # Load flow accumulation GeoTIFF
-    with rasterio.open(acc_tif) as src:
-        acc_dem = src.read(1)
-
-    if dir_dem is None:
-        raise ValueError("Flow direction raster is None")
     if acc_dem is None:
         raise ValueError("Flow accumulation raster is None")
 
-    return dir_dem, acc_dem, nodata, transform, crs, mask
+    return acc_dem, transform, crs, mask
 
 
 def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outlets: list[int]) -> np.ndarray:

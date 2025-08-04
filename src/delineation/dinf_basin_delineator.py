@@ -1,0 +1,66 @@
+"""
+basin_delineator.py
+~ Basin Delineator for a given D-Algorithm
+This module contains the main function for the Basin Delineator.
+"""
+import json
+import numpy as np
+
+from utils.paths import BASINS_DIR, D8_BASIN_SUF, DINF_BASIN_SUF
+from .dinf_bd_helpers import identify_outlets_dinf, build_reverse_adjacency_dinf
+from .shared_bd_helpers import load_geotiffs, flood_fill_upstream
+from .polygoniser import polygonise_features_parallel
+
+
+def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
+    """
+    Delineate a basin using a given D-algorithm flow-direction and accumulation GeoTIFFs.
+    """
+
+    print(f"\n[Delineator]: Delineating D-Infinity basins...")
+
+    # Load flow accumulation GeoTIFF data
+    accumulations, transform, crs, mask = load_geotiffs(acc_tif)
+
+    # Print accumulation range
+    print(f"[Delineator]: Accumulation range: {np.nanmin(accumulations[accumulations > 0])} – {np.nanmax(accumulations[accumulations > 0])}")
+
+    # Get the receiver arrays
+    r1_rows, r1_cols, _ = recs1
+    r2_rows, r2_cols, _ = recs2
+
+    # Identify outlet cells
+    outlets = identify_outlets_dinf(r1_rows, r1_cols, r2_rows, r2_cols, accumulations, mask)
+    
+    # If no outlets found, exit early
+    if not outlets:
+        raise ValueError("[Delineator]: No outlets found.")
+
+    print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
+
+    # Dimensions of the accumulations array
+    nrows, ncols = accumulations.shape
+
+    # Build reverse adjacency
+    upstream = build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask)
+
+    # Flood-fill upstream
+    labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
+
+    # Polygonise features
+    geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols)
+
+    # Ensure output directory exists
+    BASINS_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Define output GeoJSON path
+    basin_geojson = BASINS_DIR / f"{dem_name}{DINF_BASIN_SUF}"
+
+    # Write output
+    with open(basin_geojson, 'w') as f:
+        json.dump(geojson, f)
+
+    # Print summary
+    print(f"[Delineator]: D-Infinity basins delineated and saved to:\n   - {basin_geojson}\n")
+
+    return basin_geojson
