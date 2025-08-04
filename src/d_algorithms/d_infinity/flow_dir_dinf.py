@@ -70,7 +70,7 @@ def map_alpha_to_neighbours(alpha: float) -> tuple:
 
 
 @njit
-def calc_backup_flow(dem: np.ndarray, i: int, j: int) -> tuple:
+def calc_backup_flow(z: np.ndarray, i: int, j: int) -> tuple:
     """
     Computes the backup flow direction for a cell (i, j) using the steepest slope method.
     Checks if the cell has any lower neighbours.
@@ -78,9 +78,6 @@ def calc_backup_flow(dem: np.ndarray, i: int, j: int) -> tuple:
     If it has one, it routes all flow to that neighbour.
     If it has two or more, it splits flow proportionally to the two steepest neighbours.
     """
-    # Extract the 3x3 window around the cell (i, j)
-    z = dem[i-1:i+2, j-1:j+2]
-
     # Get the center cell value
     z0 = z[1, 1]
 
@@ -225,8 +222,11 @@ def calc_flow_direction_dinf(dem: np.ndarray, nodata: float, cellsize_x: float, 
                     r2_rows[i, j], r2_cols[i, j], r2_wts[i, j] = i, j, 0.0  # Dummy receiver
 
             if use_backup:
+                # Extract the 3x3 window around the cell (i, j)
+                z = dem[i-1:i+2, j-1:j+2]
+
                 # Use the backup flow direction calculation
-                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = calc_backup_flow(dem, i, j)
+                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = calc_backup_flow(z, i, j)
 
                 # Set the angle and receivers
                 angles[i, j] = angle
