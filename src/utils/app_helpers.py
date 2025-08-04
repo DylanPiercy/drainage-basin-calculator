@@ -166,7 +166,11 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         dir_file, acc_file = compute_d_alg(tile_for_d_alg, "d8")
 
         # Delineate basins
-        basins_geojson = delineate_basins(dir_file, acc_file, region_name, "d8")
+        try:
+            basins_geojson = delineate_basins(dir_file, acc_file, region_name, "d8")
+        except ValueError as e:
+            print(f"{e}")
+            basins_geojson = None
 
         # Create the master map for D8
         create_master_map(
@@ -182,7 +186,11 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         dir_file, acc_file = compute_d_alg(tile_for_d_alg, "dinf")
 
         # Delineate basins
-        basins_geojson = delineate_basins(dir_file, acc_file, region_name, "dinf")
+        try:
+            basins_geojson = delineate_basins(dir_file, acc_file, region_name, "dinf")
+        except ValueError as e:
+            print(f"{e}")
+            basins_geojson = None
 
         # Create the master map for D-Infinity
         create_master_map(

@@ -55,7 +55,7 @@ def delineate_basins(dir_tif: Path, acc_tif: Path, dem_name: str, d_algorithm: s
     
     # If no outlets found, exit early
     if not outlets:
-        raise ValueError("[Delineator]: No outlets found. Exiting...")
+        raise ValueError("[Delineator]: No outlets found.")
 
     print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
 

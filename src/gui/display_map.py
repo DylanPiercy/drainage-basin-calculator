@@ -52,7 +52,10 @@ def create_master_map(dem_path: Path,
         raise ValueError("[Mapper]: ERROR - Map creation failed, could not determine map bounds.")
     direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
     accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
-    basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
+    if basins_path is not None:
+        basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
+    else:
+        basins_layer = None
 
     # Create the base map
     map = create_folium_map(bounds=map_bounds)
