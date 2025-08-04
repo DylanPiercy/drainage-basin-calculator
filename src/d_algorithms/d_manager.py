@@ -46,7 +46,7 @@ def compute_d_alg(in_dem: Path, d_algorithm: str):
         angles, r_rows, r_cols = calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y)
     elif d_algorithm == "dinf":
         from .d_infinity import calc_flow_direction_dinf
-        angles, recs1, recs2 = calc_flow_direction_dinf(dem, nodata, cellsize_x, cellsize_y)
+        angles, recs1, recs2 = calc_flow_direction_dinf(dem, mask, nodata, cellsize_x, cellsize_y)
     print(f"[{code}]: {name} flow direction calculated for tile -> {tile_name}")
 
     # Count self-receivers (NaN angles)
