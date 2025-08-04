@@ -11,7 +11,7 @@ from pathlib import Path
 from d_algorithms.d_utils import setup_output_dirs, read_dem, write_tiff
 
 
-def compute_d_alg(in_dem: Path, d_algorithm: str):
+def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
     """
     Main function to compute a chosen D-Algorithm flow direction and accumulation
     and save the results as GeoTIFFs.
@@ -71,4 +71,7 @@ def compute_d_alg(in_dem: Path, d_algorithm: str):
 
     print(f"[{code}]: {name} completed for tile -> {tile_name}\n")
 
-    return dir_tif, acc_tif
+    if d_algorithm == "d8":
+        return dir_tif, acc_tif, r_rows, r_cols  # type: ignore
+    elif d_algorithm == "dinf":
+        return dir_tif, acc_tif, recs1, recs2    # type: ignore
