@@ -6,7 +6,7 @@ This module contains helper functions for dinf_basin_delineator.py
 import numpy as np
 from scipy.ndimage import label, binary_dilation
 
-from utils.constants import OUTLET_THRESHOLD, CLUSTER_RADIUS
+from utils.constants import OUTLET_THRESHOLD, DINF_OUTLET_DIVISOR, CLUSTER_RADIUS
 
 
 def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
@@ -20,7 +20,7 @@ def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
     outlets = []
     for i in range(nrows):
         for j in range(ncols):
-            if mask[i, j] or accumulations[i, j] < OUTLET_THRESHOLD:
+            if mask[i, j] or accumulations[i, j] < (OUTLET_THRESHOLD / DINF_OUTLET_DIVISOR):
                 continue
 
             # Both receivers self-receiving
@@ -81,6 +81,7 @@ def pick_representative_outlets(clusters, accumulations):
     """
     For each cluster, pick the cell with the highest accumulation as representative,
     and sum the accumulations of all outlets in the cluster to apply to the representative outlet.
+    Skips any clusters where the combined accumulation is below the outlet threshold.
     """
     reps = []
 
@@ -96,7 +97,9 @@ def pick_representative_outlets(clusters, accumulations):
             if acc > max_acc:
                 max_acc = acc
                 rep = idx
-        reps.append((rep, total_acc))
+
+        if total_acc >= OUTLET_THRESHOLD and rep is not None:
+            reps.append((rep, total_acc))
 
     return reps
 

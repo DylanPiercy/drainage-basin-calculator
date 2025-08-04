@@ -52,10 +52,10 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     outlet_indices, outlet_max_accs = zip(*outlets) if outlets else ([], [])
 
     # If no outlets found, exit early
-    if not outlets:
+    if not outlet_indices:
         raise ValueError("[Delineator]: No outlets found.")
 
-    print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
+    print(f"[Delineator]: Found {len(outlet_indices)} outlets, mapping {len(outlet_indices)} basins...")
 
     # Build reverse adjacency
     upstream = build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask)

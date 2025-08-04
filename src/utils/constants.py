@@ -2,7 +2,7 @@
 constants.py
 ~ Constants Module
 Constants used throughout the project.
-FILL_PADDING, OCEAN_THRESHOLD, OUTLET_THRESHOLD, CLUSTER_RADIUS and DEFAULT_OPACITY can be modified for experimentation,
+Constants in the modifiable section can be modified for experimentation,
 do not modify any other constants!
 """
 
@@ -16,7 +16,7 @@ _STRM3_DATA_CELL_SIZE = 90
 DATA_CELL_SIZE = _STRM3_DATA_CELL_SIZE
 
 """
-Modifiable constants
+<--- Modifiable constants --->
 """
 # Padding to add to the DEM tiles when filling depressions to avoid edge artifacts.
 FILL_PADDING = 50
@@ -27,13 +27,17 @@ OCEAN_THRESHOLD = 300
 # Threshold of flow accumulation to consider a cell as an outlet
 OUTLET_THRESHOLD = 300
 
+# D-Infinity outlet divisor, used to scale the outlet threshold for D-Infinity.
+# This may be needed because the outlet of a basin isn't to one cell, but to a cluster of cells.
+DINF_OUTLET_DIVISOR = OUTLET_THRESHOLD / 100
+
 # Radius in cells to consider for clustering outlet cells (D-Infinity).
-CLUSTER_RADIUS = 2
+CLUSTER_RADIUS = 4
 
 # Default opacity for map layers.
 DEFAULT_OPACITY = 0.7
 """
-End of modifiable constants
+<--- End of modifiable constants --->
 """
 
 import numpy as np
