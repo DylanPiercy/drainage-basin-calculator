@@ -2,7 +2,7 @@
 constants.py
 ~ Constants Module
 Constants used throughout the project.
-DATA_CELL_SIZE, FILL_PADDING, OCEAN_THRESHOLD, OUTLET_THRESHOLD and DEFAULT_OPACITY can be modified for experimentation,
+FILL_PADDING, OCEAN_THRESHOLD, OUTLET_THRESHOLD, CLUSTER_RADIUS and DEFAULT_OPACITY can be modified for experimentation,
 do not modify any other constants!
 """
 
@@ -11,13 +11,13 @@ do not modify any other constants!
 _STRM1_DATA_CELL_SIZE = 30
 _STRM3_DATA_CELL_SIZE = 90
 
-"""
-Modifiable constants
-"""
 # Choose the data cell size to use depending on the dataset,
 # this is used to calculate a basin area in the tooltips display.
 DATA_CELL_SIZE = _STRM3_DATA_CELL_SIZE
 
+"""
+Modifiable constants
+"""
 # Padding to add to the DEM tiles when filling depressions to avoid edge artifacts.
 FILL_PADDING = 50
 
@@ -26,6 +26,9 @@ OCEAN_THRESHOLD = 300
 
 # Threshold of flow accumulation to consider a cell as an outlet
 OUTLET_THRESHOLD = 300
+
+# Radius in cells to consider for clustering outlet cells (D-Infinity).
+CLUSTER_RADIUS = 2
 
 # Default opacity for map layers.
 DEFAULT_OPACITY = 0.7
@@ -48,7 +51,7 @@ nbr_offsets = np.array([
 ], dtype=np.int64)
 
 
-# The angles corresponding to the neighbour offsets in radians
+# The angles corresponding to the neighbour offsets in radians (D-Infinity)
 nbr_angles = np.array([
     np.pi/2,   # North
     np.pi/4,   # Northeast

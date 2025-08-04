@@ -53,9 +53,18 @@ def _polygonise_single_feature(label_val: int):
     # Build properties
     props = {'basin_id': int(label_val)}
     if _poly_worker_outlets is not None and label_val in _poly_worker_outlets:
-        coords = _poly_worker_outlets[label_val]                                            # type: ignore
-        props['outlet_accum'] = float(max(_poly_worker_acc_dem[i, j] for i, j in coords))   # type: ignore
-        props['basin_area']   = round(props['outlet_accum'] * (DATA_CELL_SIZE**2) / 1e6, 1) # type: ignore
+        coords_list = _poly_worker_outlets[label_val]
+
+        if len(coords_list) == 1 and len(coords_list[0]) == 3:
+            # D-Infinity: use provided max/sum accumulation
+            i, j, sum_acc = coords_list[0]                                                          # type: ignore
+            props['outlet_accum'] = float(sum_acc)                                                  # type: ignore
+        else:
+            # D8: pick accumulation from outlet cells
+            props['outlet_accum'] = float(max(_poly_worker_acc_dem[i, j] for i, j in coords_list))  # type: ignore
+
+        # Calculate basin area in square kilometres
+        props['basin_area']   = round(props['outlet_accum'] * (DATA_CELL_SIZE**2) / 1e6, 1)         # type: ignore
 
     # Mask & trace contours
     mask = (_poly_worker_labels == label_val)
@@ -85,7 +94,7 @@ def _polygonise_single_feature(label_val: int):
 
 
 def polygonise_features_parallel(
-        labels, transform, crs, acc_dem, outlets, ncols,
+        labels, transform, crs, accs, outlets, ncols, outlet_max_accs=None,
         n_workers=os.cpu_count()
     ):
     """
@@ -99,15 +108,26 @@ def polygonise_features_parallel(
     labels_fp  = os.path.join(tmpdir, "labels.npy")
     acc_fp     = os.path.join(tmpdir, "acc.npy")
     np.save(labels_fp, labels)
-    np.save(acc_fp,    acc_dem)
+    np.save(acc_fp,    accs)
 
     # Build outlet map
-    outlet_map = defaultdict(list)
-    for out_idx in outlets:
-        i, j = divmod(out_idx, ncols)
-        lab = labels[i, j]
-        if lab:
-            outlet_map[lab].append((i, j))
+    if outlet_max_accs is not None:
+        # Each outlet gets its pre-computed max/sum accumulation
+        outlet_map = dict()
+        for idx, out_idx in enumerate(outlets):
+            i, j = divmod(out_idx, ncols)
+            lab = labels[i, j]
+            if lab:
+                # Each entry is a tuple: (i, j, provided_acc)
+                outlet_map[lab] = [(i, j, float(outlet_max_accs[idx]))]
+    else:
+        # Find all outlet cells for each label
+        outlet_map = defaultdict(list)
+        for out_idx in outlets:
+            i, j = divmod(out_idx, ncols)
+            lab = labels[i, j]
+            if lab:
+                outlet_map[lab].append((i, j))
 
     # Gather all non‑zero labels
     unique_labels = [int(lab) for lab in np.unique(labels) if lab != 0]

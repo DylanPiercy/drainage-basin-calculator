@@ -4,8 +4,9 @@ dinf_bd_helpers.py
 This module contains helper functions for dinf_basin_delineator.py
 """
 import numpy as np
+from scipy.ndimage import label, binary_dilation
 
-from utils.constants import OUTLET_THRESHOLD
+from utils.constants import OUTLET_THRESHOLD, CLUSTER_RADIUS
 
 
 def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
@@ -41,6 +42,63 @@ def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
                 outlets.append(i * ncols + j)
 
     return outlets
+
+
+def cluster_outlets(outlets, nrows, ncols):
+    """
+    Group adjacent outlet cells into clusters, clustered by a specified radius.
+    Returns a list of lists, where each sublist contains the flat indices of a cluster.
+    """
+    dilation_radius = CLUSTER_RADIUS
+
+    outlet_mask = np.zeros((nrows, ncols), dtype=bool)
+    for out_idx in outlets:
+        i, j = divmod(out_idx, ncols)
+        outlet_mask[i, j] = True
+
+    # Dilate the outlet mask by the specified radius
+    struct_dilate = np.ones((2 * dilation_radius + 1, 2 * dilation_radius + 1), dtype=bool)
+    dilated_mask = binary_dilation(outlet_mask, structure=struct_dilate)
+
+    # Only keep clusters that overlap with at least one original outlet cell
+    combined_mask = outlet_mask | dilated_mask
+
+    # For labeling use 2D 8-connectivity
+    struct_label = np.ones((3, 3), dtype=bool)
+    labeled, num_clusters = label(combined_mask, structure=struct_label) # type: ignore
+
+    # For each cluster find original outlet cells
+    clusters = []
+    for k in range(1, num_clusters + 1):
+        cluster_indices = np.flatnonzero((labeled == k) & outlet_mask)
+        if len(cluster_indices) > 0:
+            clusters.append(list(cluster_indices))
+
+    return clusters
+
+
+def pick_representative_outlets(clusters, accumulations):
+    """
+    For each cluster, pick the cell with the highest accumulation as representative,
+    and sum the accumulations of all outlets in the cluster to apply to the representative outlet.
+    """
+    reps = []
+
+    for cluster in clusters:
+        max_acc = -np.inf
+        rep = None
+        total_acc = 0.0
+
+        # Iterate through the cluster to find the representative
+        for idx in cluster:
+            acc = accumulations.flat[idx]
+            total_acc += acc
+            if acc > max_acc:
+                max_acc = acc
+                rep = idx
+        reps.append((rep, total_acc))
+
+    return reps
 
 
 def build_reverse_adjacency_dinf(nrows: int, ncols: int, r1_rows: np.ndarray, r1_cols: np.ndarray,

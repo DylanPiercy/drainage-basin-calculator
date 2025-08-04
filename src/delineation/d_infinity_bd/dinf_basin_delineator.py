@@ -7,7 +7,12 @@ import json
 import numpy as np
 
 from utils.paths import BASINS_DIR, DINF_BASIN_SUF
-from .dinf_bd_helpers import identify_outlets_dinf, build_reverse_adjacency_dinf
+from .dinf_bd_helpers import (
+    identify_outlets_dinf,
+    cluster_outlets,
+    pick_representative_outlets,
+    build_reverse_adjacency_dinf
+)
 from ..shared_bd_helpers import load_geotiffs, flood_fill_upstream
 from ..polygoniser import polygonise_features_parallel
 
@@ -31,26 +36,37 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     r1_rows, r1_cols, _ = recs1
     r2_rows, r2_cols, _ = recs2
 
+    # Dimensions of the accumulations array
+    nrows, ncols = accumulations.shape
+
     # Identify outlet cells
-    outlets = identify_outlets_dinf(r1_rows, r1_cols, r2_rows, r2_cols, accumulations, mask)
-    
+    all_outlets = identify_outlets_dinf(r1_rows, r1_cols, r2_rows, r2_cols, accumulations, mask)
+
+    # Cluster outlets
+    clustered_outlets = cluster_outlets(all_outlets, nrows, ncols)
+
+    # Pick representative outlets from clusters
+    outlets = pick_representative_outlets(clustered_outlets, accumulations)
+
+    # Unpack the tuples into separate lists
+    outlet_indices, outlet_max_accs = zip(*outlets) if outlets else ([], [])
+
     # If no outlets found, exit early
     if not outlets:
         raise ValueError("[Delineator]: No outlets found.")
 
     print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
 
-    # Dimensions of the accumulations array
-    nrows, ncols = accumulations.shape
-
     # Build reverse adjacency
     upstream = build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask)
 
     # Flood-fill upstream
-    labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
+    labels = flood_fill_upstream(nrows, ncols, upstream, list(outlet_indices))
 
     # Polygonise features
-    geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols)
+    geojson = polygonise_features_parallel(
+        labels, transform, crs, accumulations, list(outlet_indices), ncols, outlet_max_accs=list(outlet_max_accs)
+    )
 
     # Ensure output directory exists
     BASINS_DIR.mkdir(parents=True, exist_ok=True)
