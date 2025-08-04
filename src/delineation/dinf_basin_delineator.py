@@ -23,7 +23,9 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     accumulations, transform, crs, mask = load_geotiffs(acc_tif)
 
     # Print accumulation range
-    print(f"[Delineator]: Accumulation range: {np.nanmin(accumulations[accumulations > 0])} – {np.nanmax(accumulations[accumulations > 0])}")
+    acc_min = np.nanmin(accumulations[accumulations > 0])
+    acc_max = np.nanmax(accumulations[accumulations > 0])
+    print(f"[Delineator]: Accumulation range: {acc_min} – {acc_max}")
 
     # Get the receiver arrays
     r1_rows, r1_cols, _ = recs1

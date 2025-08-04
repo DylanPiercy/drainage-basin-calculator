@@ -22,7 +22,10 @@ def delineate_d8_basins(r_rows, r_cols, acc_tif, dem_name: str):
     accumulations, transform, crs, mask = load_geotiffs(acc_tif)
 
     # Print accumulation range
-    print(f"[Delineator]: Accumulation range: {np.nanmin(accumulations[accumulations > 0])} – {np.nanmax(accumulations[accumulations > 0])}")
+    acc_min = np.nanmin(accumulations[accumulations > 0])
+    acc_max = np.nanmax(accumulations[accumulations > 0])
+    print(f"[Delineator]: Accumulation range: {acc_min} – {acc_max}")
+
 
     # Identify outlet cells
     outlets = identify_outlets_d8(r_rows, r_cols, accumulations, mask)
