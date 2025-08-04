@@ -33,8 +33,9 @@ DEFAULT_OPACITY = 0.7
 End of modifiable constants
 """
 
-# The offsets to the eight neighbouring cells relative to a central cell
 import numpy as np
+
+# The offsets to the eight neighbouring cells relative to a central cell
 nbr_offsets = np.array([
     (-1,  0),  # North
     (-1, +1),  # Northeast
@@ -46,8 +47,22 @@ nbr_offsets = np.array([
     (-1, -1)   # Northwest
 ], dtype=np.int64)
 
+
+# The angles corresponding to the neighbour offsets in radians
+nbr_angles = np.array([
+    np.pi/2,   # North
+    np.pi/4,   # Northeast
+    0,         # East
+    -np.pi/4,  # Southeast
+    -np.pi/2,  # South
+    -3*np.pi/4,# Southwest
+    np.pi,     # West (also -np.pi)
+    3*np.pi/4  # Northwest
+], dtype=np.float64)
+
+
 # Maximum latitude and longitude values for DEM tiles in a dataset.
-MAX_NORTH = 59
+MAX_NORTH = 60
 MAX_SOUTH = 56
 MAX_EAST = 179
 MAX_WEST = 180
