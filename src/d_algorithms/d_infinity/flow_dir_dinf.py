@@ -70,7 +70,7 @@ def map_alpha_to_neighbours(alpha: float) -> tuple:
 
 
 @njit
-def calc_backup_flow(z: np.ndarray, i: int, j: int) -> tuple:
+def calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.ndarray, nodata: float) -> tuple:
     """
     Computes the backup flow direction for a cell (i, j) using the steepest slope method.
     Checks if the cell has any lower neighbours.
@@ -89,12 +89,19 @@ def calc_backup_flow(z: np.ndarray, i: int, j: int) -> tuple:
         for dj in range(-1, 2):
             if di == 0 and dj == 0:
                 continue  # Skip center cell
-            zi = z[1 + di, 1 + dj]
-            slope = z0 - zi
-            if slope > 0:
-                # Neighbour is lower than the center cell
-                lower_offsets.append((di, dj))
-                slopes.append(slope)
+
+            # Check if the neighbour is within bounds
+            ni, nj = i + di, j + dj
+            if (0 <= ni < dem_shape[0]) and (0 <= nj < dem_shape[1]):
+                zi = z[1 + di, 1 + dj]
+
+                # Only use neighbor if it's not masked
+                if mask[ni, nj] or zi == nodata or np.isnan(zi):
+                    continue
+                slope = z0 - zi
+                if slope > 0:
+                    lower_offsets.append((di, dj))
+                    slopes.append(slope)
     
     if len(lower_offsets) == 0:
         # No lower neighbours, self-receive
@@ -154,7 +161,7 @@ def calc_backup_flow(z: np.ndarray, i: int, j: int) -> tuple:
 
 
 @njit(parallel=True)
-def calc_flow_direction_dinf(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
+def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
     """
     Full D-Infinity flow direction with an uphill sanity check.
     Computes direction angle and receivers, overriding D-inf result if it points uphill.
@@ -226,7 +233,7 @@ def calc_flow_direction_dinf(dem: np.ndarray, nodata: float, cellsize_x: float, 
                 z = dem[i-1:i+2, j-1:j+2]
 
                 # Use the backup flow direction calculation
-                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = calc_backup_flow(z, i, j)
+                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = calc_backup_flow(z, i, j, dem.shape, mask, nodata)
 
                 # Set the angle and receivers
                 angles[i, j] = angle
