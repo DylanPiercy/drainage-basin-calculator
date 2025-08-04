@@ -4,6 +4,7 @@ d_manager.py
 This module contains the main function to run a D-Algorithm.
 """
 import rasterio
+import numpy as np
 
 from pathlib import Path
 
@@ -47,6 +48,11 @@ def compute_d_alg(in_dem: Path, d_algorithm: str):
         from .d_infinity import calc_flow_direction_dinf
         angles, recs1, recs2 = calc_flow_direction_dinf(dem, nodata, cellsize_x, cellsize_y)
     print(f"[{code}]: {name} flow direction calculated for tile -> {tile_name}")
+
+    # Count self-receivers (NaN angles)
+    total_angles = np.sum(angles != nodata)
+    nan_count = np.sum(np.isnan(angles))
+    print(f"[{code}]: [{nan_count} / {total_angles}] cells are self receiving (NaN angles)")
 
     # Compute D-Algorithm flow accumulation
     print(f"[{code}]: Computing {name} flow accumulation for tile -> {tile_name}")
