@@ -18,6 +18,7 @@
       - [Step 1: Create the virtual environment](#step-1-create-the-virtual-environment)
       - [Step 2: Activate the virtual environment](#step-2-activate-the-virtual-environment)
       - [Step 3: Install dependencies](#step-3-install-dependencies)
+    - [Sign Up to NASA Earthdata Search](#sign-up-to-nasa-earthdata-search)
     - [GDAL Library Install](#gdal-library-install)
       - [🪟 Windows GDAL Install](#-windows-gdal-install)
       - [🐧 Linux GDAL Install](#-linux-gdal-install)
@@ -144,6 +145,24 @@ pip install -r requirements.txt
 ```
 
 > **💡 Tip:** To deactivate the virtual environment later, simply run `deactivate`
+
+---
+
+### Sign Up to NASA Earthdata Search
+
+In order to download any data from NASA's database, you will need to sign up to NASA's Earthdata Search.\
+This is required as you will be prompted for your NASA credentials (username/email and password) by the downloader script.\You will also need an account if you with to [use a custom dataset](#using-a-custom-dataset).
+
+**Step 1: Navigate to the Sign Up Page**\
+Navigate to the NASA Earthdata Sign Up page using this [link](https://urs.earthdata.nasa.gov/users/new)
+
+> https://urs.earthdata.nasa.gov/users/new
+
+**Step 2: Complete Sign Up**
+- **2.1:** Fill in the relevant fields.
+- **2.2:** You will get an email to activate your account.
+- **2.3:** Click on the link in the email.
+- **2.4:** Your account will now be active and your credentials will work on the download script.
 
 ---
 
