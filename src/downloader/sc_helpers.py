@@ -62,6 +62,7 @@ def _run_script(script_name: str, args: list[str]):
             f"[Downloader]: ERROR - `{script_name}{SH_SUF}` failed (exit {result.returncode})"
             )
 
+
 def download_ds(dataset_name: str, dataset_txt: Path, dataset_folder: str):
     """
     Download the dataset from the txt file.

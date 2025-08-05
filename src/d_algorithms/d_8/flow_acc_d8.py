@@ -1,12 +1,18 @@
+"""
+flow_acc_d8.py
+~ D8 Flow Accumulation
+This module contains the D8 flow accumulation algorithm.
+"""
 import numpy as np
 
 from collections import deque
 
-def calc_flow_accumulation(dem: np.ndarray, mask: np.ndarray, nodata: float,
+
+def calc_flow_accumulation_d8(dem: np.ndarray, mask: np.ndarray, nodata: float,
                         r_rows: np.ndarray, r_cols: np.ndarray) -> np.ndarray:
     """
     Compute D8 flow accumulation by topological order.
-    Each cell starts with 1, then adds its flow entirely to its single receiver.
+    Each cell starts with 1 unit of flow, then adds its flow entirely to its single receiver.
     """
     # Dimensions of the DEM
     nrows, ncols = dem.shape

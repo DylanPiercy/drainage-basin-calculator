@@ -1,7 +1,8 @@
 """
 display_map.py
-~ Display GUI Map
-This module contains functions to create and display a Folium map with various layers.
+Create and Display Master Map
+This module provides functionality to create a master map using Folium,
+including layers for elevation, direction, accumulation, and basins.
 """
 import folium
 
@@ -76,10 +77,13 @@ def create_master_map(dem_path: Path,
     # Pull out elevation first to get the map bounds
     elevation_layer, map_bounds = results["elevation"]
     if map_bounds is None:
-        raise ValueError("[Mapper]: ERROR - could not determine map bounds.")
-    direction_layer, _   = results.get("direction",    (None, None))
-    accumulation_layer, _= results.get("accumulation", (None, None))
-    basins_layer, _      = results.get("basins",       (None, None))
+        raise ValueError("[Mapper]: ERROR - Map creation failed, could not determine map bounds.")
+    direction_layer, _ = _create_layer_safely(create_dir_layer, dir_path)
+    accumulation_layer, _ = _create_layer_safely(create_acc_layer, acc_path)
+    if basins_path is not None:
+        basins_layer, _ = _create_layer_safely(create_basins_layer, basins_path)
+    else:
+        basins_layer = None
 
     # Create the base map
     map = create_folium_map(bounds=map_bounds)

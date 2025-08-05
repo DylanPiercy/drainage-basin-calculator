@@ -1,3 +1,8 @@
+"""
+flow_dir_d8.py
+~ D8 Flow Direction
+This module contains the D8 flow direction algorithm.
+"""
 import math
 import numpy as np
 
@@ -7,7 +12,7 @@ from utils.constants import nbr_offsets
 
 
 @njit(parallel=True)
-def _calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
+def _calc_flow_direction_d8_parallel(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
                             tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
     Numba-parallel D8 flow-direction: choose the single steepest drop neighbour from current cell.
@@ -20,8 +25,6 @@ def _calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, c
     angles = np.full((nrows, ncols), nodata, dtype=np.float64)
     r_rows = np.full((nrows, ncols), -1, dtype=np.int32) # receiver rows
     r_cols = np.full((nrows, ncols), -1, dtype=np.int32) # receiver columns
-
-    # TODO: Iterate over border cells but make sure to only examine the neighbours a cell has.
 
     # Iterate over interior cells (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows-1):
@@ -72,9 +75,9 @@ def _calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, c
     return angles, r_rows, r_cols
 
 
-def calc_flow_direction(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
+def calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
                         tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Wrapper for Numba-accelerated D8 flow-direction.
+    Wrapper for Numba-accelerated D8 flow-direction algorithm.
     """
-    return _calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y)
+    return _calc_flow_direction_d8_parallel(dem, nodata, cellsize_x, cellsize_y)

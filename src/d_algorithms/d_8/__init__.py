@@ -1,11 +1,13 @@
 """
 __init__.py
-~ Initialisation file for the d_8 package.
-Contains the main function to compute D8 flow algorithm.
+~ Initialisation module for the d_8 package.
+Contains functions for calculating flow direction and flow accumulation using the D8 algorithm.
 """
 
-from .d8_manager import compute_d8
+from .flow_dir_d8 import calc_flow_direction_d8
+from .flow_acc_d8 import calc_flow_accumulation_d8
 
 __all__ = [
-    "compute_d8"
+    "calc_flow_direction_d8",
+    "calc_flow_accumulation_d8"
 ]

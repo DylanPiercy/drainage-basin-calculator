@@ -1,9 +1,14 @@
+"""
+map_flow_acc.py
+Map Flow Accumulation Data to Folium Layer
+This module provides functionality to create a Folium layer from a flow accumulation GeoTIFF.
+"""
 import folium
 import numpy as np
 
 from pathlib import Path
 
-from .map_utils import load_data, image_to_data_uri
+from .mapping_utils import load_data, image_to_data_uri
 
 
 def _normalise_log_scale(data: np.ndarray, mask: np.ndarray) -> np.ndarray:

@@ -1,10 +1,11 @@
 """
 d_utils.py
-~ Directional Algorithms Utilities
+~ D-Algorithms Utilities
 Utility functions for the D8 and D-Infinity flow direction and accumulation algorithms.
 """
 import rasterio
 import numpy as np
+
 from pathlib import Path
 
 from utils.paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
@@ -57,7 +58,7 @@ def read_dem(path: Path):
     return data, nodata, transform, profile, mask
 
 
-def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: float):
+def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: float, code: str):
     """
     Write a single-band GeoTIFF with updated profile settings.
     """
@@ -70,4 +71,4 @@ def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: floa
     with rasterio.open(path, 'w', **profile) as dst:
         dst.write(array.astype(dtype), 1)
 
-    print(f"Wrote: {path}")
+    print(f"[{code}]: Wrote: {path}")

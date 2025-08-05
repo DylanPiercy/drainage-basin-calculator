@@ -1,8 +1,18 @@
+"""
+flow_acc_dinf.py
+~ D-Infinity Flow Accumulation
+This module contains the D-Infinity flow accumulation algorithm.
+"""
 import numpy as np
 
-def calc_flow_accumulation(dem, nodata, recs1, recs2):
+from collections import deque
+
+
+def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float,
+                        recs1: tuple, recs2: tuple) -> np.ndarray:
     """
-    Compute flow accumulation for a DEM using D-infinity split-weights.
+    Compute D-Infinity flow accumulation by topological order.
+    Each cell starts with 1 unit of flow, then adds its flow to 2 neighbours based on its split-weights.
     """
     # Unpack receiver arrays
     r1_rows, r1_cols, r1_wts = recs1
@@ -11,36 +21,57 @@ def calc_flow_accumulation(dem, nodata, recs1, recs2):
     # Dimensions of the DEM
     nrows, ncols = dem.shape
 
-    # Initialize accumulation: each cell contributes 1 unit of flow
-    acc = np.ones((nrows, ncols), dtype=np.float64)
-    acc[dem == nodata] = 0.0  # Set nodata cells to zero accumulation
+    # Initialize accumulation to nodata everywhere
+    acc = np.full((nrows, ncols), nodata, dtype=np.float64)
 
-    # Get the 1D indices of all valid, non-nodata cells
-    elev_flat = dem.ravel()
-    valid_indices = np.nonzero(elev_flat != nodata)[0]
+    # Set valid (non-nodata) cells to 1.0
+    acc[~mask] = 1.0
 
-    # Sort indices by elevation descending: highest elevations first
-    order = valid_indices[np.argsort(-elev_flat[valid_indices])]
+    # Count inflows for each cell, ONLY if the flow weight is > 0
+    inflow_count = np.zeros((nrows, ncols), dtype=np.int32)
+    for i in range(nrows):
+        for j in range(ncols):
+            if mask[i, j]:
+                continue
 
-    # Propagate flows in order
-    for idx in order:
-        i, j = divmod(int(idx), ncols)
-        current_acc = acc[i, j]
+            # Check primary receiver
+            if r1_wts[i, j] > 0:
+                ri, rj = r1_rows[i, j], r1_cols[i, j]
+                # Check to ignore self-loops and ensure valid receiver
+                if (ri, rj) != (i, j) and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
+                    inflow_count[ri, rj] += 1
+            
+            # Check secondary receiver
+            if r2_wts[i, j] > 0:
+                ri, rj = r2_rows[i, j], r2_cols[i, j]
+                # Check to ignore self-loops and ensure valid receiver
+                if (ri, rj) != (i, j) and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
+                    inflow_count[ri, rj] += 1
 
-        # Skip if there's no flow to propagate
-        if current_acc == 0:
-            continue
+    # Initialize queue with cells that have no inflow (sources)
+    queue = deque()
+    for i in range(nrows):
+        for j in range(ncols):
+            if not mask[i, j] and inflow_count[i, j] == 0:
+                queue.append((i, j))
 
-        # Primary receiver
-        rr, cc, w = int(r1_rows[i,j]), int(r1_cols[i,j]), r1_wts[i,j]
-        # Only add flow if the receiver is a different cell
-        if (rr != i or cc != j) and (0 <= rr < nrows and 0 <= cc < ncols):
-            acc[rr,cc] += current_acc * w
+    # Propagate flow downstream in topological order
+    while queue:
+        i, j = queue.popleft()
+        flow = acc[i, j]
 
-        # Secondary receiver
-        rr2, cc2, w2 = int(r2_rows[i,j]), int(r2_cols[i,j]), r2_wts[i,j]
-        # Only add flow if the receiver is a different cell
-        if (rr2 != i or cc2 != j) and (0 <= rr2 < nrows and 0 <= cc2 < ncols):
-            acc[rr2,cc2] += current_acc * w2
+        # Distribute flow to both potential receivers based on their weights
+        for (ri, rj, w) in [(r1_rows[i, j], r1_cols[i, j], r1_wts[i, j]),
+                            (r2_rows[i, j], r2_cols[i, j], r2_wts[i, j])]:
+
+            # Check if the receiver is valid and has a weight
+            if (w > 0 and 0 <= ri < nrows and 0 <= rj < ncols and 
+                not mask[ri, rj] and (ri != i or rj != j)):
+                acc[ri, rj] += flow * w
+                inflow_count[ri, rj] -= 1
+
+                # Add to queue when all inflows are processed
+                if inflow_count[ri, rj] == 0:
+                    queue.append((ri, rj))
 
     return acc

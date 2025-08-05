@@ -6,14 +6,30 @@
 
 ## 📋 Table of Contents
 
-- [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
-- [Project Setup](#project-setup)
-  - [Virtual Environment Setup](#setup-virtual-environment)
-  - [GDAL Library Install](#gdal-library-install)
-  - [Script Configuration](#script-configuration)
-  - [Using a Custom Dataset](#using-a-custom-dataset)
-- [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
-- [Expected Run Times](#expected-run-times)
+- [🗺️ Drainage Basin Calculator](#️-drainage-basin-calculator)
+  - [📋 Table of Contents](#-table-of-contents)
+  - [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
+    - [Run Times and Thresholds](#run-times-and-thresholds)
+      - [D8](#d8)
+      - [D-Infinity](#d-infinity)
+  - [Project Setup](#project-setup)
+    - [Prerequisites](#prerequisites)
+    - [Setup Virtual Environment](#setup-virtual-environment)
+      - [Step 1: Create the virtual environment](#step-1-create-the-virtual-environment)
+      - [Step 2: Activate the virtual environment](#step-2-activate-the-virtual-environment)
+      - [Step 3: Install dependencies](#step-3-install-dependencies)
+    - [Sign Up to NASA Earthdata Search](#sign-up-to-nasa-earthdata-search)
+    - [GDAL Library Install](#gdal-library-install)
+      - [🪟 Windows GDAL Install](#-windows-gdal-install)
+      - [🐧 Linux GDAL Install](#-linux-gdal-install)
+        - [Debian-based Distributions (Ubuntu, Debian, etc.)](#debian-based-distributions-ubuntu-debian-etc)
+        - [RPM-based Distributions (Fedora, CentOS, RHEL, etc.)](#rpm-based-distributions-fedora-centos-rhel-etc)
+    - [Script Configuration](#script-configuration)
+      - [🪟 Windows (WSL: Ubuntu) \&](#-windows-wsl-ubuntu-)
+      - [🐧 Linux](#-linux)
+    - [Using a Custom Dataset](#using-a-custom-dataset)
+  - [Running Drainage Basin Calculator](#running-drainage-basin-calculator)
+    - [Basic Usage](#basic-usage)
 
 ---
 
@@ -129,6 +145,24 @@ pip install -r requirements.txt
 ```
 
 > **💡 Tip:** To deactivate the virtual environment later, simply run `deactivate`
+
+---
+
+### Sign Up to NASA Earthdata Search
+
+In order to download any data from NASA's database, you will need to sign up to NASA's Earthdata Search.\
+This is required as you will be prompted for your NASA credentials (username/email and password) by the downloader script.\You will also need an account if you with to [use a custom dataset](#using-a-custom-dataset).
+
+**Step 1: Navigate to the Sign Up Page**\
+Navigate to the NASA Earthdata Sign Up page using this [link](https://urs.earthdata.nasa.gov/users/new)
+
+> https://urs.earthdata.nasa.gov/users/new
+
+**Step 2: Complete Sign Up**
+- **2.1:** Fill in the relevant fields.
+- **2.2:** You will get an email to activate your account.
+- **2.3:** Click on the link in the email.
+- **2.4:** Your account will now be active and your credentials will work on the download script.
 
 ---
 
@@ -289,23 +323,23 @@ chmod +x *.sh
 ### Using a Custom Dataset
 
 It is possible to use a custom dataset in an execution of this project.\
-This section will provide instructions on how to download a custom STRM1 or STRM 3 dataset from NASA Earthdata Search.
+This section will provide instructions on how to download a custom SRTM1 or SRTM3 dataset from NASA Earthdata Search.
 
-> **💡 Note:** This project is designed to **ONLY** use NASA STRM1 or STRM3 based datasets.
+> **💡 Note:** This project is designed to **ONLY** use NASA SRTM1 or SRTM3 based datasets.
 
 > **💡 Note:** For Windows a Unix based bash shell must be used when executing the scripts (Recommended: Git Bash)
 
-> **💡 Note:** An STRM1 based datasets will be 9 times larger than an STRM3 based dataset with the same granules, and will take substantially longer to process and produces results for than the STRM3 based datasets.
+> **💡 Note:** An SRTM1 based datasets will be 9 times larger than an SRTM3 based dataset with the same granules, and will take substantially longer to process and produces results for than the SRTM3 based datasets.
 
-**Step 1: Open the STRM1 or STRM3 Collection Page**
+**Step 1: Open the SRTM1 or SRTM3 Collection Page**
 
 **1.1:** Click the relevant link:
 
-[NASA Shuttle Radar Topography Mission Global 1 arc second V003 (STRM1)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003)
+[NASA Shuttle Radar Topography Mission Global 1 arc second V003 (SRTM1)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003)
 
 > <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl1-003>
 
-[NASA Shuttle Radar Topography Mission Global 3 arc second V003 (STRM3)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003)
+[NASA Shuttle Radar Topography Mission Global 3 arc second V003 (SRTM3)](https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003)
 
 > <https://www.earthdata.nasa.gov/data/catalog/lpcloud-srtmgl3-003>
 
@@ -369,16 +403,16 @@ You can now run the drainage basin calculator, when prompted to select a dataset
 Once you have completed the setup process, you can run the drainage basin calculator:
 
 ```bash
-# Navigate to your project directory
+# Navigate to the project directory
 cd drainage-basin-calculator
 
-# Activate your virtual environment (if not already active)
+# Activate the virtual environment (if not already active)
 source drainage_env/bin/activate  # Linux/MacOS
 # or
 drainage_env\Scripts\activate     # Windows
 
-# Run the main processing script
-python scripts/process_drainage_basin.py
+# Run the main python file
+python src/app.py
 ```
 
 ---

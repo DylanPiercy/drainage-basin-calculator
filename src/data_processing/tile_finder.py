@@ -1,3 +1,9 @@
+"""
+tile_finder.py
+~ Neighbouring Tile Name Finder
+This module provides a function to find the filename of a neighbouring tile based on
+the current tile's name and an offset. This is used in depression filling.
+"""
 import re
 
 from pathlib import Path

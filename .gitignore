@@ -15,6 +15,10 @@ drainage_env/
 # Outputs
 outputs/
 
+# Teaching Server
+teaching_server/d8/
+teaching_server/dinf/
+
 
 # Jupyter Notebook checkpoints
 .ipynb_checkpoints/

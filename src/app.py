@@ -49,7 +49,7 @@ def main():
     # Record start time
     start_time = time.time()
 
-    # Download the dataset if it is not already downloaded (aslong as it isnt a custom dataset)
+    # Download the dataset if it is not already downloaded (as long as it isn't a custom dataset)
     if dataset_choice != "8":
         try:
             if not p.check_ds_downloaded(dataset_choice):
@@ -68,8 +68,8 @@ def main():
     # The region name based on the dataset folder name
     region_name = p.DATA_DIR.name
 
-    # Run the data processing
     try:
+        # Run the data processing
         tile_for_d_alg = run_data_processing(stitch_first, region_name)
 
         # The pipeline order is added to the region name,
@@ -79,6 +79,7 @@ def main():
         else:
             region_name = f"{region_name}{p.FIL_NOTIF_SUF}{p.STI_NOTIF_SUF}"
 
+        # Run the D-Algorithm
         run_d_algorithm(tile_for_d_alg, to_use_d8, to_use_dinf, region_name)
     
     except (KeyboardInterrupt, ValueError, Exception) as e:

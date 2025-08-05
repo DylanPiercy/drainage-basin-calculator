@@ -1,13 +1,13 @@
 """
 __init__.py
-~ Initialisation file for the delineation package.
-Contains functions for delineating drainage basins using D8 and D-Infinity algorithms.
+~ Initialisation module for the delineation package.
+Contains the main functions for delineating drainage basins using D8 and D-Infinity algorithms.
 """
 
-from .d8_basin_delineator import delineate_d8_basin
-from .dinf_basin_delineator import delineate_dinf_basin
+from .d_8_bd import delineate_d8_basins
+from .d_infinity_bd import delineate_dinf_basins
 
 __all__ = [
-    "delineate_d8_basin",
-    "delineate_dinf_basin"
+    "delineate_d8_basins",
+    "delineate_dinf_basins"
 ]

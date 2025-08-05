@@ -1,3 +1,8 @@
+"""
+map_basins.py
+~ Map Basin Polygons to Folium Layer
+This module provides functionality to create a Folium layer from a basins GeoJSON.
+"""
 import json
 import folium
 import colorsys

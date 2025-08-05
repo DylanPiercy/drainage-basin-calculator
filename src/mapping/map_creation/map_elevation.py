@@ -1,3 +1,8 @@
+"""
+map_elevation.py
+~ Map Elevation Data to Folium Layer
+This module provides functionality to create a Folium layer from a elevation GeoTIFF.
+"""
 import folium
 import numpy as np
 import matplotlib.cm as cm
@@ -6,7 +11,7 @@ import matplotlib.colors as mcolors
 from pathlib import Path
 from branca.colormap import LinearColormap
 
-from .map_utils import load_data, image_to_data_uri
+from .mapping_utils import load_data, image_to_data_uri
 
 
 def _normalise_elevation(dem: np.ndarray, mask: np.ndarray) -> np.ndarray:

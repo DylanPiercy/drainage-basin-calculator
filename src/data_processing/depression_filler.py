@@ -1,3 +1,9 @@
+"""
+depression_filler.py
+~ Depression Filler Module
+This module provides functionality to fill depressions, and resolve flats,
+in Digital Elevation Models using WhiteboxTools.
+"""
 import whitebox
 
 from pathlib import Path

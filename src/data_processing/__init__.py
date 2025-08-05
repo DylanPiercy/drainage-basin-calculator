@@ -1,7 +1,7 @@
 """
 __init__.py
-~ Initialisation file for the data_processing package.
-Contains functions for filling depressions in DEMs and stitching tiles.
+~ Initialisation module for the data_processing package.
+Contains main functions for filling depressions in DEMs and stitching tiles.
 """
 
 from .depression_filler import fill_dems
