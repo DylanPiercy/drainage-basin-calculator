@@ -10,8 +10,6 @@
   - [📋 Table of Contents](#-table-of-contents)
   - [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
     - [Run Times and Thresholds](#run-times-and-thresholds)
-      - [D8](#d8)
-      - [D-Infinity](#d-infinity)
   - [Project Setup](#project-setup)
     - [Prerequisites](#prerequisites)
     - [Setup Virtual Environment](#setup-virtual-environment)
@@ -45,65 +43,59 @@ If connected to University of St Andrews Eduroam WiFi the teaching server can be
 
 This section notes the run times for each of the datasets available to download (the results of these executions can be found on the teaching server. It also lists the thresholds used for each of the datasets and the output details.
 It lists the run times for each D-algorithm and each pipeline for that algorithm.
-The run time is in minutes and does not include the download time (this can be found in the command line interface).
+The run time is in minutes-unless specified-and does not include the download time (this can be found in the command line interface).
 
 These times are based on run times from a Desktop PC running Windows 11. Below are the PC specs:
 
 - **CPU: AMD Ryzen 5 7600X 6-Core Processor**
-- **RAM: 32GB 6000MHz CL60 Corsair Vengence**
+- **RAM: 32GB 6000MHz CL60 Corsair Vengeance**
 - **SSD: Samsung 980 PRO 1TB**
 
-#### D8
+**D8 Algorithm Computation Times**
 
-**Filled then Stitched**
+>**Filled then Stitched**
 
-| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------  | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 0.3      | 66                | 12,401           | 300              | 300             |
-| Puerto Rico           | 0.5      | 200               | 112,599          | 300              | 300             |
-| Great Britain         | 22       | 3943              | 2,294,311        | 300              | 3500            |
-| Madagascar            | 17.2     | 1679              | 6,853,852        | 300              | 3500            |
-| UK and Ireland        | 34.5     | 5175              | 2,097,917        | 300              | 3500            |
-| Australia             | -        |                   |                  |                  |                 |
-| Global                | -        |                   |                  |                  |                 |
+| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------         | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 11.41 (seconds) | 66                | 12,401           | 300              | 300             |
+| Puerto Rico           | 23.32 (seconds) | 203               | 112,518          | 300              | 300             |
+| Great Britain         | 22              | 3965              | 1,606,982        | 300              | 3500            |
+| Madagascar            | 17.2            | 1679              | 6,853,852        | 300              | 3500            |
+| UK and Ireland        | 34.5            | 5175              | 2,097,917        | 300              | 3500            |
 
-**Stitched then Filled**
+>**Stitched then Filled**
 
-| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------  | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 0.3      | 66                | 12,401           | 300              | 300             |
-| Puerto Rico           | 0.7      | 197               | 112,462          | 300              | 300             |
-| Great Britain         | 68       | 3765              | 2,373,113        | 300              | 3500            |
-| Madagascar            | 33       | 1308              | 7,137,463        | 300              | 3500            |
-| UK and Ireland        | 101      | 4911              | 2,403,586        | 300              | 3500            |
-| Australia             | -        |                   |                  |                  |                 |
-| Global                | -        |                   |                  |                  |                 |
+| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------         | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 11.25 (seconds) | 66                | 12,401           | 300              | 300             |
+| Puerto Rico           | 29.67 (seconds) | 199               | 114,331          | 300              | 300             |
+| Great Britain         | 68              | 3774              | 2,443,662        | 300              | 3500            |
+| Madagascar            | 33              | 1308              | 7,137,463        | 300              | 3500            |
+| UK and Ireland        | 101             | 4911              | 2,403,586        | 300              | 3500            |
 
-#### D-Infinity
+**D-Infinity Algorithm Computation Times**
 
-**Filled then Stitched**
+Max Accumulation for D-Infinity is rounded to 2 Decimal Places.
 
-| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------  | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | -        |                   |                  |                  |                 |
-| Puerto Rico           | -        |                   |                  |                  |                 |
-| Great Britain         | -        |                   |                  |                  |                 |
-| Madagascar            | -        |                   |                  |                  |                 |
-| UK and Ireland        | -        |                   |                  |                  |                 |
-| Australia             | -        |                   |                  |                  |                 |
-| Global                | -        |                   |                  |                  |                 |
+>**Filled then Stitched**
 
-**Stitched then Filled**
+| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------         | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 14.54 (seconds) | 47                | 12,614.54        | 300              | 300             |
+| Puerto Rico           | 29.86 (seconds) | 177               | 89,694.98        | 300              | 300             |
+| Great Britain         | 27              | 3363              | 1,869,745.93     | 300              | 3500            |
+| Madagascar            | 19.9            | 1470              | 6,804,003.33     | 300              | 3500            |
+| UK and Ireland        | 40.7            | 4411              | 2,010,815.67     | 300              | 3500            |
 
-| Dataset               | Run Time | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------  | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | -        |                   |                  |                  |                 |
-| Puerto Rico           | -        |                   |                  |                  |                 |
-| Great Britain         | -        |                   |                  |                  |                 |
-| Madagascar            | -        |                   |                  |                  |                 |
-| UK and Ireland        | -        |                   |                  |                  |                 |
-| Australia             | -        |                   |                  |                  |                 |
-| Global                | -        |                   |                  |                  |                 |
+>**Stitched then Filled**
+
+| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
+| --------              | -------         | --------          | -------          | --------         | -------         |
+| São Tomé and Príncipe | 14.34 (seconds) | 47                | 12,614.54        | 300              | 300             |
+| Puerto Rico           | 36.69 (seconds) | 169               | 101,880.01       | 300              | 300             |
+| Great Britain         | 72.4            | 3221              | 2,388,595.39     | 300              | 3500            |
+| Madagascar            | 35.7            | 1143              | 7,132,559.99     | 300              | 3500            |
+| UK and Ireland        | 100.9           | 4206              | 2,627,508.53     | 300              | 3500            |
 
 ---
 
