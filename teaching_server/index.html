@@ -1,167 +1,78 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
-    <meta name = "Dylan Piercy">
+    <meta name="author" content="Dylan Piercy">
     <title>Drainage Basin Calculator: Pre‑Computed Maps</title>
-    <style>
-        body { font-family: sans-serif; padding: 2rem; }
-        ul { list-style: none; margin: 0; padding-left: 1rem; }
-        li { margin: 0.5rem 0; }
-        a { color: #0066cc; text-decoration: none; }
-        a:hover { text-decoration: underline; }
-    </style>
+
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="style/style.css">
 </head>
+
 <body>
-    <table>
-        <tr>
-            <td>
-                <img src="uni_logo.png" alt="The University of St Andrews logo" width="400" height="175">
-            </td>
-            <td>
-                <h1>Drainage Basin Calculator: Pre‑Computed Maps</h1>
-                <h4>
-                    University of St Andrews<br>
-                    School of Computer Science Masters Dissertation 2024-25<br>
-                    By Dylan Piercy
-                </h4>
-            </td>
-        </tr>
-    </table>
+    <!-- Top header with university logo and title -->
+    <div class="top-header">
+        <a href="https://www.st-andrews.ac.uk/" target="_blank" rel="noopener">
+            <img src="images/uni_logo.png" alt="The University of St Andrews logo">
+        </a>
 
-    <hr>
-    <ul>
-        <!-- Top‑level folder: d8 -->
-        <li><h3>D8 Algorithm</h3></li>
-    </ul>
-    <hr>
+        <div>
+            <h1>Drainage Basin Calculator: Pre‑Computed Maps</h1>
+            <h4>
+                University of St Andrews<br>
+                School of Computer Science Masters Dissertation 2024-25<br>
+                By Dylan Piercy<br>
+                Matriculation Number: 240030617
+            </h4>
+        </div>
+    </div>
 
-    <ul>
-        <li>
-        <ul>
-            <!-- Sub‑folder: filled_stitched -->
-            <li><h5>Filled then Stitched</h5>
-            <ul>
-                <li><a href="d8/filled_stitched/sao_tome_data_strm3_filled_stitched_d8_map.html">
-                São Tomé and Príncipe STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/puerto_rico_data_strm3_filled_stitched_d8_map.html">
-                Puerto Rico STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/great_britain_data_strm3_filled_stitched_d8_map.html">
-                Great Britain STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/madagascar_data_strm3_filled_stitched_d8_map.html">
-                Madagascar STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/uk_ireland_data_strm3_filled_stitched_d8_map.html">
-                The United Kingdom and Ireland STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/australia_data_strm3_filled_stitched_d8_map.html">
-                Australia STRM3
-                </a></li>
-                <li><a href="d8/filled_stitched/global_data_strm3_filled_stitched_d8_map.html">
-                Global STRM3
-                </a></li>
-            </ul>
-            </li>
-            <!-- Sub‑folder: stitched_filled -->
-            <li><h5>Stitched then Filled</h5>
-            <ul>
-                <li><a href="d8/stitched_filled/sao_tome_data_strm3_stitched_filled_d8_map.html">
-                São Tomé and Príncipe STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/puerto_rico_data_strm3_stitched_filled_d8_map.html">
-                Puerto Rico STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/great_britain_data_strm3_stitched_filled_d8_map.html">
-                Great Britain STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/madagascar_data_strm3_stitched_filled_d8_map.html">
-                Madagascar STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/uk_ireland_data_strm3_stitched_filled_d8_map.html">
-                The United Kingdom and Ireland STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/australia_data_strm3_stitched_filled_d8_map.html">
-                Australia STRM3
-                </a></li>
-                <li><a href="d8/stitched_filled/global_data_strm3_stitched_filled_d8_map.html">
-                Global STRM3
-                </a></li>
-            </ul>
-            </li>
-        </ul>
-        </li>
-    </ul>
-        
-    <br>
-    <hr>
+    <!-- Navigation bar -->
+    <div class="tabs">
+        <button class="tab-btn active" onclick="showTab('home')">Home</button>
+        <button class="tab-btn" onclick="showTab('maps')">Maps</button>
+        <button class="tab-btn" onclick="showTab('stats')">Stats</button>
+    </div>
 
-    <ul>
-        <!-- Top‑level folder: dinf -->
-        <li><h3>D-Infinity Algorithm</h3></li>
-    </ul>
-    <hr>
+    <!-- Tab containers -->
+    <div id="home" class="tab-content active"></div>
 
-    <ul>
-        <li>
-        <ul>
-            <li><h5>Filled then Stitched</h5>
-            <ul>
-                <li><a href="dinf/filled_stitched/sao_tome_data_strm3_filled_stitched_dinf_map.html">
-                São Tomé and Príncipe STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/puerto_rico_data_strm3_filled_stitched_dinf_map.html">
-                Puerto Rico STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/great_britain_data_strm3_filled_stitched_dinf_map.html">
-                Great Britain STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/madagascar_data_strm3_filled_stitched_dinf_map.html">
-                Madagascar STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/uk_ireland_data_strm3_filled_stitched_dinf_map.html">
-                The United Kingdom and Ireland STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/australia_data_strm3_filled_stitched_dinf_map.html">
-                Australia STRM3
-                </a></li>
-                <li><a href="dinf/filled_stitched/global_data_strm3_filled_stitched_dinf_map.html">
-                Global STRM3
-                </a></li>
-            </ul>
-            </li>
-            <li><h5>Stitched then Filled</h5>
-            <ul>
-                <li><a href="dinf/stitched_filled/sao_tome_data_strm3_stitched_filled_dinf_map.html">
-                São Tomé and Príncipe STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/puerto_rico_data_strm3_stitched_filled_dinf_map.html">
-                Puerto Rico STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/great_britain_data_strm3_stitched_filled_dinf_map.html">
-                Great Britain STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/madagascar_data_strm3_stitched_filled_dinf_map.html">
-                Madagascar STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/uk_ireland_data_strm3_stitched_filled_dinf_map.html">
-                The United Kingdom and Ireland STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/australia_data_strm3_stitched_filled_dinf_map.html">
-                Australia STRM3
-                </a></li>
-                <li><a href="dinf/stitched_filled/global_data_strm3_stitched_filled_dinf_map.html">
-                Global STRM3
-                </a></li>
-            </ul>
-            </li>
-        </ul>
-        </li>
-    </ul>
+    <div id="maps" class="tab-content">
+        <p>Run times are in minutes unless otherwise specified.</p>
+        <div class="maps-subtabs">
+            <button class="maps-subtab-btn active" onclick="showMapsSubtab('d8')">D8 Algorithm</button>
+            <button class="maps-subtab-btn" onclick="showMapsSubtab('dinf')">D-Infinity Algorithm</button>
+        </div>
+        <div id="maps-d8" class="maps-subtab-content active"></div>
+        <div id="maps-dinf" class="maps-subtab-content"></div>
+    </div>
 
-    <br>
-    <hr>
+    <div id="stats" class="tab-content">
+        <div class="stats-subtabs">
+            <button class="stats-subtab-btn active" onclick="showStatsSubtab('d8')">D8 Statistics</button>
+            <button class="stats-subtab-btn" onclick="showStatsSubtab('dinf')">D-Infinity Statistics</button>
+        </div>
+        <div id="stats-d8" class="stats-subtab-content active"></div>
+        <div id="stats-dinf" class="stats-subtab-content"></div>
+    </div>
+
+    <!-- Javascript scripts -->
+    <script src="javascript/tabs.js"></script>
+    <script src="javascript/loaders.js"></script>
+    <script src="javascript/download.js"></script>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <span class="footer-uni">University of St Andrews</span>
+        <span class="footer-dot">&bull;</span>
+        <span class="footer-year">2025</span>
+        <span class="footer-dot">&bull;</span>
+        <span class="footer-email">
+            Contact Email: <a href="mailto:dp218@st-andrews.ac.uk">dp218@st-andrews.ac.uk</a>
+        </span>
+    </footer>
+
 </body>
+
 </html>
