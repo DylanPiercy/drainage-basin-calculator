@@ -4,7 +4,7 @@ import numpy as np
 
 from pathlib import Path
 
-from .map_utils import load_data, image_to_data_uri
+from .mapping_utils import load_data, image_to_data_uri
 
 
 def _hue_to_rgba(hue: np.ndarray, mask: np.ndarray) -> np.ndarray:

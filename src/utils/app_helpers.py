@@ -158,7 +158,7 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
     Run the D-algorithm chosen by the user.
     """
     from d_algorithms import compute_d_alg
-    from gui import create_master_map
+    from mapping import create_master_map
 
     # Run the D-algorithm
     if to_use_d8:
