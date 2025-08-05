@@ -67,7 +67,7 @@ def _calc_flow_direction_d8_parallel(dem: np.ndarray, nodata: float, cellsize_x:
                 r_rows[i, j] = i + drow
                 r_cols[i, j] = j + dcol
             else:
-                # Pit or flat: self-receive
+                # Self-receive
                 angles[i, j] = np.nan
                 r_rows[i, j] = i
                 r_cols[i, j] = j
