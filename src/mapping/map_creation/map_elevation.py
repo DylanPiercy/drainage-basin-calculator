@@ -1,3 +1,8 @@
+"""
+map_elevation.py
+~ Map Elevation Data to Folium Layer
+This module provides functionality to create a Folium layer from a elevation GeoTIFF.
+"""
 import folium
 import numpy as np
 import matplotlib.cm as cm

@@ -1,3 +1,8 @@
+"""
+mapping_utils.py
+Map Layer Creation Utilities
+This module provides utility functions for creating map layers.
+"""
 import io
 import base64
 import rasterio
@@ -34,7 +39,7 @@ def load_data(tif_path: Path, dst_crs: str = 'EPSG:3857') -> tuple:
                     dem = vrt.read(1, masked=True)
                     b = vrt.bounds
 
-    except rasterio.errors.RasterioIOError:
+    except rasterio.errors.RasterioIOError: #type: ignore
         raise IOError(f"Failed to read GeoTIFF file:\n   - {tif_path}")
     except Exception as e:
         raise RuntimeError(f"An unexpected error occurred while loading the GeoTIFF file:\n   - {tif_path}\nError: {e}")

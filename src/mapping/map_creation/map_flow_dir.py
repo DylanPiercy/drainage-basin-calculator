@@ -1,3 +1,8 @@
+"""
+map_flow_dir.py
+Map Flow Direction Data to Folium Layer
+This module provides functionality to create a Folium layer from a flow direction GeoTIFF.
+"""
 import folium
 import colorsys
 import numpy as np

@@ -1,3 +1,8 @@
+"""
+map_flow_acc.py
+Map Flow Accumulation Data to Folium Layer
+This module provides functionality to create a Folium layer from a flow accumulation GeoTIFF.
+"""
 import folium
 import numpy as np
 
