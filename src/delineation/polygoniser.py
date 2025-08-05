@@ -2,6 +2,8 @@
 polygoniser.py
 ~ Basin Polygon Mapper
 This module contains the polygoniser function for the the basin mapping process.
+This is required for both D8 and D-Infinity delineation methods.
+Runs in parallel using a process pool to speed up the polygonisation of large basins.
 """
 import os
 import numpy as np

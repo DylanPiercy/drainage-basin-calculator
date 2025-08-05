@@ -1,6 +1,6 @@
 """
 __init__.py
-~ Initialisation file for the map_creation package.
+~ Initialisation module for the map_creation package.
 Contains functions for creating various layers for the map visualisation.
 """
 

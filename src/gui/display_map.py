@@ -1,3 +1,9 @@
+"""
+display_map.py
+Create and Display Master Map
+This module provides functionality to create a master map using Folium,
+including layers for elevation, direction, accumulation, and basins.
+"""
 import folium
 from pathlib import Path
 

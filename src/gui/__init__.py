@@ -1,7 +1,7 @@
 """
 __init__.py
-~ Initialisation file for the gui package.
-Contains the function for creating the master map for the GUI.
+~ Initialisation module for the mapper package.
+Contains the function for creating the master map.
 """
 
 from .display_map import create_master_map

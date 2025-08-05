@@ -1,6 +1,6 @@
 """
 __init__.py
-~ Initialisation file for the D-Infinity delineation package.
+~ Initialisation module for the d_infinity_bd (D-Infinity Basin Delineation) package.
 Contains the main function for delineating drainage basins using the D-Infinity algorithm.
 """
 

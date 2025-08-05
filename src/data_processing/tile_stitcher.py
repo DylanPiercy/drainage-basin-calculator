@@ -1,3 +1,8 @@
+"""
+tile_stitcher.py
+~ DEM Tile Stitching
+This module provides functionality to stitch multiple GeoTIFF tiles into a single GeoTIFF (mosaic).
+"""
 from pathlib import Path
 
 from .ts_helpers import initialise_directories, merge_tiles

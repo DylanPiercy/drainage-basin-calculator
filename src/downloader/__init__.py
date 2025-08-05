@@ -1,6 +1,6 @@
 """
 __init__.py
-~ Initialisation file for the downloader package.
+~ Initialisation module for the downloader package.
 Contains the main function to download the dataset.
 """
 

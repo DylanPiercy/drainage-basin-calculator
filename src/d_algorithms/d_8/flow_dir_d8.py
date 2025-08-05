@@ -78,6 +78,6 @@ def _calc_flow_direction_d8_parallel(dem: np.ndarray, nodata: float, cellsize_x:
 def calc_flow_direction_d8(dem: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> \
                         tuple[np.ndarray, np.ndarray, np.ndarray]:
     """
-    Wrapper for Numba-accelerated D8 flow-direction.
+    Wrapper for Numba-accelerated D8 flow-direction algorithm.
     """
     return _calc_flow_direction_d8_parallel(dem, nodata, cellsize_x, cellsize_y)

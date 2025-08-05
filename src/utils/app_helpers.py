@@ -1,7 +1,7 @@
 """
 app_helpers.py
 ~ App Helpers
-Contains helper functions for the app.py module.
+Contains helper functions for the main app.py module.
 """
 import sys
 

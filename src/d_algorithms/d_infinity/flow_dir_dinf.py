@@ -12,7 +12,7 @@ from utils.constants import nbr_offsets, nbr_angles
 
 
 @njit
-def compute_dinf_gradient(dem: np.ndarray, i: int, j: int, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
+def _compute_dinf_gradient(dem: np.ndarray, i: int, j: int, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
     """
     Computes the slope magnitude and direction angle in radians over a 3x3 window.
     """
@@ -37,7 +37,7 @@ def compute_dinf_gradient(dem: np.ndarray, i: int, j: int, nodata: float, cellsi
 
 
 @njit
-def map_alpha_to_neighbours(alpha: float) -> tuple:
+def _map_alpha_to_neighbours(alpha: float) -> tuple:
     """
     Maps the angle alpha to the two nearest neighbour offsets and their weightings.
     """
@@ -70,7 +70,7 @@ def map_alpha_to_neighbours(alpha: float) -> tuple:
 
 
 @njit
-def calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.ndarray, nodata: float) -> tuple:
+def _calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.ndarray, nodata: float) -> tuple:
     """
     Computes the backup flow direction for a cell (i, j) using the steepest slope method.
     Checks if the cell has any lower neighbours.
@@ -161,7 +161,8 @@ def calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.n
 
 
 @njit(parallel=True)
-def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
+def _calc_flow_direction_dinf_parallel(dem: np.ndarray, mask: np.ndarray, nodata: float,
+                                    cellsize_x: float, cellsize_y: float) -> tuple:
     """
     Full D-Infinity flow direction with an uphill sanity check.
     Computes direction angle and receivers, overriding D-inf result if it points uphill.
@@ -188,7 +189,7 @@ def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, c
                 continue
 
             # Compute slope magnitude and angle in radians
-            slope, alpha = compute_dinf_gradient(dem, i, j, nodata, cellsize_x, cellsize_y)
+            slope, alpha = _compute_dinf_gradient(dem, i, j, nodata, cellsize_x, cellsize_y)
 
             # Set the backup to be used by default
             use_backup = True
@@ -198,7 +199,7 @@ def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, c
                 angle = (90 - alpha * (180.0 / np.pi)) % 360
 
                 # Get the two receivers and their weights
-                rec_offsets, rec_weights = map_alpha_to_neighbours(alpha)
+                rec_offsets, rec_weights = _map_alpha_to_neighbours(alpha)
 
                 r1, r2 = (i + rec_offsets[0][0], j + rec_offsets[0][1]), (i + rec_offsets[1][0], j + rec_offsets[1][1])
                 w1, w2 = rec_weights[0], rec_weights[1]
@@ -233,7 +234,7 @@ def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, c
                 z = dem[i-1:i+2, j-1:j+2]
 
                 # Use the backup flow direction calculation
-                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = calc_backup_flow(z, i, j, dem.shape, mask, nodata)
+                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = _calc_backup_flow(z, i, j, dem.shape, mask, nodata)
 
                 # Set the angle and receivers
                 angles[i, j] = angle
@@ -241,3 +242,11 @@ def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float, c
                 r2_rows[i, j], r2_cols[i, j], r2_wts[i, j] = r2_row, r2_col, w2
 
     return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
+
+
+def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float,
+                                    cellsize_x: float, cellsize_y: float) -> tuple:
+    """
+    Wrapper function for Numba accelerated D-Infinity flow direction algorithm.
+    """
+    return _calc_flow_direction_dinf_parallel(dem, mask, nodata, cellsize_x, cellsize_y)

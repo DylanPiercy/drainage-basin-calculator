@@ -41,7 +41,6 @@ def identify_outlets_d8(r_rows: np.ndarray, r_cols: np.ndarray, accumulations: n
     return outlets
 
 
-
 def build_reverse_adjacency_d8(nrows: int, ncols: int, r_rows: np.ndarray, r_cols: np.ndarray, mask: np.ndarray) -> list[list[int]]:
     """
     Build reverse adjacency list for upstream cells.

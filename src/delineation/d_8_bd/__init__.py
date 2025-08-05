@@ -1,6 +1,6 @@
 """
 __init__.py
-~ Initialisation file for the D8 delineation package.
+~ Initialisation module for the d_8_bd (D8 Basin Delineation) package.
 Contains the main function for delineating drainage basins using the D8 algorithm.
 """
 

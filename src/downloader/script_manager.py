@@ -3,12 +3,10 @@ script_manager.py
 ~ Script Manager for downloading the dataset.
 This module executes shell scripts to download, unzip, and convert the dataset to GeoTIFF format.
 """
-
 from utils.paths import (DATASETS_STRM3,
                         DOWNLOAD_TXTS_DIR,
                         TXT_SUF, HGT_SUF, ZIP_SUF,
                         check_ds_downloaded)
-
 from .sc_helpers import (
     download_ds,
     unzip_ds,

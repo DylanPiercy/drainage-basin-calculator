@@ -1,6 +1,6 @@
 """
 __init__.py
-~ Initialisation file for the cli package.
+~ Initialisation module for the interface package.
 Contains functions from the cli.py module to print output and get user input.
 """
 
