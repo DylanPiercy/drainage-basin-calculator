@@ -8,16 +8,18 @@ import numpy as np
 from utils.constants import OUTLET_THRESHOLD
 
 
-def identify_outlets_d8(r_rows: np.ndarray, r_cols: np.ndarray, accumulations: np.ndarray, mask: np.ndarray) -> list[int]:
+def identify_outlets_d8(r_rows: np.ndarray, r_cols: np.ndarray, accumulations: np.ndarray,
+                        mask: np.ndarray, nodata: float) -> tuple[list[int], int]:
     """
     Identify outlet cells as those whose flow receiver lies outside the grid, on masked ground,
     or are terminated in pits with sufficient accumulation.
     """
     nrows, ncols = accumulations.shape
     outlets = []
+    endorheic_count = 0
 
-    for i in range(nrows):
-        for j in range(ncols):
+    for i in range(1, nrows-1):
+        for j in range(1, ncols-1):
             if mask[i, j]:
                 continue
             if accumulations[i, j] < OUTLET_THRESHOLD:
@@ -25,9 +27,14 @@ def identify_outlets_d8(r_rows: np.ndarray, r_cols: np.ndarray, accumulations: n
 
             ri, rj = r_rows[i, j], r_cols[i, j]
 
-            # Outlet if self-receiving (pit/flat)
+            # Outlet if self-receiving
             if ri == i and rj == j:
                 outlets.append(i * ncols + j)
+
+                # Check if all 8 neighbours are valid (not nodata)
+                neighbours = accumulations[i-1:i+2, j-1:j+2]
+                if np.all(neighbours != nodata):
+                    endorheic_count += 1
                 continue
 
             # Outlet if receiver is off-grid or masked
@@ -38,7 +45,7 @@ def identify_outlets_d8(r_rows: np.ndarray, r_cols: np.ndarray, accumulations: n
             ):
                 outlets.append(i * ncols + j)
 
-    return outlets
+    return outlets, endorheic_count
 
 
 def build_reverse_adjacency_d8(nrows: int, ncols: int, r_rows: np.ndarray, r_cols: np.ndarray, mask: np.ndarray) -> list[list[int]]:

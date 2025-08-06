@@ -25,7 +25,7 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     print(f"\n[Delineator]: Delineating D-Infinity basins...")
 
     # Load flow accumulation GeoTIFF data
-    accumulations, transform, crs, mask = load_geotiffs(acc_tif)
+    accumulations, transform, crs, mask, nodata = load_geotiffs(acc_tif)
 
     # Print accumulation range
     acc_min = np.nanmin(accumulations[accumulations > 0])
@@ -46,7 +46,7 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     clustered_outlets = cluster_outlets(all_outlets, nrows, ncols)
 
     # Pick representative outlets from clusters
-    outlets = pick_representative_outlets(clustered_outlets, accumulations)
+    outlets, endorheic_count = pick_representative_outlets(clustered_outlets, accumulations, nodata)
 
     # Unpack the tuples into separate lists
     outlet_indices, outlet_max_accs = zip(*outlets) if outlets else ([], [])
@@ -55,7 +55,10 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     if not outlet_indices:
         raise ValueError("[Delineator]: No outlets found.")
 
-    print(f"[Delineator]: Found {len(outlet_indices)} outlets, mapping {len(outlet_indices)} basins...")
+    # Print outlet information
+    print(f"[Delineator]: Found {len(outlet_indices)} outlets")
+    print(f"[Delineator]: [{endorheic_count} / {len(outlet_indices)} endorheic basins")
+    print(f"[Delineator]: Mapping {len(outlet_indices)} basins...")
 
     # Build reverse adjacency
     upstream = build_reverse_adjacency_dinf(nrows, ncols, r1_rows, r1_cols, r2_rows, r2_cols, mask)

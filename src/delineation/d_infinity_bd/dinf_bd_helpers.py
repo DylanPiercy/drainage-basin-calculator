@@ -18,6 +18,7 @@ def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
     """
     nrows, ncols = accumulations.shape
     outlets = []
+    
     for i in range(nrows):
         for j in range(ncols):
             if mask[i, j] or accumulations[i, j] < (OUTLET_THRESHOLD / DINF_OUTLET_DIVISOR):
@@ -44,7 +45,7 @@ def identify_outlets_dinf(r1_rows: np.ndarray, r1_cols: np.ndarray,
     return outlets
 
 
-def cluster_outlets(outlets, nrows, ncols):
+def cluster_outlets(outlets: list[int], nrows: int, ncols: int) -> list[list[int]]:
     """
     Group adjacent outlet cells into clusters, clustered by a specified radius.
     Returns a list of lists, where each sublist contains the flat indices of a cluster.
@@ -77,31 +78,45 @@ def cluster_outlets(outlets, nrows, ncols):
     return clusters
 
 
-def pick_representative_outlets(clusters, accumulations):
+def pick_representative_outlets(clusters: list[list[int]], accumulations: np.ndarray,
+                                nodata: float) -> tuple[list[tuple[int, float]], int]:
     """
     For each cluster, pick the cell with the highest accumulation as representative,
     and sum the accumulations of all outlets in the cluster to apply to the representative outlet.
     Skips any clusters where the combined accumulation is below the outlet threshold.
     """
     reps = []
+    nrows, ncols = accumulations.shape
+    endorheic_count = 0
 
     for cluster in clusters:
         max_acc = -np.inf
         rep = None
         total_acc = 0.0
+        all_endorheic = True
 
         # Iterate through the cluster to find the representative
-        for idx in cluster:
-            acc = accumulations.flat[idx]
+        for outlet in cluster:
+            acc = accumulations.flat[outlet]
             total_acc += acc
+
             if acc > max_acc:
                 max_acc = acc
-                rep = idx
+                rep = outlet
+
+            # Check if all 8 neighbours are valid (not nodata)
+            i, j = divmod(outlet, ncols)
+            neighbours = accumulations[i-1:i+2, j-1:j+2]
+            if not np.all(neighbours != nodata):
+                all_endorheic = False
+            continue
 
         if total_acc >= OUTLET_THRESHOLD and rep is not None:
             reps.append((rep, total_acc))
+            if all_endorheic:
+                endorheic_count += 1
 
-    return reps
+    return reps, endorheic_count
 
 
 def build_reverse_adjacency_dinf(nrows: int, ncols: int, r1_rows: np.ndarray, r1_cols: np.ndarray,

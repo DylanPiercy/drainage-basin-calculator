@@ -6,20 +6,22 @@ This module contains the main function to delineate basins using the D8 algorith
 import json
 import numpy as np
 
+from pathlib import Path
+
 from utils.paths import BASINS_DIR, D8_BASIN_SUF
 from .d8_bd_helpers import identify_outlets_d8, build_reverse_adjacency_d8
 from ..shared_bd_helpers import load_geotiffs, flood_fill_upstream
 from ..polygoniser import polygonise_features_parallel
 
 
-def delineate_d8_basins(r_rows, r_cols, acc_tif, dem_name: str):
+def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, dem_name: str):
     """
     Delineate a basin using the D8 computed flow-direction and accumulation values.
     """
     print(f"\n[Delineator]: Delineating D8 basins...")
 
     # Load flow accumulation GeoTIFF data
-    accumulations, transform, crs, mask = load_geotiffs(acc_tif)
+    accumulations, transform, crs, mask, nodata = load_geotiffs(acc_tif)
 
     # Print accumulation range
     acc_min = np.nanmin(accumulations[accumulations > 0])
@@ -28,13 +30,16 @@ def delineate_d8_basins(r_rows, r_cols, acc_tif, dem_name: str):
 
 
     # Identify outlet cells
-    outlets = identify_outlets_d8(r_rows, r_cols, accumulations, mask)
+    outlets, endorheic_count = identify_outlets_d8(r_rows, r_cols, accumulations, mask, nodata)
     
     # If no outlets found, exit early
     if not outlets:
         raise ValueError("[Delineator]: No outlets found.")
 
-    print(f"[Delineator]: Found {len(outlets)} outlets, mapping {len(outlets)} basins...")
+    # Print outlet information
+    print(f"[Delineator]: Found {len(outlets)} outlets.")
+    print(f"[Delineator]: [{endorheic_count} / {len(outlets)}] are endorheic basins.")
+    print(f"[Delineator]: Mapping {len(outlets)} basins...")
 
     # Dimensions of the accumulations array
     nrows, ncols = accumulations.shape

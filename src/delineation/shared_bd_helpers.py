@@ -17,13 +17,14 @@ def load_geotiffs(acc_tif: Path) -> tuple:
         acc_ma = src.read(1, masked=True)
         acc_dem = acc_ma.data
         mask = acc_ma.mask
+        nodata = src.nodata
         transform = src.transform
         crs = src.crs
 
     if acc_dem is None:
         raise ValueError("Flow accumulation raster is None")
 
-    return acc_dem, transform, crs, mask
+    return acc_dem, transform, crs, mask, nodata
 
 
 def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outlets: list[int]) -> np.ndarray:

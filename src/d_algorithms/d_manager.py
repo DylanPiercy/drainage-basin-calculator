@@ -54,17 +54,6 @@ def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
     nan_count = np.sum(np.isnan(angles))
     print(f"[{code}]: [{nan_count} / {total_angles}] cells are potential outlets (self-receivers)")
 
-    # Count endorheic self-receivers
-    endorheic_count = 0
-    nrows, ncols = dem.shape
-    for i in range(1, nrows - 1):
-        for j in range(1, ncols - 1):
-            if np.isnan(angles[i, j]):  # Self-receiving
-                neighbours = dem[i-1:i+2, j-1:j+2]
-                if np.all(neighbours != nodata):
-                    endorheic_count += 1
-    print(f"[{code}]: [{endorheic_count} / {nan_count}] potential outlets are endorheic outlets (self-receivers with no ocean neighbours)")
-
     # Compute D-Algorithm flow accumulation
     print(f"[{code}]: Computing {name} flow accumulation for tile -> {tile_name}")
     if d_algorithm == "d8":
