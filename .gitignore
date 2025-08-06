@@ -1,36 +1,23 @@
-# Byte-compiled / optimized / DLL files
+# Cache files
 __pycache__/
 *.py[cod]
 *$py.class
-
-# C extensions
-*.so
+Thumbs.db
+.pytest_cache/
 
 # Virtual environment
+drainage_env/
 venv/
 .env/
-.envrc
-drainage_env/
 
-# Outputs
-outputs/
-
-# Teaching Server
-teaching_server/d8/
-teaching_server/dinf/
-
-
-# Jupyter Notebook checkpoints
-.ipynb_checkpoints/
-
-# VSCode settings
+# IDE settings
 .vscode/
-
-# PyCharm settings
 .idea/
 
-# Windows thumbnail cache
-Thumbs.db
+# Downloaded data files
+*.zip
+*.hgt
+*.tif
 
 # Data directories
 data/
@@ -51,44 +38,18 @@ uk_ireland_data_strm3/
 australia_data_strm3/
 global_data_strm3/
 
-# Log files
-*.log
+# Outputs
+outputs/
 
-# Map tile caches or temp files
-*.mxd
-*.aux.xml
+# Output files
 *.tif
-*.tiff
-*.shp
-*.shx
-*.dbf
-*.prj
-
-# GIS export formats
 *.geojson
-*.gpkg
-*.gpx
-*.kml
+*.html
 
-# Exported images
-*.png
-*.jpg
-*.jpeg
-*.svg
+# Teaching Server
+teaching_server/d8
+teaching_server/dinf
+teaching_server/images
 
-# Test reports
-htmlcov/
-coverage.xml
-.cache/
-.tox/
-.pytest_cache/
-nosetests.xml
-
-# Distribution / packaging
+# Packaging
 build/
-dist/
-*.egg-info/
-.eggs/
-
-# Notebooks saved output
-notebooks/*.ipynb
