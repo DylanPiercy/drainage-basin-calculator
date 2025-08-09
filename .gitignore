@@ -44,7 +44,6 @@ outputs/
 # Output files
 *.tif
 *.geojson
-*.html
 
 # Teaching Server
 teaching_server/d8
