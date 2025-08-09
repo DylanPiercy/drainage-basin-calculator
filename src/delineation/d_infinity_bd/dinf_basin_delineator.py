@@ -57,7 +57,7 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
 
     # Print outlet information
     print(f"[Delineator]: Found {len(outlet_indices)} outlets")
-    print(f"[Delineator]: [{endorheic_count} / {len(outlet_indices)} endorheic basins")
+    print(f"[Delineator]: [{endorheic_count} / {len(outlet_indices)}] endorheic basins")
     print(f"[Delineator]: Mapping {len(outlet_indices)} basins...")
 
     # Build reverse adjacency
