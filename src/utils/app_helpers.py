@@ -4,10 +4,14 @@ app_helpers.py
 Contains helper functions for the main app.py module.
 """
 import sys
+import time
+import rasterio
+import numpy as np
 
 from pathlib import Path
 
 import utils.paths as p
+from utils.constants import DATA_CELL_SIZE
 from cli import select_dataset, select_pipeline_order, set_outlet_threshold
 
 
@@ -115,10 +119,23 @@ def run_data_processing(stitch_first: bool, region_name: str) -> Path:
     raw_tiles = _get_raw_dems()
 
     if stitch_first:
+        # Record start time for stitching
+        stitch_start_time = time.time()
+
         # 1) Stitch the raw tiles together
         stitched_DEM = stitch_tiles(raw_tiles, region_name)
         if stitched_DEM is None:
             raise ValueError("[EXITING]: Stitching failed")
+
+        # Record end time for stitching
+        stitch_end_time = time.time()
+
+        # Print elapsed time for stitching
+        stitch_elapsed = stitch_end_time - stitch_start_time
+        print(f"[DBC]: Stitching completed in {stitch_elapsed:.2f} seconds.")
+
+        # Record start time for filling
+        fill_start_time = time.time()
 
         # If the dataset is global, pad and crop for longitude only,
         # otherwise don't pad or crop (as no neighbours will exist)
@@ -131,12 +148,32 @@ def run_data_processing(stitch_first: bool, region_name: str) -> Path:
         # 2) Fill depressions in DEM
         filled_tiles = fill_dems([stitched_DEM], pad_crop=pad_crop, pad_crop_long=pad_crop_long)
 
+        # Record end time for filling
+        fill_end_time = time.time()
+
+        # Print elapsed time for filling
+        fill_elapsed = fill_end_time - fill_start_time
+        print(f"[DBC]: Filling completed in {fill_elapsed:.2f} seconds.")
+
         # Set the tile for the D-algorithm (the first as the list is only one)
         tile_for_d_alg = filled_tiles[0]
 
     else:
+        # Record start time for filling
+        fill_start_time = time.time()
+
         # 1) Fill depressions in DEMs
         filled_tiles = fill_dems(raw_tiles)
+
+        # Record end time for filling
+        fill_end_time = time.time()
+
+        # Print elapsed time for filling
+        fill_elapsed = fill_end_time - fill_start_time
+        print(f"[DBC]: Filling completed in {fill_elapsed:.2f} seconds.")
+
+        # Record start time for stitching
+        stitch_start_time = time.time()
 
         # Filled is added to the region name to show that the DEMs have been filled first,
         # creates clear map names 
@@ -147,10 +184,34 @@ def run_data_processing(stitch_first: bool, region_name: str) -> Path:
         if stitched_DEM is None:
             raise ValueError("[EXITING]: Stitching failed")
 
+        # Record end time for stitching
+        stitch_end_time = time.time()
+
+        # Print elapsed time for stitching
+        stitch_elapsed = stitch_end_time - stitch_start_time
+        print(f"[DBC]: Stitching completed in {stitch_elapsed:.2f} seconds.")
+
         # Set the tile for the D-algorithm
         tile_for_d_alg = stitched_DEM
         
     return tile_for_d_alg
+
+
+def count_land_mass(tile_for_d_alg: Path):
+    """
+    Count the number of land mass cells in the given tile.
+    Convert the number of cells to km².
+    """
+    with rasterio.open(tile_for_d_alg) as src:
+        data = src.read(1)
+        nodata = src.nodata
+
+    # Count cells that are not equal to nodata
+    land_mass_cells = np.sum(data != nodata)
+    land_mass_area_km2 = (land_mass_cells * (DATA_CELL_SIZE**2)) / 1000000
+
+    print(f"\n[DBC]: Number of land mass cells: {land_mass_cells}")
+    print(f"[DBC]: Land mass area: {land_mass_area_km2:.2f} km²")
 
 
 def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, region_name: str):
@@ -164,8 +225,21 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
     if to_use_d8:
         from delineation import delineate_d8_basins
 
+        # Record start time for D8 processing
+        d8_start_time = time.time()
+
         # Compute D8 flow direction and accumulation on the tile for the D-algorithm
         dir_file, acc_file, r_rows, r_cols = compute_d_alg(tile_for_d_alg, "d8")
+
+        # Record end time for D8 processing
+        d8_end_time = time.time()
+
+        # Print elapsed time for D8 processing
+        d8_elapsed = d8_end_time - d8_start_time
+        print(f"[DBC]: D8 processing completed in {d8_elapsed:.2f} seconds.")
+
+        # Record start time for basin delineation
+        basin_start_time = time.time()
 
         # Delineate basins
         try:
@@ -173,6 +247,16 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         except ValueError as e:
             print(f"{e}")
             basins_geojson = None
+
+        # Record end time for basin delineation
+        basin_end_time = time.time()
+
+        # Print elapsed time for basin delineation
+        basin_elapsed = basin_end_time - basin_start_time
+        print(f"[DBC]: Basin delineation completed in {basin_elapsed:.2f} seconds.")
+
+        # Record start time for map creation
+        map_start_time = time.time()
 
         # Create the master map for D8
         create_master_map(
@@ -183,11 +267,31 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
             method="d8"
         )
 
+        # Record end time for map creation
+        map_end_time = time.time()
+
+        # Print elapsed time for map creation
+        map_elapsed = map_end_time - map_start_time
+        print(f"[DBC]: Map creation completed in {map_elapsed:.2f} seconds.")
+
     elif to_use_dinf:
         from delineation import delineate_dinf_basins
 
+        # Record start time for D-Infinity processing
+        dinf_start_time = time.time()
+
         # Compute D-Infinity flow direction and accumulation on the tile for the D-algorithm
         dir_file, acc_file, recs1, recs2 = compute_d_alg(tile_for_d_alg, "dinf")
+
+        # Record end time for D-Infinity processing
+        dinf_end_time = time.time()
+
+        # Print elapsed time for D-Infinity processing
+        dinf_elapsed = dinf_end_time - dinf_start_time
+        print(f"[DBC]: D-Infinity processing completed in {dinf_elapsed:.2f} seconds.")
+
+        # Record start time for basin delineation
+        basin_start_time = time.time()
 
         # Delineate basins
         try:
@@ -195,6 +299,16 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
         except ValueError as e:
             print(f"{e}")
             basins_geojson = None
+
+        # Record end time for basin delineation
+        basin_end_time = time.time()
+
+        # Print elapsed time for basin delineation
+        basin_elapsed = basin_end_time - basin_start_time
+        print(f"[DBC]: Basin delineation completed in {basin_elapsed:.2f} seconds.")
+
+        # Record start time for map creation
+        map_start_time = time.time()
 
         # Create the master map for D-Infinity
         create_master_map(
@@ -204,6 +318,13 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
             basins_path=basins_geojson,
             method="dinf"
         )
+
+        # Record end time for map creation
+        map_end_time = time.time()
+
+        # Print elapsed time for map creation
+        map_elapsed = map_end_time - map_start_time
+        print(f"[DBC]: Map creation completed in {map_elapsed:.2f} seconds.")
 
     else:
         raise ValueError("[EXITING]: No D-algorithm selected")

@@ -13,6 +13,7 @@ from utils.app_helpers import (
     choose_outlet_threshold,
     initialise_dirs,
     run_data_processing,
+    count_land_mass,
     run_d_algorithm
 )
 
@@ -71,6 +72,8 @@ def main():
     try:
         # Run the data processing
         tile_for_d_alg = run_data_processing(stitch_first, region_name)
+
+        count_land_mass(tile_for_d_alg)
 
         # The pipeline order is added to the region name,
         # prevents different pipeline orders overwriting basin GeoJSONs
