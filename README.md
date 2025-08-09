@@ -17,9 +17,9 @@
       - [Step 2: Activate the virtual environment](#step-2-activate-the-virtual-environment)
       - [Step 3: Install dependencies](#step-3-install-dependencies)
     - [Sign Up to NASA Earthdata Search](#sign-up-to-nasa-earthdata-search)
-    - [GDAL Library Install](#gdal-library-install)
-      - [🪟 Windows GDAL Install](#-windows-gdal-install)
-      - [🐧 Linux GDAL Install](#-linux-gdal-install)
+    - [GDAL \& Unzip Library Install](#gdal--unzip-library-install)
+      - [🪟 Windows GDAL and Unzip Install](#-windows-gdal-and-unzip-install)
+      - [🐧 Linux GDAL \& Unzip Install](#-linux-gdal--unzip-install)
         - [Debian-based Distributions (Ubuntu, Debian, etc.)](#debian-based-distributions-ubuntu-debian-etc)
         - [RPM-based Distributions (Fedora, CentOS, RHEL, etc.)](#rpm-based-distributions-fedora-centos-rhel-etc)
     - [Script Configuration](#script-configuration)
@@ -158,7 +158,7 @@ Navigate to the NASA Earthdata Sign Up page using this [link](https://urs.earthd
 
 ---
 
-### GDAL Library Install
+### GDAL & Unzip Library Install
 
 If you intend to use the interface to download datasets you must set up GDAL (Geospatial Data Abstraction Library).
 
@@ -166,7 +166,7 @@ This section provides instructions for installing the GDAL Library which is requ
 
 ---
 
-#### 🪟 Windows GDAL Install
+#### 🪟 Windows GDAL and Unzip Install
 
 **Step 1.1: Install WSL**
 
@@ -234,20 +234,34 @@ sudo apt install -y gdal-bin libgdal-dev
 gdalinfo --version
 ```
 
+**Step 7: Install Unzip**
+
+```bash
+sudo apt install -y unzip
+```
+
 ---
 
-#### 🐧 Linux GDAL Install
+#### 🐧 Linux GDAL & Unzip Install
 
 ##### Debian-based Distributions (Ubuntu, Debian, etc.)
 
 ```bash
+# Install GDAL
 sudo apt install gdal-bin libgdal-dev
+
+# Install Unzip
+sudo apt install -y unzip
 ```
 
 ##### RPM-based Distributions (Fedora, CentOS, RHEL, etc.)
 
 ```bash
+# Install GDAL
 sudo dnf install gdal gdal-libs
+
+# Install Unzip
+sudo dnf install -y unzip
 ```
 
 ---
