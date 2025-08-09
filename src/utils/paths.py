@@ -9,10 +9,6 @@ from dataclasses import dataclass
 # Project root directory
 PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 
-# Testing STRM1 data directories
-_PR_DATA = "puerto_rico_data_strm1"
-_ST_DATA = "sao_tome_data_strm1"
-
 # Custom dataset directory
 _CUSTOM_DATASET = "data"
 
@@ -25,7 +21,7 @@ class Dataset:
     name: str
     file_count: int
     disk_size: float # MB
-    estimated_time: float # mins
+    estimated_time: float # hours
 
 # STRM3 datasets lookup table
 DATASETS_STRM3: dict[str, Dataset] = {
@@ -33,51 +29,65 @@ DATASETS_STRM3: dict[str, Dataset] = {
         folder="sao_tome_data_strm3",
         name="São Tomé and Príncipe",
         file_count=3,
-        disk_size=8.3,
+        disk_size=8.25,
         estimated_time=0.2,
     ),
     "2": Dataset(
         folder="puerto_rico_data_strm3",
         name="Puerto Rico",
         file_count=8,
-        disk_size=16.5,
+        disk_size=22,
         estimated_time=0.5,
     ),
     "3": Dataset(
-        folder="great_britain_data_strm3",
-        name="Great Britain",
-        file_count=68,
-        disk_size=190,
-        estimated_time=3,
-    ),
-    "4": Dataset(
         folder="madagascar_data_strm3",
         name="Madagascar",
         file_count=76,
-        disk_size=210,
+        disk_size=209,
         estimated_time=3.1,
     ),
-    "5": Dataset(
+    "4": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=90,
-        disk_size=250,
+        disk_size=247.5,
         estimated_time=3.3,
     ),
+    "5": Dataset(
+        folder="japan_data_strm3",
+        name="Japan",
+        file_count=104,
+        disk_size=286,
+        estimated_time=3.8,
+    ),
     "6": Dataset(
+        folder="alberta_canada_data_strm3",
+        name="Alberta Canada (Land-Locked)",
+        file_count=110,
+        disk_size=302.5,
+        estimated_time=4,
+    ),
+    "7": Dataset(
+        folder="papua_new_guinea_data_strm3",
+        name="Papua & Papua New Guinea",
+        file_count=119,
+        disk_size=327.25,
+        estimated_time=4.4,
+    ),
+    "8": Dataset(
         folder="australia_data_strm3",
         name="Australia",
         file_count=839,
-        disk_size=2350,
+        disk_size=2307.25,
         estimated_time=6.25,
     ),
-    "7": Dataset(
+    "9": Dataset(
         folder="global_data_strm3",
         name="Global",
         file_count=14297,
-        disk_size=38500,
+        disk_size=39316.75,
         estimated_time=540,
-    ),
+    )
 }
 
 # Default pointing at “sao tome and principe”

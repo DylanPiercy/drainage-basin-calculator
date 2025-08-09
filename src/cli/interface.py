@@ -46,15 +46,19 @@ def select_dataset() -> str:
             )
         print(line)
 
+    # Determine dynamic numbering
+    custom_option_num = len(DATASETS_STRM3) + 1
+    exit_option_num = len(DATASETS_STRM3) + 2
+
     # Print the custom dataset option
     custom_exists = (DATA_DIR).is_dir()
     custom_count = len(list(DATA_DIR.glob("*.tif"))) > 0
     mark = "✓" if custom_exists and custom_count else " "
-    line = f"8. [{mark}] I have set a Custom Dataset (read the README.md for more information)"
+    line = f"{custom_option_num}. [{mark}] I have set a Custom Dataset (read the README.md for more information)"
     print(line)
 
     # Print the exit option
-    print("9. Exit")
+    print(f"{exit_option_num}. Exit")
 
     # Get the user's choice
     while True:
@@ -65,18 +69,18 @@ def select_dataset() -> str:
             break
 
         # Custom dataset choice
-        if choice == "8":
+        if choice == f"{custom_option_num}":
             if not custom_exists:
                 print("WARNING: Custom dataset not found. Please set a custom dataset first.")
                 continue
             if custom_count == 0:
                 print("WARNING: Custom dataset is empty. Please add some GeoTIFF files to the dataset first.")
                 continue
-            return "8"
+            return f"{custom_option_num}"
 
         # Exit choice
-        if choice == "9":
-            return "9"
+        if choice == f"{exit_option_num}":
+            return f"{exit_option_num}"
 
         print("Invalid choice. Please enter a valid number.\n")
 

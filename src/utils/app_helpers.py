@@ -35,10 +35,13 @@ def choose_dataset() -> str:
     # Print the dataset selection menu
     dataset_choice = select_dataset()
 
+    custom_option_num = len(p.DATASETS_STRM3) + 1
+    exit_option_num = len(p.DATASETS_STRM3) + 2
+
     # Handle the dataset choice
-    if dataset_choice == "9":
+    if dataset_choice == f"{exit_option_num}":
         raise KeyboardInterrupt("\n[DBC]: Exiting...\n")
-    elif dataset_choice == "8":
+    elif dataset_choice == f"{custom_option_num}":
         print(f"\n[DBC]: Using Custom Dataset: {p.DATA_DIR.name}\n")
         return dataset_choice
     else:
