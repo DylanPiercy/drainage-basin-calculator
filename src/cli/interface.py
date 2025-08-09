@@ -122,3 +122,18 @@ def set_outlet_threshold() -> int:
             return 0
         else:
             print("Invalid choice. Please enter 'y' or 'n'.")
+
+
+def reprocess_data() -> bool:
+    """
+    Ask the user if they want to reprocess the data if it already exists.
+    """
+    print("\nThe filled and stitched data already exists. Would you like to reprocess it?")
+    while True:
+        set_choice = input("\nPlease make your choice (y/n): ").strip().lower()
+        if set_choice == "y":
+            return True
+        elif set_choice == "n":
+            return False
+        else:
+            print("Invalid choice. Please enter 'y' or 'n'.")

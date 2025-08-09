@@ -7,12 +7,13 @@ import time
 import utils.paths as p
 
 from cli import print_begin
+from utils.constants import LB
 from utils.app_helpers import (
     choose_dataset,
     choose_pipeline_order,
     choose_outlet_threshold,
     initialise_dirs,
-    run_data_processing,
+    check_data_processed,
     count_land_mass,
     run_d_algorithm
 )
@@ -27,6 +28,7 @@ def main():
 
     # Print the welcome message
     print_begin()
+    print(LB)
 
     # Choose the dataset
     try:
@@ -47,9 +49,6 @@ def main():
     # Choose the outlet threshold
     choose_outlet_threshold()
 
-    # Record start time
-    start_time = time.time()
-
     # Download the dataset if it is not already downloaded (as long as it isn't a custom dataset)
     if dataset_choice != "8":
         try:
@@ -61,7 +60,7 @@ def main():
             success = False
             return
 
-    print("\n\n[DBC]: Starting Drainage Basin Calculator...\n")
+    print(f"{LB}\n\n[DBC]: Starting Drainage Basin Calculator...\n")
 
     # Initialise directories
     initialise_dirs()
@@ -69,10 +68,14 @@ def main():
     # The region name based on the dataset folder name
     region_name = p.DATA_DIR.name
 
-    try:
-        # Run the data processing
-        tile_for_d_alg = run_data_processing(stitch_first, region_name)
+    # This ensures start time is bound. Start time is rewritten after data reprocessing cli menu
+    start_time = time.time()
 
+    try:
+        # Run the data processing if necessary
+        tile_for_d_alg, start_time = check_data_processed(stitch_first, region_name)
+
+        # Count land mass of land cells
         count_land_mass(tile_for_d_alg)
 
         # The pipeline order is added to the region name,

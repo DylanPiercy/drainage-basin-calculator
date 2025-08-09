@@ -11,8 +11,9 @@ import numpy as np
 from pathlib import Path
 
 import utils.paths as p
-from utils.constants import DATA_CELL_SIZE
-from cli import select_dataset, select_pipeline_order, set_outlet_threshold
+from utils.constants import DATA_CELL_SIZE, LB
+from cli import (select_dataset, select_pipeline_order,
+                set_outlet_threshold, reprocess_data)
 
 
 def set_dataset_path(choice: str):
@@ -110,7 +111,42 @@ def _get_raw_dems():
     return sorted(dem_files)
 
 
-def run_data_processing(stitch_first: bool, region_name: str) -> Path:
+def check_data_processed(stitch_first: bool, region_name: str) -> tuple[Path, float]:
+    """
+    Check if the data has already been processed.
+    If so, prompt the user to reprocess or use the processed data.
+    Start time is initialised after this response.
+    """
+    # Set the name of the required file to check for
+    if stitch_first:
+        tile_for_d_alg = p.FILLED_DIR / f"{region_name}{p.STI_NOTIF_SUF}{p.FILLED_SUF}"
+    else:
+        tile_for_d_alg = p.STITCHED_DIR / f"{region_name}{p.FIL_NOTIF_SUF}{p.STITCHED_SUF}"
+
+    # Ensure the path is a Path object
+    tile_for_d_alg = Path(tile_for_d_alg)
+
+    response = True
+
+    # Get user input for data reprocessing
+    if tile_for_d_alg.exists():
+        print(LB)
+        response = reprocess_data()
+        print(LB)
+
+    # Record start time
+    start_time = time.time()
+
+    # Don't reprocess
+    if not response:
+        print("\n[DBC]: Data processing skipped, files already exist.")
+        return tile_for_d_alg, start_time
+
+    # Reprocess
+    return _run_data_processing(stitch_first, region_name), start_time
+
+
+def _run_data_processing(stitch_first: bool, region_name: str) -> Path:
     """
     Run the data processing in the order chosen by the user.
     """
