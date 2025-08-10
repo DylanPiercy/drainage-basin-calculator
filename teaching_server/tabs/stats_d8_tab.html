@@ -1,114 +1,302 @@
-<p><em>Run times are in minutes unless otherwise specified.</em></p>
+<p><em>All execution times are in seconds.<br>
+All maps were computed with an outlet threshold of 300 cells.<br>
+São Tomé and Príncipe, Puerto Rico, and Colorado USA, were computed with an ocean outlet of 300 cells.<br>
+All other maps were computed with an ocean outlet of 3500 cells.</em></p>
 
-<strong>Filled then Stitched</strong>
+<hr>
+
+<h2>Filled then Stitched</h2>
+
+<h3>Execution Times Table</h3>
 <table>
   <thead>
     <tr>
       <th>Dataset</th>
-      <th>Run Time</th>
-      <th>Number of Outlets</th>
-      <th>Max Accumulation</th>
-      <th>Outlet Threshold</th>
-      <th>Ocean Threshold</th>
+      <th>DEM Filling</th>
+      <th>DEM Stitching</th>
+      <th>D8 Algorithm</th>
+      <th>Delineation</th>
+      <th>Mapping</th>
+      <th>Total</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>São Tomé and Príncipe</td>
-      <td>11.41 (seconds)</td>
-      <td>66</td>
-      <td>12,401</td>
-      <td>300</td>
-      <td>300</td>
+      <td>0.39</td>
+      <td>0.13</td>
+      <td>3.51</td>
+      <td>4.50</td>
+      <td>2.05</td>
+      <td>11.74</td>
     </tr>
     <tr>
       <td>Puerto Rico</td>
-      <td>23.32 (seconds)</td>
-      <td>203</td>
-      <td>112,518</td>
-      <td>300</td>
-      <td>300</td>
+      <td>2.64</td>
+      <td>0.23</td>
+      <td>5.42</td>
+      <td>8.31</td>
+      <td>5.29</td>
+      <td>22.71</td>
     </tr>
     <tr>
-      <td>Great Britain</td>
-      <td>22</td>
-      <td>3965</td>
-      <td>1,606,982</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>Colorado, USA</td>
+      <td>7.29</td>
+      <td>0.88</td>
+      <td>69.44</td>
+      <td>39.42</td>
+      <td>122.78</td>
+      <td>241.10</td>
     </tr>
     <tr>
       <td>Madagascar</td>
-      <td>17.2</td>
-      <td>1679</td>
-      <td>6,853,852</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>30.21</td>
+      <td>3.01</td>
+      <td>149.13</td>
+      <td>491.14</td>
+      <td>212.64</td>
+      <td>887.78</td>
     </tr>
     <tr>
       <td>UK and Ireland</td>
-      <td>34.5</td>
-      <td>5175</td>
-      <td>2,097,917</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>71.51</td>
+      <td>3.39</td>
+      <td>140.11</td>
+      <td>1440.56</td>
+      <td>205.74</td>
+      <td>1865.08</td>
+    </tr>
+    <tr>
+      <td>Philippines</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
     </tr>
   </tbody>
 </table>
 
 <br>
-<strong>Stitched then Filled</strong>
+
+<h3>Features Table</h3>
 <table>
   <thead>
     <tr>
       <th>Dataset</th>
-      <th>Run Time</th>
-      <th>Number of Outlets</th>
+      <th>Land Cells</th>
+      <th>Land Area</th>
+      <th>Potential Outlets</th>
       <th>Max Accumulation</th>
-      <th>Outlet Threshold</th>
-      <th>Ocean Threshold</th>
+      <th>Outlets/Basins</th>
+      <th>Endorheic Outlets/Basins</th>
     </tr>
   </thead>
   <tbody>
     <tr>
       <td>São Tomé and Príncipe</td>
-      <td>11.25 (seconds)</td>
-      <td>66</td>
+      <td>118,433</td>
+      <td>959.31</td>
+      <td>976</td>
       <td>12,401</td>
-      <td>300</td>
-      <td>300</td>
+      <td>66</td>
+      <td>0</td>
     </tr>
     <tr>
       <td>Puerto Rico</td>
-      <td>29.67 (seconds)</td>
-      <td>199</td>
-      <td>114,331</td>
-      <td>300</td>
-      <td>300</td>
+      <td>1,173,404</td>
+      <td>9504.57</td>
+      <td>6955</td>
+      <td>92,348</td>
+      <td>204</td>
+      <td>7</td>
     </tr>
     <tr>
-      <td>Great Britain</td>
-      <td>68</td>
-      <td>3774</td>
-      <td>2,443,662</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>Colorado, USA</td>
+      <td>40,333,201</td>
+      <td>326,698.93</td>
+      <td>354</td>
+      <td>9,111,351</td>
+      <td>93</td>
+      <td>93</td>
     </tr>
     <tr>
       <td>Madagascar</td>
-      <td>33</td>
-      <td>1308</td>
-      <td>7,137,463</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>73,381,517</td>
+      <td>594,390.29</td>
+      <td>36,157</td>
+      <td>5,775,873</td>
+      <td>1676</td>
+      <td>379</td>
     </tr>
     <tr>
       <td>UK and Ireland</td>
-      <td>101</td>
-      <td>4911</td>
-      <td>2,403,586</td>
-      <td>300</td>
-      <td>3500</td>
+      <td>62,033,535</td>
+      <td>502,471.63</td>
+      <td>152,319</td>
+      <td>1,607,266</td>
+      <td>5176</td>
+      <td>331</td>
+    </tr>
+    <tr>
+      <td>Philippines</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+
+<br>
+<hr>
+<br>
+
+<h2>Stitched then Filled</h2>
+
+<h3>Execution Times Table</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Dataset</th>
+      <th>DEM Stitching</th>
+      <th>DEM Filling</th>
+      <th>D8 Algorithm</th>
+      <th>Delineation</th>
+      <th>Mapping</th>
+      <th>Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>São Tomé and Príncipe</td>
+      <td>0.09</td>
+      <td>0.22</td>
+      <td>3.23</td>
+      <td>4.66</td>
+      <td>2.05</td>
+      <td>11.06</td>
+    </tr>
+    <tr>
+      <td>Puerto Rico</td>
+      <td>0.09</td>
+      <td>9.71</td>
+      <td>5.43</td>
+      <td>8.16</td>
+      <td>5.25</td>
+      <td>29.45</td>
+    </tr>
+    <tr>
+      <td>Colorado, USA</td>
+      <td>0.27</td>
+      <td>5.16</td>
+      <td>68.76</td>
+      <td>5.01</td>
+      <td>120.29</td>
+      <td>200.47</td>
+    </tr>
+    <tr>
+      <td>Madagascar</td>
+      <td>1.84</td>
+      <td>1107.98</td>
+      <td>153.25</td>
+      <td>393.88</td>
+      <td>212.94</td>
+      <td>1871.95</td>
+    </tr>
+    <tr>
+      <td>UK and Ireland</td>
+      <td>1.65</td>
+      <td>3767.73</td>
+      <td>140.78</td>
+      <td>1321.56</td>
+      <td>216.53</td>
+      <td>5450.25</td>
+    </tr>
+    <tr>
+      <td>Philippines</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+  </tbody>
+</table>
+
+<br>
+
+<h3>Features Table</h3>
+<table>
+  <thead>
+    <tr>
+      <th>Dataset</th>
+      <th>Land Cells</th>
+      <th>Land Area</th>
+      <th>Potential Outlets</th>
+      <th>Max Accumulation</th>
+      <th>Outlets/Basins</th>
+      <th>Endorheic Outlets/Basins</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>São Tomé and Príncipe</td>
+      <td>118,433</td>
+      <td>959.31</td>
+      <td>976</td>
+      <td>12,401</td>
+      <td>66</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Puerto Rico</td>
+      <td>1,173,404</td>
+      <td>9504.57</td>
+      <td>6885</td>
+      <td>112,568</td>
+      <td>195</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Colorado, USA</td>
+      <td>40,333,201</td>
+      <td>326,698.93</td>
+      <td>0</td>
+      <td>9,525,923</td>
+      <td>0</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Madagascar</td>
+      <td>73,381,125</td>
+      <td>594,387.11</td>
+      <td>34,445</td>
+      <td>7,137,364</td>
+      <td>1300</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>UK and Ireland</td>
+      <td>62,022,328</td>
+      <td>502,380.86</td>
+      <td>152,112</td>
+      <td>2,,445,054,266</td>
+      <td>4901</td>
+      <td>0</td>
+    </tr>
+    <tr>
+      <td>Philippines</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
+      <td>0</td>
     </tr>
   </tbody>
 </table>
