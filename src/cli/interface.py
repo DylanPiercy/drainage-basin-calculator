@@ -128,6 +128,28 @@ def set_outlet_threshold() -> int:
             print("Invalid choice. Please enter 'y' or 'n'.")
 
 
+def set_ocean_threshold() -> int:
+    """
+    Set the ocean threshold for the D-algorithm.
+    """
+    print("\nWould you like to set a custom ocean threshold?")
+    print("NOTE: This value represents the minimum number of cells that must be grouped at 0 elevation for an area to be considered an ocean.")
+    while True:
+        set_choice = input("\nPlease make your choice (y/n): ").strip().lower()
+        if set_choice == "y":
+            while True:
+                value = input("\nEnter the ocean threshold for the D-algorithm (Default: 300, Min: 50): ")
+                if value == "n":
+                    return 0
+                if value.isdigit() and int(value) > 50:
+                    return int(value)
+                print("Invalid choice. Please enter a valid number greater than 50; or 'n' to cancel.")
+        elif set_choice == "n":
+            return 0
+        else:
+            print("Invalid choice. Please enter 'y' or 'n'.")
+
+
 def reprocess_data() -> bool:
     """
     Ask the user if they want to reprocess the data if it already exists.

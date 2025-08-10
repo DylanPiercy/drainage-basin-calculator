@@ -11,9 +11,11 @@ import numpy as np
 from pathlib import Path
 
 import utils.paths as p
+import utils.constants as c
 from utils.constants import DATA_CELL_SIZE, LB
 from cli import (select_dataset, select_pipeline_order,
-                set_outlet_threshold, reprocess_data)
+                set_outlet_threshold, set_ocean_threshold,
+                reprocess_data)
 
 
 def set_dataset_path(choice: str):
@@ -87,8 +89,16 @@ def choose_outlet_threshold():
     """
     outlet_threshold = set_outlet_threshold()
     if outlet_threshold != 0:
-        import utils.constants as c
         c.OUTLET_THRESHOLD = outlet_threshold
+
+
+def choose_ocean_threshold():
+    """
+    The user chooses the ocean threshold.
+    """
+    ocean_threshold = set_ocean_threshold()
+    if ocean_threshold != 0:
+        c.OCEAN_THRESHOLD = ocean_threshold
 
 
 def initialise_dirs():
