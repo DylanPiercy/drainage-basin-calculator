@@ -12,6 +12,7 @@ from utils.app_helpers import (
     choose_dataset,
     choose_pipeline_order,
     choose_outlet_threshold,
+    choose_ocean_threshold,
     initialise_dirs,
     check_data_processed,
     count_land_mass,
@@ -48,6 +49,9 @@ def main():
 
     # Choose the outlet threshold
     choose_outlet_threshold()
+
+    # Choose the ocean threshold
+    choose_ocean_threshold()
 
     # Download the dataset if it is not already downloaded (as long as it isn't a custom dataset)
     if dataset_choice != "8":
