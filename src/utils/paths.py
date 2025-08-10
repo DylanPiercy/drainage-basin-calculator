@@ -40,32 +40,32 @@ DATASETS_STRM3: dict[str, Dataset] = {
         estimated_time=0.5,
     ),
     "3": Dataset(
+        folder="colorado_data_strm3",
+        name="Colorado, United States of America (Land-Locked)",
+        file_count=28,
+        disk_size=77,
+        estimated_time=1.75,
+    ),
+    "4": Dataset(
         folder="madagascar_data_strm3",
         name="Madagascar",
         file_count=76,
         disk_size=209,
         estimated_time=3.1,
     ),
-    "4": Dataset(
+    "5": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=90,
         disk_size=247.5,
         estimated_time=3.3,
     ),
-    "5": Dataset(
+    "6": Dataset(
         folder="japan_data_strm3",
         name="Japan",
         file_count=104,
         disk_size=286,
         estimated_time=3.8,
-    ),
-    "6": Dataset(
-        folder="alberta_canada_data_strm3",
-        name="Alberta Canada (Land-Locked)",
-        file_count=110,
-        disk_size=302.5,
-        estimated_time=4,
     ),
     "7": Dataset(
         folder="papua_new_guinea_data_strm3",
