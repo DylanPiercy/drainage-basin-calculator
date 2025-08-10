@@ -41,7 +41,7 @@ DATASETS_STRM3: dict[str, Dataset] = {
     ),
     "3": Dataset(
         folder="colorado_data_strm3",
-        name="Colorado, United States of America (Land-Locked)",
+        name="Colorado, USA (Land-Locked)",
         file_count=28,
         disk_size=77,
         estimated_time=1.75,
