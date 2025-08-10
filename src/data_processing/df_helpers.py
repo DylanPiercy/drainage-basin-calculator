@@ -199,7 +199,7 @@ def correct_mask(dem_path: Path) -> bool:
     Applies the ocean mask to the DEM before it is filled.
     For each contiguous region of zeros, performs a flood fill. Only if the size of the filled region is greater than OCEAN_THRESHOLD will it be marked as nodata.
     """
-    print(f"[Depression Filler]: Applying ocean mask to DEM -> {dem_path.name}")
+    print(f"[Depression Filler]: Applying ocean mask with threshold {OCEAN_THRESHOLD} to DEM -> {dem_path.name}")
     try:
         with rasterio.open(dem_path, 'r+') as dst:
             arr = dst.read(1)
