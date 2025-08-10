@@ -27,35 +27,62 @@ def load_geotiffs(acc_tif: Path) -> tuple:
     return acc_dem, transform, crs, mask, nodata
 
 
-def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outlets: list[int]) -> np.ndarray:
-    """
-    Flood-fill upstream from outlet cells.
-    This is a 1D array, where each element is the label of the basin that the cell belongs to.
-    """
+# def flood_fill_upstream(nrows: int, ncols: int, upstream: list[list[int]], outlets: list[int]) -> np.ndarray:
+#     """
+#     Flood-fill upstream from outlet cells.
+#     This is a 1D array, where each element is the label of the basin that the cell belongs to.
+#     """
+#     print(f"[Delineator]: Flood-filling {len(outlets)} basins... ")
+
+#     size = nrows * ncols
+#     labels = np.zeros(size, dtype=np.int32)
+#     label_id = 1
+
+#     # Flood-fill from each outlet
+#     for out_idx in outlets:
+#         if labels[out_idx] != 0:
+#             continue
+
+#         stack = [out_idx]
+
+#         while stack:
+#             cur = stack.pop()
+#             if labels[cur] != 0:
+#                 continue
+
+#             labels[cur] = label_id
+
+#             for up in upstream[cur]:
+#                 if labels[up] == 0:
+#                     stack.append(up)
+
+#         label_id += 1
+
+#     return labels.reshape((nrows, ncols))
+
+
+def flood_fill_upstream(nrows, ncols, neighbors, offsets, outlets):
     print(f"[Delineator]: Flood-filling {len(outlets)} basins... ")
-
-    size = nrows * ncols
+    size   = nrows * ncols
     labels = np.zeros(size, dtype=np.int32)
-    label_id = 1
+    label  = 1
 
-    # Flood-fill from each outlet
     for out_idx in outlets:
         if labels[out_idx] != 0:
             continue
-
         stack = [out_idx]
-
         while stack:
             cur = stack.pop()
             if labels[cur] != 0:
                 continue
-
-            labels[cur] = label_id
-
-            for up in upstream[cur]:
-                if labels[up] == 0:
-                    stack.append(up)
-
-        label_id += 1
+            labels[cur] = label
+            start, end = offsets[cur], offsets[cur+1]
+            up = neighbors[start:end]
+            # Only push unlabeled
+            unlabeled = up[labels[up] == 0]
+            if unlabeled.size:
+                # list.extend of ndarray is fine
+                stack.extend(unlabeled.tolist())
+        label += 1
 
     return labels.reshape((nrows, ncols))
