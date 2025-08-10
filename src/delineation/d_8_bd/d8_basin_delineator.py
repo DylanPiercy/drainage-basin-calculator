@@ -45,10 +45,10 @@ def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, d
     nrows, ncols = accumulations.shape
 
     # Build reverse adjacency
-    neighbours, offsets = build_reverse_adjacency_d8(nrows, ncols, r_rows, r_cols, mask)
+    upstream = build_reverse_adjacency_d8(nrows, ncols, r_rows, r_cols, mask)
 
     # Flood-fill upstream
-    labels = flood_fill_upstream(nrows, ncols, neighbours, offsets, outlets)
+    labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
 
     # Polygonise features
     geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols)
