@@ -21,7 +21,7 @@ class Dataset:
     name: str
     file_count: int
     disk_size: float # MB
-    estimated_time: float # hours
+    estimated_time: float # mins
 
 # STRM3 datasets lookup table
 DATASETS_STRM3: dict[str, Dataset] = {
@@ -30,63 +30,63 @@ DATASETS_STRM3: dict[str, Dataset] = {
         name="São Tomé and Príncipe",
         file_count=3,
         disk_size=8.25,
-        estimated_time=0.2,
+        estimated_time=1,
     ),
     "2": Dataset(
         folder="puerto_rico_data_strm3",
         name="Puerto Rico",
         file_count=8,
         disk_size=22,
-        estimated_time=0.5,
+        estimated_time=1,
     ),
     "3": Dataset(
         folder="colorado_data_strm3",
         name="Colorado, USA (Land-Locked)",
         file_count=28,
         disk_size=77,
-        estimated_time=1.75,
+        estimated_time=4,
     ),
     "4": Dataset(
         folder="madagascar_data_strm3",
         name="Madagascar",
         file_count=76,
         disk_size=209,
-        estimated_time=3.1,
+        estimated_time=11,
     ),
     "5": Dataset(
         folder="uk_ireland_data_strm3",
         name="The United Kingdom and Ireland",
         file_count=90,
         disk_size=247.5,
-        estimated_time=3.3,
+        estimated_time=14,
     ),
     "6": Dataset(
-        folder="japan_data_strm3",
-        name="Japan",
-        file_count=104,
-        disk_size=286,
-        estimated_time=3.8,
+        folder="philippines_data_strm3",
+        name="Philippines",
+        file_count=93,
+        disk_size=255.75,
+        estimated_time=15,
     ),
     "7": Dataset(
         folder="papua_new_guinea_data_strm3",
         name="Papua & Papua New Guinea",
         file_count=119,
         disk_size=327.25,
-        estimated_time=4.4,
+        estimated_time=20,
     ),
     "8": Dataset(
         folder="australia_data_strm3",
         name="Australia",
         file_count=839,
         disk_size=2307.25,
-        estimated_time=6.25,
+        estimated_time=170,
     ),
     "9": Dataset(
         folder="global_data_strm3",
         name="Global",
         file_count=14297,
         disk_size=39316.75,
-        estimated_time=540,
+        estimated_time=500,
     )
 }
 
