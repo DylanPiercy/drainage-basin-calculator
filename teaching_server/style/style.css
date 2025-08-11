@@ -195,6 +195,10 @@ hr {
 .maps-subtab-content ul ul ul {
     list-style: none;
 }
+.maps-subtab-content em {
+    color: #3484b3;
+    font-size: 1.03em;
+}
 .maps-subtab-content ul ul ul > li:before {
     content: "•";
     color: #c8102e;
