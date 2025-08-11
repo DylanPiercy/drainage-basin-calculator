@@ -9,7 +9,7 @@
 - [🗺️ Drainage Basin Calculator](#️-drainage-basin-calculator)
   - [📋 Table of Contents](#-table-of-contents)
   - [Pre-Computed Maps on the Teaching Server](#pre-computed-maps-on-the-teaching-server)
-    - [Run Times and Thresholds](#run-times-and-thresholds)
+    - [Pre-Computed Maps Statistics](#pre-computed-maps-statistics)
   - [Project Setup](#project-setup)
     - [Prerequisites](#prerequisites)
     - [Setup Virtual Environment](#setup-virtual-environment)
@@ -39,63 +39,128 @@ If connected to University of St Andrews Eduroam WiFi the teaching server can be
 
 > <https://dp218.teaching.cs.st-andrews.ac.uk/>
 
-### Run Times and Thresholds
+### Pre-Computed Maps Statistics
 
-This section notes the run times for each of the datasets available to download (the results of these executions can be found on the teaching server. It also lists the thresholds used for each of the datasets and the output details.
-It lists the run times for each D-algorithm and each pipeline for that algorithm.
-The run time is in minutes-unless specified-and does not include the download time (this can be found in the command line interface).
+This section notes the statistics for executions of each of the datasets available on the teaching server.\
+It lists the execution times for each flow algorithm and data processing order.\
+The run time does not include the download time.\
+All execution times are in seconds.  \
+All maps were computed with an outlet threshold of 300 cells.\
+São Tomé and Príncipe, Puerto Rico, and Colorado USA, were computed with an ocean outlet of 300 cells.\
+All other maps were computed with an ocean outlet of 3500 cells.
 
-These times are based on run times from a Desktop PC running Windows 11. Below are the PC specs:
+For D-Infinity:\
+Max Accumulation is rounded to 2 Decimal Places.  
+
+N/A Description:\
+For maps Madagascar, and UK and Ireland, due to hardware failure, delineation and mapping execution times were not computed.\
+The total execution time for these two maps is the value of previous executions where only the total execution time was recorded.\
+As such N/A values were used to reflect missing values.
+
+These statistics are from executions from a Desktop PC running Windows 11. Below are the PC specs:
 
 - **CPU: AMD Ryzen 5 7600X 6-Core Processor**
 - **RAM: 32GB 6000MHz CL60 Corsair Vengeance**
 - **SSD: Samsung 980 PRO 1TB**
 
-**D8 Algorithm Computation Times**
 
->**Filled then Stitched**
 
-| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------         | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 11.41 (seconds) | 66                | 12,401           | 300              | 300             |
-| Puerto Rico           | 23.32 (seconds) | 203               | 112,518          | 300              | 300             |
-| Great Britain         | 22              | 3965              | 1,606,982        | 300              | 3500            |
-| Madagascar            | 17.2            | 1679              | 6,853,852        | 300              | 3500            |
-| UK and Ireland        | 34.5            | 5175              | 2,097,917        | 300              | 3500            |
+**D8 Algorithm Execution Statistics**
 
->**Stitched then Filled**
+>**Filled then Stitched: Execution Times Table**
 
-| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------         | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 11.25 (seconds) | 66                | 12,401           | 300              | 300             |
-| Puerto Rico           | 29.67 (seconds) | 199               | 114,331          | 300              | 300             |
-| Great Britain         | 68              | 3774              | 2,443,662        | 300              | 3500            |
-| Madagascar            | 33              | 1308              | 7,137,463        | 300              | 3500            |
-| UK and Ireland        | 101             | 4911              | 2,403,586        | 300              | 3500            |
 
-**D-Infinity Algorithm Computation Times**
+| Dataset               | DEM Filling | DEM Stitching | D8 Algorithm | Delineation | Mapping | Total   |
+|-----------------------|-------------|---------------|--------------|-------------|---------|---------|
+| São Tomé and Príncipe | 0.39        | 0.13          | 3.51         | 4.50        | 2.05    | 11.74   |
+| Puerto Rico           | 2.64        | 0.23          | 5.42         | 8.31        | 5.29    | 22.71   |
+| Colorado, USA         | 7.29        | 0.88          | 69.44        | 39.42       | 122.78  | 241.10  |
+| Madagascar            | 30.21       | 3.01          | 149.13       | 491.14      | 212.64  | 887.78  |
+| UK and Ireland        | 71.51       | 3.39          | 140.11       | 1440.56     | 205.74  | 1865.08 |
 
-Max Accumulation for D-Infinity is rounded to 2 Decimal Places.
 
->**Filled then Stitched**
+>**Filled then Stitched: Features Table**
 
-| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------         | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 14.54 (seconds) | 47                | 12,614.54        | 300              | 300             |
-| Puerto Rico           | 29.86 (seconds) | 177               | 89,694.98        | 300              | 300             |
-| Great Britain         | 27              | 3363              | 1,869,745.93     | 300              | 3500            |
-| Madagascar            | 19.9            | 1470              | 6,804,003.33     | 300              | 3500            |
-| UK and Ireland        | 40.7            | 4411              | 2,010,815.67     | 300              | 3500            |
+| Dataset               | Land Cells  | Land Area   | Self-Receivers | Max Accumulation | Outlets/Basins | Endorheic Outlets/Basins |
+|-----------------------|-------------|-------------|----------------|------------------|----------------|--------------------------|
+| São Tomé and Príncipe | 118,433     | 959.31      | 976            | 12,401           | 66             | 0                        |
+| Puerto Rico           | 1,173,404   | 9504.57     | 6955           | 92,348           | 204            | 7                        |
+| Colorado, USA         | 40,333,201  | 326,698.93  | 354            | 9,111,351        | 93             | 93                       |
+| Madagascar            | 73,381,517  | 594,390.29  | 36,157         | 5,775,873        | 1676           | 379                      |
+| UK and Ireland        | 62,033,535  | 502,471.63  | 152,319        | 1,607,266        | 5176           | 331                      |
 
->**Stitched then Filled**
 
-| Dataset               | Run Time        | Number of Outlets | Max Accumulation | Outlet Threshold | Ocean Threshold |
-| --------              | -------         | --------          | -------          | --------         | -------         |
-| São Tomé and Príncipe | 14.34 (seconds) | 47                | 12,614.54        | 300              | 300             |
-| Puerto Rico           | 36.69 (seconds) | 169               | 101,880.01       | 300              | 300             |
-| Great Britain         | 72.4            | 3221              | 2,388,595.39     | 300              | 3500            |
-| Madagascar            | 35.7            | 1143              | 7,132,559.99     | 300              | 3500            |
-| UK and Ireland        | 100.9           | 4206              | 2,627,508.53     | 300              | 3500            |
+---
+
+
+>**Stitched then Filled: Execution Times Table**
+
+| Dataset               | DEM Stitching | DEM Filling | D8 Algorithm | Delineation | Mapping | Total   |
+|-----------------------|---------------|-------------|--------------|-------------|---------|---------|
+| São Tomé and Príncipe | 0.09          | 0.22        | 3.23         | 4.66        | 2.05    | 11.06   |
+| Puerto Rico           | 0.09          | 9.71        | 5.43         | 8.16        | 5.25    | 29.45   |
+| Colorado, USA         | 0.27          | 5.16        | 68.76        | 5.01        | 120.29  | 200.47  |
+| Madagascar            | 1.84          | 1107.98     | 153.25       | 393.88      | 212.94  | 1871.95 |
+| UK and Ireland        | 1.65          | 3767.73     | 140.78       | 1321.56     | 216.53  | 5450.25 |
+
+
+>**Stitched then Filled: Features Table**
+
+| Dataset               | Land Cells  | Land Area   | Self-Receivers | Max Accumulation | Outlets/Basins | Endorheic Outlets/Basins |
+|-----------------------|-------------|-------------|----------------|------------------|----------------|--------------------------|
+| São Tomé and Príncipe | 118,433     | 959.31      | 976            | 12,401           | 66             | 0                        |
+| Puerto Rico           | 1,173,404   | 9504.57     | 6885           | 112,568          | 195            | 0                        |
+| Colorado, USA         | 40,333,201  | 326,698.93  | 0              | 9,525,923        | 0              | 0                        |
+| Madagascar            | 73,381,125  | 594,387.11  | 34,445         | 7,137,364        | 1300           | 0                        |
+| UK and Ireland        | 62,022,328  | 502,380.86  | 152,112        | 2,445,054,266    | 4901           | 0                        |
+
+
+---
+
+**D-Infinity Algorithm Execution Statistics**
+
+>**Filled then Stitched: Execution Times Table**
+
+| Dataset               | DEM Filling | DEM Stitching | D-Infinity Algorithm | Delineation | Mapping | Total    |
+|-----------------------|-------------|---------------|----------------------|-------------|---------|----------|
+| São Tomé and Príncipe | 0.39        | 0.13          | 5.91                 | 5.14        | 2.03    | 14.43    |
+| Puerto Rico           | 2.64        | 0.23          | 9.56                 | 11.90       | 5.24    | 30.40    |
+| Colorado, USA         | 7.29        | 0.88          | 146.19               | 98.70       | 127.73  | 381.77   |
+| Madagascar            | 30.21       | 3.01          | 271.76               | N/A         | N/A     | ~1190.00 |
+| UK and Ireland        | 71.51       | 3.39          | 242.46               | N/A         | N/A     | ~2400.00 |
+
+
+>**Filled then Stitched: Features Table**
+
+| Dataset               | Land Cells | Land Area  | Self-Receivers | Max Accumulation | Outlets/Basins | Endorheic Outlets/Basins |
+|-----------------------|------------|------------|----------------|------------------|----------------|--------------------------|
+| São Tomé and Príncipe | 118,433    | 959.31     | 976            | 12,614.54        | 47             | 0                        |
+| Puerto Rico           | 1,173,404  | 9504.57    | 6943           | 92,501.77        | 176            | 8                        |
+| Colorado, USA         | 40,333,201 | 326,698.93 | 247            | 9,126,436.69     | 415            | 415                      |
+| Madagascar            | 73,381,517 | 594,390.29 | 35,703         | 5,611,384.53     | 1482           | 345                      |
+| UK and Ireland        | 62,033,535 | 502,471.63 | 151,736        | 1,607,643.54     | 4394           | 246                      |
+
+---
+
+>**Stitched then Filled: Execution Times Table**
+
+| Dataset               | DEM Stitching | DEM Filling | D-Infinity Algorithm | Delineation | Mapping | Total    |
+|-----------------------|---------------|-------------|----------------------|-------------|---------|----------|
+| São Tomé and Príncipe | 0.09          | 0.22        | 5.80                 | 5.06        | 2.04    | 14.06    |
+| Puerto Rico           | 0.09          | 9.71        | 9.61                 | 11.77       | 5.26    | 37.33    |
+| Colorado, USA         | 0.27          | 5.16        | 144.57               | 93.92       | 129.13  | 374.06   |
+| Madagascar            | 1.84          | 1107.98     | 270.33               | N/A         | N/A     | ~2100.00 |
+| UK and Ireland        | 1.65          | 3767.73     | 239.91               | N/A         | N/A     | ~6000.00 |
+
+>**Stitched and Filled: Features Table**
+
+| Dataset               | Land Cells | Land Area  | Self-Receivers | Max Accumulation | Outlets/Basins | Endorheic Outlets/Basins |
+|-----------------------|------------|------------|----------------|------------------|----------------|--------------------------|
+| São Tomé and Príncipe | 118,433    | 959.31     | 976            | 12,614.54        | 47             | 0                        |
+| Puerto Rico           | 1,173,404  | 9504.57    | 6885           | 106,213.26       | 170            | 0                        |
+| Colorado, USA         | 40,333,201 | 326,698.93 | 0              | 9,526,625.32     | 352            | 352                      |
+| Madagascar            | 73,381,125 | 594,387.11 | 34,445         | 7,132,508.38     | 1137           | 0                        |
+| UK and Ireland        | 62,022,328 | 502,380.86 | 152,102        | 2,444,528.36     | 4188           | 0                        |
 
 ---
 
