@@ -52,3 +52,6 @@ teaching_server/images
 
 # Packaging
 build/
+
+# Toml
+drainage_basin_calculator.egg-info/

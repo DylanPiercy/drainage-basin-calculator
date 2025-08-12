@@ -202,7 +202,14 @@ drainage_env/Scripts/Activate.ps1
 #### Step 3: Install dependencies
 
 ```bash
-pip install -r requirements.txt
+# Install for PRODUCTION (stable, non-editable)
+pip install .
+
+# Install for DEVELOPMENT (editable, core dependencies only)
+pip install -e .
+
+# Install for DEVELOPMENT with TESTS (editable, with test dependencies)
+pip install -e .[test]
 ```
 
 > **💡 Tip:** To deactivate the virtual environment later, simply run `deactivate`
