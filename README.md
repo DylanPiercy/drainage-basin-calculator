@@ -192,7 +192,11 @@ source drainage_env/bin/activate
 **🪟 Windows:**
 
 ```bash
+# CMD
 drainage_env\Scripts\activate
+
+#PowerShell
+drainage_env/Scripts/Activate.ps1
 ```
 
 #### Step 3: Install dependencies
