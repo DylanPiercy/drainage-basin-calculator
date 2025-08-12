@@ -22,21 +22,27 @@ venv/
 # Data directories
 data/
 
-sao_tome_data_strm1/
-puerto_rico_data_strm1/
-madagascar_data_strm1/
-great_britain_data_strm1/
-uk_ireland_data_strm1/
-australia_data_strm1/
-global_data_strm1/
+sao_tome_data_srtm1/
+puerto_rico_data_srtm1/
+colorado_data_srtm1/
+madagascar_data_srtm1/
+uk_ireland_data_srtm1/
+philippines_data_srtm1/
+japan_data_srtm1/
+papua_new_guinea_data_srtm1/
+australia_data_srtm1/
+global_data_srtm1/
 
-sao_tome_data_strm3/
-puerto_rico_data_strm3/
-madagascar_data_strm3/
-great_britain_data_strm3/
-uk_ireland_data_strm3/
-australia_data_strm3/
-global_data_strm3/
+sao_tome_data_srtm3/
+puerto_rico_data_srtm3/
+colorado_data_srtm3/
+madagascar_data_srtm3/
+uk_ireland_data_srtm3/
+philippines_data_srtm3/
+japan_data_srtm3/
+papua_new_guinea_data_srtm3/
+australia_data_srtm3/
+global_data_srtm3/
 
 # Outputs
 outputs/
