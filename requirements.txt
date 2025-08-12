@@ -11,3 +11,4 @@ scipy
 pillow
 matplotlib
 scikit-image
+pytest
