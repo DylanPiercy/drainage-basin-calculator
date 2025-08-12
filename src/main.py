@@ -8,7 +8,7 @@ import utils.paths as p
 
 from cli import print_begin
 from utils.constants import LB
-from utils.app_helpers import (
+from utils.main_helpers import (
     choose_dataset,
     choose_pipeline_order,
     choose_outlet_threshold,
