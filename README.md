@@ -496,7 +496,7 @@ drainage_env\Scripts\activate     # Windows CMD
 drainage_env/Scripts/Activate.ps1 # Windows PowerShell
 
 # Run the application
-drainage_basin_calc
+drainage-basin-calc
 
 # Run tests
 pytest
