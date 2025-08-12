@@ -2,13 +2,17 @@
 <p>
     This web app showcases pre-computed drainage basin maps. These maps were computed using Digital Elevation Models and flow algorithms (D8 and D-Infinity).<br>
     Explore the Maps tab for downloadable and interactive maps, and check the Stats tab for data on execution times and map features for the computed maps.<br><br>
-    
+
     <b>What is a Drainage Basin?</b><br>
     A drainage basin is an area of land where all surface water converges to a single point, such as a river mouth.
     This water then flows into a larger body of water, such as an ocean.
     This point of convergence is known as the outlet of the drainage basin.
-    A Drainage Basin contains all the tributaries that contribute to the outlet, as well as the land surface that directs run-off into those watercourses.<br>
-    
+    A Drainage Basin contains all the tributaries that contribute to the outlet, as well as the land surface that directs run-off into those watercourses.<br><br>
+
+    <b>Note:</b> The outputs for each flow algorithm data processing order were computed using the same set of processed data.
+    This ensures fair data comparison and avoids incomparible data results produced by Whitebox's non-deterministic outputs.<br>
+    <b>E.g:</b> D8 Filled then Stitched used the same processed data as D-Infinity Filled then Stitched.<br><br>
+
     <b>Author:</b> Dylan Piercy, School of Computer Science, University of St Andrews, 2024-25.<br><br>
     
     <b>Acknowledgements:</b> Special thanks to Dr. Michael Young for supervising this project and providing invaluable guidance.

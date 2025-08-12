@@ -150,7 +150,7 @@ These statistics are from executions from a Desktop PC running Windows 11. Below
 | Puerto Rico           | 0.09          | 9.71        | 9.61                 | 11.77       | 5.26    | 37.33    |
 | Colorado, USA         | 0.27          | 5.16        | 144.57               | 93.92       | 129.13  | 374.06   |
 | Madagascar            | 1.84          | 1107.98     | 270.33               | N/A         | N/A     | ~2100.00 |
-| UK and Ireland        | 1.65          | 3767.73     | 239.91               | N/A         | N/A     | ~6000.00 |
+| UK and Ireland        | 1.65          | 3767.73     | 239.91               | N/A         | N/A     | ~6100.00 |
 
 >**Stitched and Filled: Features Table**
 
