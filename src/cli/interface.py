@@ -3,7 +3,7 @@ interface.py
 ~ Command Line Interface
 Contains functions to print output and get user input.
 """
-from utils.paths import DATASETS_STRM3, DATA_DIR, check_ds_downloaded
+from utils.paths import DATASETS_SRTM3, DATA_DIR, check_ds_downloaded
 
 
 def print_begin():
@@ -25,7 +25,7 @@ def select_dataset() -> str:
     print("\nWhat dataset would you like to use?")
     print("NOTE: If the dataset you select is not currently downloaded, the program will download and process it for you (processing time excludes the time taken to run the pipeline).")
 
-    for key, ds in DATASETS_STRM3.items():
+    for key, ds in DATASETS_SRTM3.items():
         # Check if the dataset is downloaded
         try:
             downloaded = check_ds_downloaded(key)
@@ -47,8 +47,8 @@ def select_dataset() -> str:
         print(line)
 
     # Determine dynamic numbering
-    custom_option_num = len(DATASETS_STRM3) + 1
-    exit_option_num = len(DATASETS_STRM3) + 2
+    custom_option_num = len(DATASETS_SRTM3) + 1
+    exit_option_num = len(DATASETS_SRTM3) + 2
 
     # Print the custom dataset option
     custom_exists = (DATA_DIR).is_dir()
@@ -64,8 +64,8 @@ def select_dataset() -> str:
     while True:
         choice = input("\nEnter the number of the dataset you would like to use: ").strip()
 
-        # Predefined STRM3 choice
-        if choice in DATASETS_STRM3:
+        # Predefined SRTM3 choice
+        if choice in DATASETS_SRTM3:
             break
 
         # Custom dataset choice

@@ -37,8 +37,8 @@ def choose_dataset() -> str:
     # Print the dataset selection menu
     dataset_choice = select_dataset()
 
-    custom_option_num = len(p.DATASETS_STRM3) + 1
-    exit_option_num = len(p.DATASETS_STRM3) + 2
+    custom_option_num = len(p.DATASETS_SRTM3) + 1
+    exit_option_num = len(p.DATASETS_SRTM3) + 2
 
     # Handle the dataset choice
     if dataset_choice == f"{exit_option_num}":

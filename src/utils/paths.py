@@ -23,66 +23,66 @@ class Dataset:
     disk_size: float # MB
     estimated_time: float # mins
 
-# STRM3 datasets lookup table
-DATASETS_STRM3: dict[str, Dataset] = {
+# SRTM3 datasets lookup table
+DATASETS_SRTM3: dict[str, Dataset] = {
     "1": Dataset(
-        folder="sao_tome_data_strm3",
+        folder="sao_tome_data_srtm3",
         name="São Tomé and Príncipe",
         file_count=3,
         disk_size=8.25,
         estimated_time=1,
     ),
     "2": Dataset(
-        folder="puerto_rico_data_strm3",
+        folder="puerto_rico_data_srtm3",
         name="Puerto Rico",
         file_count=8,
         disk_size=22,
         estimated_time=1,
     ),
     "3": Dataset(
-        folder="colorado_data_strm3",
+        folder="colorado_data_srtm3",
         name="Colorado, USA (Land-Locked)",
         file_count=28,
         disk_size=77,
         estimated_time=1.1,
     ),
     "4": Dataset(
-        folder="madagascar_data_strm3",
+        folder="madagascar_data_srtm3",
         name="Madagascar",
         file_count=76,
         disk_size=209,
         estimated_time=2.9,
     ),
     "5": Dataset(
-        folder="uk_ireland_data_strm3",
+        folder="uk_ireland_data_srtm3",
         name="The United Kingdom and Ireland",
         file_count=90,
         disk_size=247.5,
         estimated_time=3.4,
     ),
     "6": Dataset(
-        folder="philippines_data_strm3",
+        folder="philippines_data_srtm3",
         name="Philippines",
         file_count=93,
         disk_size=255.75,
         estimated_time=3.5,
     ),
     "7": Dataset(
-        folder="papua_new_guinea_data_strm3",
+        folder="papua_new_guinea_data_srtm3",
         name="Papua & Papua New Guinea",
         file_count=119,
         disk_size=327.25,
         estimated_time=4.5,
     ),
     "8": Dataset(
-        folder="australia_data_strm3",
+        folder="australia_data_srtm3",
         name="Australia",
         file_count=839,
         disk_size=2307.25,
         estimated_time=31.7,
     ),
     "9": Dataset(
-        folder="global_data_strm3",
+        folder="global_data_srtm3",
         name="Global",
         file_count=14297,
         disk_size=39316.75,
@@ -110,12 +110,12 @@ _HTML_SUF    = ".html"
 def set_dataset(key: str):
     """
     Given a key, re-point DATA_DIR (and its dependent subdirs)
-    to PROJECT_ROOT / the corresponding strm3 folder.
+    to PROJECT_ROOT / the corresponding srtm3 folder.
     """
     try:
-        dataset = DATASETS_STRM3[key]
+        dataset = DATASETS_SRTM3[key]
     except KeyError:
-        valid = ", ".join(repr(k) for k in DATASETS_STRM3)
+        valid = ", ".join(repr(k) for k in DATASETS_SRTM3)
         raise ValueError(f"Invalid dataset key {key!r}; choose one of {valid}")
     
     global DATA_DIR, FILLED_DIR, STITCHED_DIR, TEMP_DIR
@@ -130,7 +130,7 @@ def check_ds_downloaded(key: str, file_type: str = _TIF_SUF) -> bool:
     """
     Return true if the dataset folder exists and contains the correct number of files
     """
-    ds = DATASETS_STRM3.get(key)
+    ds = DATASETS_SRTM3.get(key)
     if not ds:
         raise KeyError(f"No such dataset key: {key!r}")
 
