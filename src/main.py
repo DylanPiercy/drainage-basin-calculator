@@ -8,7 +8,7 @@ import utils.paths as p
 
 from cli import print_begin
 from utils.constants import LB
-from drainage_basin_calculator.main_helpers import (
+from dbc import (
     choose_dataset,
     choose_pipeline_order,
     choose_outlet_threshold,
@@ -24,8 +24,8 @@ def main():
     """
     Main function to run the Drainage Basin Calculator.
     """
-    # Set the success flag to True initially
-    success = True
+    success = False
+    print(p.PROJECT_ROOT)
 
     # Print the welcome message
     print_begin()
@@ -76,6 +76,8 @@ def main():
     start_time = time.time()
 
     try:
+        success = True
+
         # Run the data processing if necessary
         tile_for_d_alg, start_time = check_data_processed(stitch_first, region_name)
 

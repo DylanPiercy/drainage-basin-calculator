@@ -1,0 +1,12 @@
+numpy
+rasterio
+shapely
+folium
+whitebox
+geopandas
+numba
+scipy
+pillow
+matplotlib
+scikit-image
+pytest

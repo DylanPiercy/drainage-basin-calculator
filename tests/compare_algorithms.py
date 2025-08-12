@@ -99,8 +99,8 @@ if __name__ == "__main__":
     Main entry point for the debugger
     """
     if len(sys.argv) != 3:
-        print("Usage: python debug_dinf.py <dem_dataset_name> <data_processing_order>")
-        print("E.g. python debug_dinf.py sao_tome_data_srtm3 stitched_filled")
+        print("Usage: python compare_algorithms.py <dem_dataset_name> <data_processing_order>")
+        print("E.g. python compare_algorithms.py sao_tome_data_srtm3 stitched_filled")
         sys.exit(1)
 
     dataset_name = sys.argv[1]
