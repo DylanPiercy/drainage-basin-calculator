@@ -7,7 +7,7 @@ from typing import Literal
 
 from cli import print_begin, reprocess_data, select_algorithm, select_dataset
 from config import load_config
-from dbc import count_valid_cells, prepare_dem, run_d_algorithm
+from dbc import calculate_land_statistics, prepare_dem, run_d_algorithm
 
 # Line break
 LB = (
@@ -46,8 +46,14 @@ def main() -> int:
         start_time = time.perf_counter()
 
         dem_path: Path = prepare_dem(config, dataset_key, reprocess=reprocess)
-        valid_cells: int = count_valid_cells(dem_path)
-        print(f"[DBC]: Number of valid DEM cells: {valid_cells:,}")
+
+        cells, area, highest, lowest = calculate_land_statistics(dem_path)
+        print(f"[DBC]: Land cells: {cells:,}")
+        print(f"[DBC]: Land area: {area:,.2f} km²")
+
+        if highest is not None and lowest is not None:
+            print(f"[DBC]: Highest elevation: {highest:.2f} m")
+            print(f"[DBC]: Lowest elevation: {lowest:.2f} m")
 
         run_d_algorithm(config, dem_path, algorithm, dataset_key)
 

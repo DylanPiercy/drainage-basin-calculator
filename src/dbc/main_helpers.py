@@ -6,6 +6,7 @@ from typing import Literal
 
 import numpy as np
 import rasterio
+from pyproj import Geod
 
 from config import Config
 
@@ -57,15 +58,67 @@ def prepare_dem(
     return filled_dem
 
 
-def count_valid_cells(dem_path: Path) -> int:
-    """Count valid raster cells in windows rather than loading the entire DEM."""
-    valid_cells = 0
+def calculate_land_statistics(dem_path: Path) -> tuple[int, float, float | None, float | None]:
+    """Calculate land coverage and elevation statistics from a geographic DEM."""
+    valid_cells: int = 0
+    area_m2: float = 0.0
+    highest_elevation = -np.inf
+    lowest_elevation = np.inf
+
+    geod = Geod(ellps="WGS84")
 
     with rasterio.open(dem_path) as src:
-        for _, window in src.block_windows(1):
-            valid_cells += int(np.count_nonzero(src.read_masks(1, window=window)))
+        transform = src.transform
 
-    return valid_cells
+        if src.crs is None or src.crs.to_epsg() != 4326:
+            raise ValueError("Expected a WGS84 geographic DEM (EPSG:4326).")
+
+        if transform.b != 0 or transform.d != 0:
+            raise ValueError("Rotated rasters are not supported.")
+
+        # Calculate the geographical area of one pixel in each row.
+        row_areas = np.empty(src.height, dtype=np.float64)
+
+        for row in range(src.height):
+            north = transform.f + row * transform.e
+            south = north + transform.e
+
+            area, _ = geod.polygon_area_perimeter(
+                lons=[0, transform.a, transform.a, 0],
+                lats=[north, north, south, south],
+            )
+
+            row_areas[row] = abs(area)
+
+        # Process the DEM in windows to minimise RAM usage.
+        for _, window in src.block_windows(1):
+            data = src.read(1, window=window, masked=True)
+
+            # Exclude NoData, NaN and infinite values.
+            valid = ~np.ma.getmaskarray(data) & np.isfinite(data.data)
+
+            if not valid.any():
+                continue
+
+            valid_cells += int(np.count_nonzero(valid))
+
+            # Calculate the area covered by valid cells.
+            row_counts = np.count_nonzero(valid, axis=1)
+            row_start = int(window.row_off)
+            row_end = row_start + int(window.height)
+
+            area_m2 += float(np.dot(row_counts, row_areas[row_start:row_end]))
+
+            # Calculate minimum and maximum elevations.
+            elevations = data.data[valid]
+
+            highest_elevation = max(highest_elevation, float(elevations.max()))
+            lowest_elevation = min(lowest_elevation, float(elevations.min()))
+
+    if valid_cells == 0:
+        return 0, 0.0, None, None
+
+    return valid_cells, area_m2 / 1_000_000, highest_elevation, lowest_elevation
 
 
 def run_d_algorithm(
