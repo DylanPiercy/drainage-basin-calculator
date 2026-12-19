@@ -13,12 +13,12 @@ from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 
 import numpy as np
+from pyproj import Geod
 from shapely.geometry import Polygon, mapping
 from shapely.ops import unary_union
 from skimage.measure import find_contours
 
 from config import Config
-from utils.constants import DATA_CELL_SIZE
 
 # Worker side globals
 _poly_worker_labels = None
@@ -26,17 +26,48 @@ _poly_worker_acc_dem = None
 _poly_worker_outlets = None
 _poly_worker_ncols = None
 _poly_worker_transform = None
+_poly_worker_row_areas = None
+
+
+def _calculate_row_areas(transform, crs, nrows: int) -> np.ndarray:
+    """Calculate the WGS84 ellipsoidal area (m²) of a raster cell in each row."""
+    if crs is None or crs.to_epsg() != 4326:
+        raise ValueError("Basin area calculation requires a WGS84 geographic raster (EPSG:4326).")
+
+    if transform.b != 0 or transform.d != 0 or transform.a <= 0 or transform.e >= 0:
+        raise ValueError("Basin area calculation requires a north-up, unrotated raster.")
+
+    geod = Geod(ellps="WGS84")
+    row_areas = np.empty(nrows, dtype=np.float64)
+
+    # Cell area depends on latitude and the actual raster pixel dimensions.
+    for row in range(nrows):
+        north = transform.f + row * transform.e
+        south = north + transform.e
+
+        area, _ = geod.polygon_area_perimeter(
+            [0, transform.a, transform.a, 0],
+            [north, north, south, south],
+        )
+        row_areas[row] = abs(area)
+
+    return row_areas
 
 
 def _init_polygoniser_worker(
-    labels_memmap_path: str, acc_memmap_path: str, outlet_map: dict[int, list[tuple[int, int]]], ncols: int, transform
+    labels_memmap_path: str,
+    acc_memmap_path: str,
+    outlet_map: dict[int, list[tuple[int, int]]],
+    ncols: int,
+    transform,
+    row_areas: np.ndarray,
 ):
     """
     Called once per worker process to inject the large arrays & transform
-    into module‐level globals, avoiding per‐task pickling.
+    into module-level globals, avoiding per-task pickling.
     """
     global _poly_worker_labels, _poly_worker_acc_dem, _poly_worker_outlets
-    global _poly_worker_ncols, _poly_worker_transform
+    global _poly_worker_ncols, _poly_worker_transform, _poly_worker_row_areas
 
     # Set globals
     _poly_worker_labels = np.load(labels_memmap_path, mmap_mode="r")
@@ -44,6 +75,7 @@ def _init_polygoniser_worker(
     _poly_worker_outlets = outlet_map
     _poly_worker_ncols = ncols
     _poly_worker_transform = transform
+    _poly_worker_row_areas = row_areas
 
 
 def _polygonise_single_feature(label_val: int):
@@ -51,7 +83,7 @@ def _polygonise_single_feature(label_val: int):
     Process a single basin label into a GeoJSON feature.
     """
     # Build properties
-    props = {"basin_id": int(label_val)}
+    props: dict[str, int | float] = {"basin_id": int(label_val)}
     if _poly_worker_outlets is not None and label_val in _poly_worker_outlets:
         coords_list = _poly_worker_outlets[label_val]
 
@@ -63,11 +95,16 @@ def _polygonise_single_feature(label_val: int):
             # D8: pick accumulation from outlet cells
             props["outlet_accum"] = float(max(_poly_worker_acc_dem[i, j] for i, j in coords_list))  # type: ignore
 
-        # Calculate basin area in square kilometres
-        props["basin_area"] = round(props["outlet_accum"] * (DATA_CELL_SIZE**2) / 1e6, 1)  # type: ignore
-
-    # Mask & trace contours
+    # Calculate the area of cells assigned to this basin in square kilometres.
     mask = _poly_worker_labels == label_val
+    if _poly_worker_row_areas is None:
+        raise RuntimeError("Polygoniser worker row areas have not been initialised.")
+
+    row_counts = np.count_nonzero(mask, axis=1)
+    area_m2 = float(np.dot(row_counts, _poly_worker_row_areas))
+    props["basin_area"] = round(area_m2 / 1e6, 1)
+
+    # Trace contours
     polys = []
     for contour in find_contours(mask.astype(np.uint8), level=0.5):
         coords = [_poly_worker_transform * (pt[1], pt[0]) for pt in contour]  # type: ignore
@@ -99,6 +136,9 @@ def polygonise_features_parallel(
     n_workers = config.processing.workers
     timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
     print(f"[Delineator]: Polygonising features with {n_workers} workers")
+
+    # Pre-compute cell areas once for all basin workers.
+    row_areas = _calculate_row_areas(transform, crs, labels.shape[0])
 
     # Dump arrays to .npy memmap files
     tmpdir = tempfile.mkdtemp(prefix=f"basin_memmap_{timestamp}_", dir=config.paths.temp_dir)
@@ -136,7 +176,7 @@ def polygonise_features_parallel(
     with ProcessPoolExecutor(
         max_workers=n_workers,
         initializer=_init_polygoniser_worker,
-        initargs=(labels_fp, acc_fp, outlet_map, ncols, transform),
+        initargs=(labels_fp, acc_fp, outlet_map, ncols, transform, row_areas),
     ) as exe:
         results = exe.map(_polygonise_single_feature, unique_labels, chunksize=chunksize)
         features = [feat for feat in results if feat]
