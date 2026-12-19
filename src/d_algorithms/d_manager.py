@@ -33,8 +33,8 @@ def compute_d_alg(in_dem: Path, d_algorithm: str, config: Config) -> tuple:
 
     print(f"\n[{code}]: Starting {name} flow algorithm for tile -> {tile_name}")
 
-    # Setup output directories
-    dir_tif, acc_tif = setup_output_dirs(in_dem.stem, d_algorithm)
+    # Resolve configured output paths
+    dir_tif, acc_tif = setup_output_dirs(in_dem.stem, d_algorithm, config=config)
 
     # Read the input DEM
     dem, nodata, transform, profile, mask = read_dem(in_dem)

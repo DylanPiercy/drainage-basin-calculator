@@ -3,41 +3,37 @@ d_utils.py
 ~ D-Algorithms Utilities
 Utility functions for the D8 and D-Infinity flow direction and accumulation algorithms.
 """
-import rasterio
-import numpy as np
 
 from pathlib import Path
 
-from utils.paths import (D8_DIR_DIR, D8_ACC_DIR, DINF_DIR_DIR, DINF_ACC_DIR,
-                    D8_DIR_SUF, D8_ACC_SUF, DINF_DIR_SUF, DINF_ACC_SUF)
+import numpy as np
+import rasterio
+
+from config import Config
 
 
-def setup_output_dirs(stem: str, method: str = "dinf") -> tuple[Path, Path]:
+def setup_output_dirs(stem: str, method: str = "dinf", *, config: Config) -> tuple[Path, Path]:
     """
-    Create and return output paths for flow-direction and flow-accumulation TIFFs.
+    Return configured output paths for flow-direction and flow-accumulation TIFFs.
     """
     method = method.lower()
 
     if method == "d8":
-        direction_dir   = D8_DIR_DIR
-        acc_dir         = D8_ACC_DIR
-        dir_suffix      = D8_DIR_SUF
-        acc_suffix      = D8_ACC_SUF
+        direction_dir = config.paths.d8_direction_dir
+        acc_dir = config.paths.d8_accumulation_dir
+        dir_suffix = "_d8_dir.tif"
+        acc_suffix = "_d8_acc.tif"
     elif method in ("dinfinity", "dinf"):
-        direction_dir   = DINF_DIR_DIR
-        acc_dir         = DINF_ACC_DIR
-        dir_suffix      = DINF_DIR_SUF
-        acc_suffix      = DINF_ACC_SUF
+        direction_dir = config.paths.dinf_direction_dir
+        acc_dir = config.paths.dinf_accumulation_dir
+        dir_suffix = "_dinf_dir.tif"
+        acc_suffix = "_dinf_acc.tif"
     else:
         raise ValueError(f"Unknown method '{method}'; expected 'd8' or 'dinfinity'")
 
-    # Make the directories.
-    direction_dir.mkdir(parents=True, exist_ok=True)
-    acc_dir.mkdir(parents=True, exist_ok=True)
-
     # Build the filenames.
     direction_tif = direction_dir / f"{stem}{dir_suffix}"
-    acc_tif       = acc_dir       / f"{stem}{acc_suffix}"
+    acc_tif = acc_dir / f"{stem}{acc_suffix}"
 
     return direction_tif, acc_tif
 
@@ -51,7 +47,7 @@ def read_dem(path: Path):
         nodata = src.nodata
         transform = src.transform
         profile = src.profile.copy()
-    
+
     data = dem.data
     mask = dem.mask
 
@@ -62,13 +58,9 @@ def write_tiff(path: Path, array: np.ndarray, profile: dict, dtype, nodata: floa
     """
     Write a single-band GeoTIFF with updated profile settings.
     """
-    profile.update({
-        'dtype': dtype,
-        'count': 1,
-        'nodata': nodata
-    })
+    profile.update({"dtype": dtype, "count": 1, "nodata": nodata})
 
-    with rasterio.open(path, 'w', **profile) as dst:
+    with rasterio.open(path, "w", **profile) as dst:
         dst.write(array.astype(dtype), 1)
 
     print(f"[{code}]: Wrote: {path}")
