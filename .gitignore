@@ -21,7 +21,7 @@ venv/
 *.tif
 
 # Data directories
-data/
+data/vrts/COP30_hh
 
 sao_tome_data_srtm1/
 puerto_rico_data_srtm1/
@@ -51,6 +51,7 @@ outputs/
 # Output files
 *.tif
 *.geojson
+!/data/vrts/regional_boundaries.geojson
 
 # Teaching Server
 teaching_server/d8
