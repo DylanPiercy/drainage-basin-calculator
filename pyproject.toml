@@ -10,7 +10,7 @@ readme = "README.md"
 authors = [
     { name = "Dylan Piercy", email = "dylanpiercy.3@gmail.com" }
 ]
-requires-python = ">=3.13,<3.14"
+requires-python = "~=3.15.0"
 
 # Runtime dependencies required by the application.
 dependencies = [
