@@ -3,19 +3,18 @@ app_helpers.py
 ~ App Helpers
 Contains helper functions for the main app.py module.
 """
+
 import sys
 import time
-import rasterio
-import numpy as np
-
 from pathlib import Path
 
-import utils.paths as p
+import numpy as np
+import rasterio
+
 import utils.constants as c
+import utils.paths as p
+from cli import reprocess_data, select_dataset, select_pipeline_order, set_ocean_threshold, set_outlet_threshold
 from utils.constants import DATA_CELL_SIZE, LB
-from cli import (select_dataset, select_pipeline_order,
-                set_outlet_threshold, set_ocean_threshold,
-                reprocess_data)
 
 
 def set_dataset_path(choice: str):
@@ -66,7 +65,7 @@ def choose_pipeline_order() -> tuple[bool, bool, bool]:
     # By default, stitch before filling
     stitch_first = True
 
-    # Handle the pipeline order choice (designed for python 3.9 so cannot use 'match')     
+    # Handle the pipeline order choice (designed for python 3.9 so cannot use 'match')
     if pipeline_choice == "1":
         to_use_d8 = True
         stitch_first = False
@@ -110,7 +109,7 @@ def initialise_dirs():
     p.DATA_DIR.mkdir(exist_ok=True)
     p.OUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    print(f"[DBC]: Directories initialised.\n")
+    print("[DBC]: Directories initialised.\n")
 
 
 def _get_raw_dems():
@@ -225,7 +224,7 @@ def _run_data_processing(stitch_first: bool, region_name: str) -> Path:
         stitch_start_time = time.time()
 
         # Filled is added to the region name to show that the DEMs have been filled first,
-        # creates clear map names 
+        # creates clear map names
         region_pipeline_name = f"{region_name}{p.FIL_NOTIF_SUF}"
 
         # 2) Stitch the filled tiles together
@@ -242,7 +241,7 @@ def _run_data_processing(stitch_first: bool, region_name: str) -> Path:
 
         # Set the tile for the D-algorithm
         tile_for_d_alg = stitched_DEM
-        
+
     return tile_for_d_alg
 
 
@@ -313,7 +312,7 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
             dir_path=dir_file,
             acc_path=acc_file,
             basins_path=basins_geojson,
-            method="d8"
+            method="d8",
         )
 
         # Record end time for map creation
@@ -365,7 +364,7 @@ def run_d_algorithm(tile_for_d_alg: Path, to_use_d8: bool, to_use_dinf: bool, re
             dir_path=dir_file,
             acc_path=acc_file,
             basins_path=basins_geojson,
-            method="dinf"
+            method="dinf",
         )
 
         # Record end time for map creation
