@@ -1,8 +1,0 @@
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W066.SRTMGL3.hgt/N17W066.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W067.SRTMGL3.hgt/N17W067.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W068.SRTMGL3.hgt/N17W068.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N17W065.SRTMGL3.hgt/N17W065.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W065.SRTMGL3.hgt/N18W065.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W068.SRTMGL3.hgt/N18W068.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W067.SRTMGL3.hgt/N18W067.SRTMGL3.hgt.zip
-https://data.lpdaac.earthdatacloud.nasa.gov/lp-prod-protected/SRTMGL3.003/N18W066.SRTMGL3.hgt/N18W066.SRTMGL3.hgt.zip
