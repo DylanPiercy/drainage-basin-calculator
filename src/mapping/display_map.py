@@ -4,17 +4,24 @@ Create and Display Master Map
 This module provides functionality to create a master map using Folium,
 including layers for elevation, direction, accumulation, and basins.
 """
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from pathlib import Path
+
 import folium
 
-from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed
-
+from config import Config
 from utils.paths import D8_MASTER_SUF, DINF_MASTER_SUF, MAPS_DIR
-from .map_creation import (create_folium_map, setup_out_path,
-                           create_elevation_layer, add_elevation_legend,
-                           create_dir_layer,
-                           create_acc_layer,
-                           create_basins_layer)
+
+from .map_creation import (
+    add_elevation_legend,
+    create_acc_layer,
+    create_basins_layer,
+    create_dir_layer,
+    create_elevation_layer,
+    create_folium_map,
+    setup_out_path,
+)
 
 
 def _create_layer_safely(create_layer_func, *args):
@@ -27,17 +34,19 @@ def _create_layer_safely(create_layer_func, *args):
         if not layer or layer is None or bounds_or_center is None:
             return None, None
         return layer, bounds_or_center
-    except (ValueError, FileNotFoundError, IOError, RuntimeError) as e:
+    except (OSError, ValueError, FileNotFoundError, RuntimeError) as e:
         print(f"Error: {e}")
         return None, None
 
 
-def create_master_map(dem_path: Path,
-                      dir_path: Path | None = None,
-                      acc_path: Path | None = None,
-                      basins_path: Path | None = None,
-                      method: str = "dinf"
-                    ):
+def create_master_map(
+    dem_path: Path,
+    dir_path: Path | None = None,
+    acc_path: Path | None = None,
+    basins_path: Path | None = None,
+    method: str = "dinf",
+    config: Config | None = None,
+):
     """
     Generates a master Folium map with elevation, direction, accumulation,
     and basin layers from the corresponding data files.
@@ -45,29 +54,29 @@ def create_master_map(dem_path: Path,
     # Check method type
     if method == "d8":
         suffix = f"{D8_MASTER_SUF}"
-        print(f"\n[Mapper]: Generating D8 map with all data layers...")
+        print("\n[Mapper]: Generating D8 map with all data layers...")
     elif method == "dinf":
         suffix = f"{DINF_MASTER_SUF}"
-        print(f"\n[Mapper]: Generating D-infinity map with all data layers...")
+        print("\n[Mapper]: Generating D-infinity map with all data layers...")
     else:
         raise ValueError(f"[Mapper]: ERROR - Map creation failed - Unknown method '{method}'. Use 'd8' or 'dinf'.")
-    
-    print(f"[Mapper]: Mapping from provided files:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}")
+
+    print(
+        f"[Mapper]: Mapping from provided files:\n   - {dem_path}\n   - {dir_path}\n   - {acc_path}\n   - {basins_path}"
+    )
 
     # Set tasks with their respective functions and arguments
     tasks = [
-        ("elevation", create_elevation_layer,    (dem_path,)),
-        ("direction", create_dir_layer,          (dir_path,)),
-        ("accumulation", create_acc_layer,       (acc_path,)),
-        ("basins",     create_basins_layer,      (basins_path,)),
+        ("elevation", create_elevation_layer, (dem_path,)),
+        ("direction", create_dir_layer, (dir_path,)),
+        ("accumulation", create_acc_layer, (acc_path,)),
+        ("basins", create_basins_layer, (basins_path,)),
     ]
 
     results: dict[str, tuple] = {}
     with ThreadPoolExecutor(max_workers=len(tasks)) as exe:
         futures = {
-            exe.submit(_create_layer_safely, fn, *args): name
-            for name, fn, args in tasks
-            if args[0] is not None
+            exe.submit(_create_layer_safely, fn, *args): name for name, fn, args in tasks if args[0] is not None
         }
         for fut in as_completed(futures):
             name = futures[fut]

@@ -3,15 +3,17 @@ d_manager.py
 ~ D-Algorithm Manager
 This module contains the main function to run a D-Algorithm.
 """
-import rasterio
-import numpy as np
 
 from pathlib import Path
 
-from d_algorithms.d_utils import setup_output_dirs, read_dem, write_tiff
+import numpy as np
+import rasterio
+
+from config import Config
+from d_algorithms.d_utils import read_dem, setup_output_dirs, write_tiff
 
 
-def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
+def compute_d_alg(in_dem: Path, d_algorithm: str, config: Config) -> tuple:
     """
     Main function to compute a chosen D-Algorithm flow direction and accumulation
     and save the results as GeoTIFFs.
@@ -21,7 +23,7 @@ def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
 
     # Determine the algorithm code and name based on the d_algorithm parameter
     if d_algorithm == "d8":
-        code = "D8" 
+        code = "D8"
         name = code
     elif d_algorithm == "dinf":
         code = "DINF"
@@ -43,9 +45,11 @@ def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
     print(f"[{code}]: Computing {name} flow direction for tile -> {tile_name}")
     if d_algorithm == "d8":
         from .d_8 import calc_flow_direction_d8
+
         angles, r_rows, r_cols = calc_flow_direction_d8(dem, nodata, cellsize_x, cellsize_y)
     elif d_algorithm == "dinf":
         from .d_infinity import calc_flow_direction_dinf
+
         angles, recs1, recs2 = calc_flow_direction_dinf(dem, mask, nodata, cellsize_x, cellsize_y)
     print(f"[{code}]: {name} flow direction calculated for tile -> {tile_name}")
 
@@ -58,10 +62,12 @@ def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
     print(f"[{code}]: Computing {name} flow accumulation for tile -> {tile_name}")
     if d_algorithm == "d8":
         from .d_8 import calc_flow_accumulation_d8
-        accumulations = calc_flow_accumulation_d8(dem, mask, nodata, r_rows, r_cols) # type: ignore
+
+        accumulations = calc_flow_accumulation_d8(dem, mask, nodata, r_rows, r_cols)  # type: ignore
     elif d_algorithm == "dinf":
         from .d_infinity import calc_flow_accumulation_dinf
-        accumulations = calc_flow_accumulation_dinf(dem, mask, nodata, recs1, recs2) # type: ignore
+
+        accumulations = calc_flow_accumulation_dinf(dem, mask, nodata, recs1, recs2)  # type: ignore
     print(f"[{code}]: {name} flow accumulation calculated for tile -> {tile_name}")
 
     # Write the results to GeoTIFFs
@@ -74,4 +80,4 @@ def compute_d_alg(in_dem: Path, d_algorithm: str) -> tuple:
     if d_algorithm == "d8":
         return dir_tif, acc_tif, r_rows, r_cols  # type: ignore
     elif d_algorithm == "dinf":
-        return dir_tif, acc_tif, recs1, recs2    # type: ignore
+        return dir_tif, acc_tif, recs1, recs2  # type: ignore

@@ -3,26 +3,30 @@ dinf_basin_delineator.py
 ~ D-Infinity Basin Delineator
 This module contains the main function to delineate basins using the D-Infinity algorithm.
 """
+
 import json
+
 import numpy as np
 
+from config import Config
 from utils.paths import BASINS_DIR, DINF_BASIN_SUF
-from .dinf_bd_helpers import (
-    identify_outlets_dinf,
-    cluster_outlets,
-    pick_representative_outlets,
-    build_reverse_adjacency_dinf
-)
-from ..shared_bd_helpers import load_geotiffs, flood_fill_upstream
+
 from ..polygoniser import polygonise_features_parallel
+from ..shared_bd_helpers import flood_fill_upstream, load_geotiffs
+from .dinf_bd_helpers import (
+    build_reverse_adjacency_dinf,
+    cluster_outlets,
+    identify_outlets_dinf,
+    pick_representative_outlets,
+)
 
 
-def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
+def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str, config: Config):
     """
     Delineate a basin using a given D-algorithm flow-direction and accumulation GeoTIFFs.
     """
 
-    print(f"\n[Delineator]: Delineating D-Infinity basins...")
+    print("\n[Delineator]: Delineating D-Infinity basins...")
 
     # Load flow accumulation GeoTIFF data
     accumulations, transform, crs, mask, nodata = load_geotiffs(acc_tif)
@@ -78,7 +82,7 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     basin_geojson = BASINS_DIR / f"{dem_name}{DINF_BASIN_SUF}"
 
     # Write output
-    with open(basin_geojson, 'w') as f:
+    with open(basin_geojson, "w") as f:
         json.dump(geojson, f)
 
     # Print summary

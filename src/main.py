@@ -1,124 +1,75 @@
-"""
-app.py
-~ Main application file.
-This module contains the main function to run the Drainage Basin Calculator.
-"""
+"""Entry point for the Drainage Basin Calculator."""
 
+import sys
 import time
+from pathlib import Path
+from typing import Literal
 
-import utils.paths as p
-from cli import print_begin
-from dbc import (
-    check_data_processed,
-    choose_dataset,
-    choose_ocean_threshold,
-    choose_outlet_threshold,
-    choose_pipeline_order,
-    count_land_mass,
-    initialise_dirs,
-    run_d_algorithm,
+from cli import print_begin, reprocess_data, select_algorithm, select_dataset
+from config import load_config
+from dbc import count_valid_cells, prepare_dem, run_d_algorithm
+
+# Line break
+LB = (
+    "\n==============================================================================================================="
 )
-from utils.constants import LB
 
 
-def main():
-    """
-    Main function to run the Drainage Basin Calculator.
-    """
-    success = False
-    print(p.PROJECT_ROOT)
-
-    # Print the welcome message
-    print_begin()
-    print(LB)
-
-    # Choose the dataset
-    try:
-        dataset_choice = choose_dataset()
-    except (KeyboardInterrupt, ValueError) as e:
-        print(f"{e}")
-        success = False
-        return
-
-    # Choose the pipeline order
-    try:
-        to_use_d8, to_use_dinf, stitch_first = choose_pipeline_order()
-    except KeyboardInterrupt as e:
-        print(f"{e}")
-        success = False
-        return
-
-    # Choose the outlet threshold
-    choose_outlet_threshold()
-
-    # Choose the ocean threshold
-    choose_ocean_threshold()
-
-    # Download the dataset if it is not already downloaded (as long as it isn't a custom dataset)
-    if dataset_choice != "8":
-        try:
-            if not p.check_ds_downloaded(dataset_choice):
-                from downloader import manage_dataset
-
-                manage_dataset(dataset_choice)
-        except (OSError, FileNotFoundError, RuntimeError, ValueError) as e:
-            print(f"{e}")
-            success = False
-            return
-
-    print(f"{LB}\n\n[DBC]: Starting Drainage Basin Calculator...\n")
-
-    # Initialise directories
-    initialise_dirs()
-
-    # The region name based on the dataset folder name
-    region_name = p.DATA_DIR.name
-
-    # This ensures start time is bound. Start time is rewritten after data reprocessing cli menu
-    start_time = time.time()
+def main() -> int:
+    """Load configuration and run the selected drainage basin workflow."""
+    start_time = None
+    print(f"{LB}\n\n[DBC]: Drainage Basin Calculator initialising...\n")
 
     try:
-        success = True
+        # Load the config
+        config = load_config()
 
-        # Run the data processing if necessary
-        tile_for_d_alg, start_time = check_data_processed(stitch_first, region_name)
+        # Print the welcome message
+        print_begin()
+        print(LB)
 
-        # Count land mass of land cells
-        count_land_mass(tile_for_d_alg)
+        dataset_key: str = select_dataset(config)
+        config.validate_dataset(key=dataset_key)
 
-        # The pipeline order is added to the region name,
-        # prevents different pipeline orders overwriting basin GeoJSONs
-        if stitch_first:
-            region_name = f"{region_name}{p.STI_NOTIF_SUF}{p.FIL_NOTIF_SUF}"
-        else:
-            region_name = f"{region_name}{p.FIL_NOTIF_SUF}{p.STI_NOTIF_SUF}"
+        algorithm: Literal["d8", "dinf"] = select_algorithm()
 
-        # Run the D-Algorithm
-        run_d_algorithm(tile_for_d_alg, to_use_d8, to_use_dinf, region_name)
+        # Create the working directories specified in the configuration.
+        config.paths.create_work_directories()
 
-    except (KeyboardInterrupt, ValueError, Exception) as e:
-        print(f"{e}")
-        success = False
-        return
+        # Let the user decide whether to reuse an existing regional DEM.
+        processed_exists: bool = (
+            config.stitched_dem_path(key=dataset_key).is_file() or config.filled_dem_path(key=dataset_key).is_file()
+        )
+        reprocess: bool = processed_exists and reprocess_data()
 
+        print(f"{LB}\n\n[DBC]: Starting Drainage Basin Calculator...\n")
+        start_time = time.perf_counter()
+
+        dem_path: Path = prepare_dem(config, dataset_key, reprocess=reprocess)
+        valid_cells: int = count_valid_cells(dem_path)
+        print(f"[DBC]: Number of valid DEM cells: {valid_cells:,}")
+
+        run_d_algorithm(config, dem_path, algorithm, dataset_key)
+
+    except KeyboardInterrupt, EOFError:
+        print("\n[DBC]: Execution cancelled.")
+        return 130
+    except Exception as exc:
+        print(f"\n[DBC]: Execution failed: {exc}", file=sys.stderr)
+        return 1
+    else:
+        print("\n[DBC]: Execution finished")
+        print(f"[DBC]: Output maps saved to: {config.paths.maps_dir}")
+        return 0
     finally:
-        # Compute elapsed time
-        elapsed = time.time() - start_time
-
-        # Print the final messages based on success or failure
-        if not success:
-            print("\n[DBC]: Execution failed. Please check the error messages above.")
-            print(f"[DBC]: Total execution time: {elapsed:.2f} seconds.\n")
-        else:
-            print("\n[DBC]: Execution finished.")
+        if start_time is not None:
+            elapsed = time.perf_counter() - start_time
             print(f"[DBC]: Total execution time: {elapsed:.2f} seconds.")
-            print(f"[DBC]: Output maps saved to:\n   - {p.MAPS_DIR}\n")
-
         print("[DBC]: Drainage Basin Calculator closing...\n\n")
 
 
 if __name__ == "__main__":
     """
-    Run the main function when this script is executed.
+    Run the main function only when this script is executed directly.
     """
-    main()
+    raise SystemExit(main())
