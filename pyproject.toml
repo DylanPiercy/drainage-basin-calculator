@@ -21,6 +21,7 @@ dependencies = [
     "numba>=0.68.1,<1",
     "numpy>=2.5.5,<3",
     "pillow>=13.0.0,<14",
+    "pydantic>=2.14.0,<3",
     "rasterio>=1.5.2,<2",
     "scikit-image>=0.26.0,<1",
     "scipy>=1.18.1,<2",
