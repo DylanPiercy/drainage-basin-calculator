@@ -1,0 +1,76 @@
+# --------------------------------------------------------------------------------------------------
+# Project Metadata
+# --------------------------------------------------------------------------------------------------
+
+[project]
+name = "drainage-basin-calculator"
+version = "1.0.0"
+description = "Delineate drainage basins from digital elevation models."
+readme = "README.md"
+authors = [
+    { name = "Dylan Piercy", email = "dylanpiercy.3@gmail.com" }
+]
+requires-python = ">=3.13,<3.14"
+
+# Runtime dependencies required by the application.
+dependencies = [
+    "branca",
+    "folium",
+    "geopandas",
+    "matplotlib",
+    "numba",
+    "numpy",
+    "pillow",
+    "rasterio",
+    "scikit-image",
+    "scipy",
+    "shapely",
+    "whitebox",
+]
+
+
+# --------------------------------------------------------------------------------------------------
+# Entry Points
+# --------------------------------------------------------------------------------------------------
+
+# Expose the application as a command-line executable.
+[project.scripts]
+dbc = "main:main"
+
+
+# --------------------------------------------------------------------------------------------------
+# Development Dependencies
+# --------------------------------------------------------------------------------------------------
+
+# Dependencies required for development and testing only.
+[dependency-groups]
+dev = ["pytest"]
+
+
+# --------------------------------------------------------------------------------------------------
+# Build and Packaging
+# --------------------------------------------------------------------------------------------------
+
+# Define the build backend used to package the application.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+# Define the source directory and standalone entry point module.
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["main"]
+
+# Discover Python packages within the source directory.
+[tool.setuptools.packages.find]
+where = ["src"]
+
+
+# --------------------------------------------------------------------------------------------------
+# Testing
+# --------------------------------------------------------------------------------------------------
+
+# Configure source imports and test discovery.
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
