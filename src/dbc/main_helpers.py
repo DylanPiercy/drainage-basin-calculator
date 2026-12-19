@@ -139,7 +139,7 @@ def run_d_algorithm(
 
     # Compute flow direction and accumulation.
     start_time = time.perf_counter()
-    direction, accumulation, receivers1, receivers2 = compute_d_alg(dem_path, algorithm, config)
+    direction, accumulation, receivers1, receivers2 = compute_d_alg(dem_path, algorithm, config=config)
     elapsed = time.perf_counter() - start_time
     print(f"[DBC]: {algorithm.upper()} processing completed in {elapsed:.2f} seconds.")
 
@@ -148,7 +148,7 @@ def run_d_algorithm(
     delineate_basins = delineate_d8_basins if algorithm == "d8" else delineate_dinf_basins
 
     try:
-        basins = delineate_basins(receivers1, receivers2, accumulation, region_name, config)
+        basins = delineate_basins(receivers1, receivers2, accumulation, region_name, config=config)
     except ValueError as exc:
         # Retain the ability to generate flow maps when no outlets are found.
         if str(exc) != "[Delineator]: No outlets found.":
