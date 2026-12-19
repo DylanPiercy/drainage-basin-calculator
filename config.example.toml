@@ -1,0 +1,41 @@
+# --------------------------------------------------------------------------------------------------
+# Paths
+# --------------------------------------------------------------------------------------------------
+
+[paths]
+# Existing directory containing the original Copernicus GeoTIFF tiles.
+dataset_dir = "/path/to/data_drive/COP30_hh"
+
+# Directory containing the global and regional VRT files.
+# Relative paths are resolved relative to this TOML file.
+vrt_dir = "data/vrts"
+
+# Location for reusable stitched/filled DEMs and temporary files.
+processing_dir = "/path/to/data_drive/dbc"
+
+# Location for generated flow rasters, basin polygons and maps.
+output_dir = "outputs"
+
+
+# --------------------------------------------------------------------------------------------------
+# Hydrology
+# --------------------------------------------------------------------------------------------------
+
+[hydrology]
+# These are the existing cell-based defaults, pending COP30 recalibration.
+# The new processing pipeline will interpret them when integrated.
+fill_padding_cells = 50
+ocean_threshold_cells = 300
+outlet_threshold_cells = 300
+cluster_radius_cells = 4
+
+
+# --------------------------------------------------------------------------------------------------
+# Processing
+# --------------------------------------------------------------------------------------------------
+
+[processing]
+# Intended worker count and raster extraction settings (not yet applied by the old pipeline).
+workers = 6
+compression = "deflate"
+raster_window_mb = 512
