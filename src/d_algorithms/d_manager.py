@@ -8,9 +8,33 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+from pyproj import Geod
 
 from config import Config
 from d_algorithms.d_utils import read_dem, setup_output_dirs, write_tiff
+
+
+def _calculate_cell_dimensions(transform, crs, nrows: int) -> tuple[np.ndarray, np.ndarray]:
+    """Calculate WGS84 pixel width and height in metres for each raster row."""
+    if crs is None or crs.to_epsg() != 4326:
+        raise ValueError("Flow direction requires a WGS84 geographic raster (EPSG:4326).")
+
+    if transform.b != 0 or transform.d != 0 or transform.a <= 0 or transform.e >= 0:
+        raise ValueError("Flow direction requires a north-up, unrotated raster.")
+
+    geod = Geod(ellps="WGS84")
+    north = transform.f + np.arange(nrows, dtype=np.float64) * transform.e
+    south = north + transform.e
+    centre = (north + south) / 2
+    longitude = np.full(nrows, transform.c + transform.a / 2)
+
+    _, _, widths = geod.inv(longitude, centre, longitude + transform.a, centre)
+    _, _, heights = geod.inv(longitude, north, longitude, south)
+
+    if not (np.all(np.isfinite(widths) & (widths > 0)) and np.all(np.isfinite(heights) & (heights > 0))):
+        raise ValueError("Raster has invalid physical pixel dimensions.")
+
+    return widths, heights
 
 
 def compute_d_alg(in_dem: Path, d_algorithm: str, config: Config) -> tuple:
@@ -38,8 +62,7 @@ def compute_d_alg(in_dem: Path, d_algorithm: str, config: Config) -> tuple:
 
     # Read the input DEM
     dem, nodata, transform, profile, mask = read_dem(in_dem)
-    cellsize_x = transform.a
-    cellsize_y = -transform.e
+    cellsize_x, cellsize_y = _calculate_cell_dimensions(transform, profile["crs"], dem.shape[0])
 
     # Compute D-Algorithm flow direction
     print(f"[{code}]: Computing {name} flow direction for tile -> {tile_name}")
