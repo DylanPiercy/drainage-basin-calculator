@@ -14,6 +14,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent.parent
 _CUSTOM_DATASET = "data"
 
 
+# REVIEW: Use pydantic v3
 @dataclass(frozen=True)
 class Dataset:
     """
@@ -101,6 +102,7 @@ STITCHED_DIR = DATA_DIR / "stitched"
 TEMP_DIR = DATA_DIR / "temp"
 
 
+# REVIEW: Make an ENUM
 # File Suffixes
 TXT_SUF = ".txt"
 SH_SUF = ".sh"
