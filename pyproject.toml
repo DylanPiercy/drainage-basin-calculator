@@ -14,18 +14,18 @@ requires-python = "~=3.15.0"
 
 # Runtime dependencies required by the application.
 dependencies = [
-    "branca",
-    "folium",
-    "geopandas",
-    "matplotlib",
-    "numba",
-    "numpy",
-    "pillow",
-    "rasterio",
-    "scikit-image",
-    "scipy",
-    "shapely",
-    "whitebox",
+    "branca>=0.8.2,<1",
+    "folium>=1.0.0,<2",
+    "geopandas>=1.2.1,<2",
+    "matplotlib>=3.11.2,<4",
+    "numba>=0.68.1,<1",
+    "numpy>=2.5.5,<3",
+    "pillow>=13.0.0,<14",
+    "rasterio>=1.5.2,<2",
+    "scikit-image>=0.26.0,<1",
+    "scipy>=1.18.1,<2",
+    "shapely>=2.2.0,<3",
+    "whitebox>=2.3.6,<3",
 ]
 
 
@@ -44,7 +44,7 @@ dbc = "main:main"
 
 # Dependencies required for development and testing only.
 [dependency-groups]
-dev = ["pytest"]
+dev = ["pytest>=9.2.0,<10"]
 
 
 # --------------------------------------------------------------------------------------------------

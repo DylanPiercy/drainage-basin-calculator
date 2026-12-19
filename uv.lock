@@ -193,22 +193,22 @@ dev = [
 
 [package.metadata]
 requires-dist = [
-    { name = "branca" },
-    { name = "folium" },
-    { name = "geopandas" },
-    { name = "matplotlib" },
-    { name = "numba" },
-    { name = "numpy" },
-    { name = "pillow" },
-    { name = "rasterio" },
-    { name = "scikit-image" },
-    { name = "scipy" },
-    { name = "shapely" },
-    { name = "whitebox" },
+    { name = "branca", specifier = ">=0.8.2,<1" },
+    { name = "folium", specifier = ">=1.0.0,<2" },
+    { name = "geopandas", specifier = ">=1.2.1,<2" },
+    { name = "matplotlib", specifier = ">=3.11.2,<4" },
+    { name = "numba", specifier = ">=0.68.1,<1" },
+    { name = "numpy", specifier = ">=2.5.5,<3" },
+    { name = "pillow", specifier = ">=13.0.0,<14" },
+    { name = "rasterio", specifier = ">=1.5.2,<2" },
+    { name = "scikit-image", specifier = ">=0.26.0,<1" },
+    { name = "scipy", specifier = ">=1.18.1,<2" },
+    { name = "shapely", specifier = ">=2.2.0,<3" },
+    { name = "whitebox", specifier = ">=2.3.6,<3" },
 ]
 
 [package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
+dev = [{ name = "pytest", specifier = ">=9.2.0,<10" }]
 
 [[package]]
 name = "folium"
