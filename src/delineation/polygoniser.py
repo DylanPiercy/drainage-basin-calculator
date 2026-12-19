@@ -9,14 +9,17 @@ Runs in parallel using a process pool to speed up the polygonisation of large ba
 import os
 import tempfile
 from collections import defaultdict
+from collections.abc import Iterator
 from concurrent.futures import ProcessPoolExecutor
 from datetime import datetime
 
 import numpy as np
 from pyproj import Geod
-from shapely.geometry import Polygon, mapping
+from rasterio.features import shapes
+from shapely import make_valid
+from shapely.geometry import GeometryCollection, MultiPolygon, Polygon, mapping, shape
+from shapely.geometry.base import BaseGeometry
 from shapely.ops import unary_union
-from skimage.measure import find_contours
 
 from config import Config
 
@@ -78,6 +81,16 @@ def _init_polygoniser_worker(
     _poly_worker_row_areas = row_areas
 
 
+def _polygon_parts(geometry: BaseGeometry) -> Iterator[Polygon]:
+    """Yield only non-empty polygonal parts of a geometry."""
+    if isinstance(geometry, Polygon):
+        if not geometry.is_empty and geometry.area > 0:
+            yield geometry
+    elif isinstance(geometry, (MultiPolygon, GeometryCollection)):
+        for part in geometry.geoms:
+            yield from _polygon_parts(part)
+
+
 def _polygonise_single_feature(label_val: int):
     """
     Process a single basin label into a GeoJSON feature.
@@ -104,15 +117,24 @@ def _polygonise_single_feature(label_val: int):
     area_m2 = float(np.dot(row_counts, _poly_worker_row_areas))
     props["basin_area"] = round(area_m2 / 1e6, 1)
 
-    # Trace contours
-    polys = []
-    for contour in find_contours(mask.astype(np.uint8), level=0.5):
-        coords = [_poly_worker_transform * (pt[1], pt[0]) for pt in contour]  # type: ignore
+    # Extract exact cell boundaries, including holes and cells at raster edges.
+    if _poly_worker_transform is None:
+        raise RuntimeError("Polygoniser worker transform has not been initialised.")
 
-        # Build polygon
-        poly = Polygon(coords)
-        if poly.is_valid and poly.area > 0:
-            polys.append(poly)
+    polys: list[Polygon] = []
+    for geometry, _ in shapes(
+        source=mask.astype(np.uint8),
+        mask=mask,
+        connectivity=4,
+        transform=_poly_worker_transform,
+    ):
+        poly = shape(geometry)
+
+        # Repair corner-touching rings without discarding valid basin cells.
+        if not poly.is_valid:
+            poly = make_valid(poly)
+
+        polys.extend(_polygon_parts(poly))
 
     if not polys:
         return None
