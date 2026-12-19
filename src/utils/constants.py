@@ -6,6 +6,8 @@ Constants in the modifiable section can be modified for experimentation,
 do not modify any other constants!
 """
 
+import numpy as np
+
 # Data cell size for the STRM1 and STRM3 datasets,
 # the height/width of a cell in metres.
 _STRM1_DATA_CELL_SIZE = 30
@@ -18,6 +20,7 @@ DATA_CELL_SIZE = _STRM3_DATA_CELL_SIZE
 """
 <--- Modifiable constants --->
 """
+
 # Padding to add to the DEM tiles when filling depressions to avoid edge artifacts.
 FILL_PADDING = 50
 
@@ -36,36 +39,42 @@ CLUSTER_RADIUS = 4
 
 # Default opacity for map layers.
 DEFAULT_OPACITY = 0.7
+
 """
 <--- End of modifiable constants --->
 """
 
-import numpy as np
 
 # The offsets to the eight neighbouring cells relative to a central cell
-nbr_offsets = np.array([
-    (-1,  0),  # North
-    (-1, +1),  # Northeast
-    ( 0, +1),  # East
-    (+1, +1),  # Southeast
-    (+1,  0),  # South
-    (+1, -1),  # Southwest
-    ( 0, -1),  # West
-    (-1, -1)   # Northwest
-], dtype=np.int64)
+nbr_offsets = np.array(
+    [
+        (-1, 0),  # North
+        (-1, +1),  # Northeast
+        (0, +1),  # East
+        (+1, +1),  # Southeast
+        (+1, 0),  # South
+        (+1, -1),  # Southwest
+        (0, -1),  # West
+        (-1, -1),  # Northwest
+    ],
+    dtype=np.int64,
+)
 
 
 # The angles corresponding to the neighbour offsets in radians (D-Infinity)
-nbr_angles = np.array([
-    np.pi/2,   # North
-    np.pi/4,   # Northeast
-    0,         # East
-    -np.pi/4,  # Southeast
-    -np.pi/2,  # South
-    -3*np.pi/4,# Southwest
-    np.pi,     # West (also -np.pi)
-    3*np.pi/4  # Northwest
-], dtype=np.float64)
+nbr_angles = np.array(
+    [
+        np.pi / 2,  # North
+        np.pi / 4,  # Northeast
+        0,  # East
+        -np.pi / 4,  # Southeast
+        -np.pi / 2,  # South
+        -3 * np.pi / 4,  # Southwest
+        np.pi,  # West (also -np.pi)
+        3 * np.pi / 4,  # Northwest
+    ],
+    dtype=np.float64,
+)
 
 
 # Maximum latitude and longitude values for DEM tiles in a dataset.
@@ -75,4 +84,6 @@ MAX_EAST = 179
 MAX_WEST = 180
 
 # Line break
-LB = "\n==============================================================================================================="
+LB = (
+    "\n==============================================================================================================="
+)
