@@ -10,14 +10,13 @@ from pathlib import Path
 import numpy as np
 
 from config import Config
-from utils.paths import BASINS_DIR, D8_BASIN_SUF
 
 from ..polygoniser import polygonise_features_parallel
 from ..shared_bd_helpers import flood_fill_upstream, load_geotiffs
 from .d8_bd_helpers import build_reverse_adjacency_d8, identify_outlets_d8
 
 
-def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, dem_name: str, config: Config):
+def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, dem_name: str, *, config: Config):
     """
     Delineate a basin using the D8 computed flow-direction and accumulation values.
     """
@@ -32,7 +31,7 @@ def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, d
     print(f"[Delineator]: Accumulation range: {acc_min} – {acc_max}")
 
     # Identify outlet cells
-    outlets, endorheic_count = identify_outlets_d8(r_rows, r_cols, accumulations, mask, nodata)
+    outlets, endorheic_count = identify_outlets_d8(r_rows, r_cols, accumulations, mask, nodata, config=config)
 
     # If no outlets found, exit early
     if not outlets:
@@ -53,13 +52,10 @@ def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, d
     labels = flood_fill_upstream(nrows, ncols, upstream, outlets)
 
     # Polygonise features
-    geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols)
-
-    # Ensure output directory exists
-    BASINS_DIR.mkdir(parents=True, exist_ok=True)
+    geojson = polygonise_features_parallel(labels, transform, crs, accumulations, outlets, ncols, config=config)
 
     # Define output GeoJSON path
-    basin_geojson = BASINS_DIR / f"{dem_name}{D8_BASIN_SUF}"
+    basin_geojson = config.paths.basins_dir / f"{dem_name}_d8_basin.geojson"
 
     # Write output
     with open(basin_geojson, "w") as f:
