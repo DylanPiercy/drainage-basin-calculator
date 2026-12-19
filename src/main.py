@@ -3,21 +3,22 @@ app.py
 ~ Main application file.
 This module contains the main function to run the Drainage Basin Calculator.
 """
-import time
-import utils.paths as p
 
+import time
+
+import utils.paths as p
 from cli import print_begin
-from utils.constants import LB
 from dbc import (
-    choose_dataset,
-    choose_pipeline_order,
-    choose_outlet_threshold,
-    choose_ocean_threshold,
-    initialise_dirs,
     check_data_processed,
+    choose_dataset,
+    choose_ocean_threshold,
+    choose_outlet_threshold,
+    choose_pipeline_order,
     count_land_mass,
-    run_d_algorithm
+    initialise_dirs,
+    run_d_algorithm,
 )
+from utils.constants import LB
 
 
 def main():
@@ -58,8 +59,9 @@ def main():
         try:
             if not p.check_ds_downloaded(dataset_choice):
                 from downloader import manage_dataset
+
                 manage_dataset(dataset_choice)
-        except (EnvironmentError, FileNotFoundError, RuntimeError, ValueError) as e:
+        except (OSError, FileNotFoundError, RuntimeError, ValueError) as e:
             print(f"{e}")
             success = False
             return
@@ -93,7 +95,7 @@ def main():
 
         # Run the D-Algorithm
         run_d_algorithm(tile_for_d_alg, to_use_d8, to_use_dinf, region_name)
-    
+
     except (KeyboardInterrupt, ValueError, Exception) as e:
         print(f"{e}")
         success = False
@@ -111,11 +113,11 @@ def main():
             print("\n[DBC]: Execution finished.")
             print(f"[DBC]: Total execution time: {elapsed:.2f} seconds.")
             print(f"[DBC]: Output maps saved to:\n   - {p.MAPS_DIR}\n")
-        
+
         print("[DBC]: Drainage Basin Calculator closing...\n\n")
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     """
     Run the main function when this script is executed.
     """

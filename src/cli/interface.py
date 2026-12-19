@@ -3,7 +3,8 @@ interface.py
 ~ Command Line Interface
 Contains functions to print output and get user input.
 """
-from utils.paths import DATASETS_SRTM3, DATA_DIR, check_ds_downloaded
+
+from utils.paths import DATA_DIR, DATASETS_SRTM3, check_ds_downloaded
 
 
 def print_begin():
@@ -11,8 +12,14 @@ def print_begin():
     Print the welcome message and the purpose of the program.
     """
     print("\nHello! Welcome to the Drainage Basin Calculator (DBC)!")
-    print("This program aims to calculate and plot drainage basins based off of elevation data contained in a dataset of GeoTIFF files.")
-    print("The program will ask you to select a dataset and a pipeline order, and then will run the pipeline in the order you selected.")
+    print(
+        "This program aims to calculate and plot drainage basins based off of "
+        "elevation data contained in a dataset of GeoTIFF files."
+    )
+    print(
+        "The program will ask you to select a dataset and a pipeline order, "
+        "and then will run the pipeline in the order you selected."
+    )
 
 
 def select_dataset() -> str:
@@ -23,7 +30,10 @@ def select_dataset() -> str:
     and the estimated time to download and process the dataset.
     """
     print("\nWhat dataset would you like to use?")
-    print("NOTE: If the dataset you select is not currently downloaded, the program will download and process it for you (processing time excludes the time taken to run the pipeline).")
+    print(
+        "NOTE: If the dataset you select is not currently downloaded, the program will download and process it for you"
+        " (processing time excludes the time taken to run the pipeline)."
+    )
 
     for key, ds in DATASETS_SRTM3.items():
         # Check if the dataset is downloaded
@@ -95,8 +105,12 @@ def select_pipeline_order() -> str:
     print("NOTE: Running the same pipeline on the same dataset will overwrite the previous results.")
     print("1. Depression Filling  -->  Stitching           -->  D8 Flow Direction, Accumulation and Delineation")
     print("2. Stitching           -->  Depression Filling  -->  D8 Flow Direction, Accumulation and Delineation")
-    print("3. Depression Filling  -->  Stitching           -->  D-Infinity Flow Direction, Accumulation and Delineation")
-    print("4. Stitching           -->  Depression Filling  -->  D-Infinity Flow Direction, Accumulation and Delineation")
+    print(
+        "3. Depression Filling  -->  Stitching           -->  D-Infinity Flow Direction, Accumulation and Delineation"
+    )
+    print(
+        "4. Stitching           -->  Depression Filling  -->  D-Infinity Flow Direction, Accumulation and Delineation"
+    )
     print("5. Exit")
 
     choice = input("\nEnter the number of the pipeline order you would like to use: ")
@@ -111,7 +125,9 @@ def set_outlet_threshold() -> int:
     Set the outlet threshold for the D-algorithm.
     """
     print("\nWould you like to set a custom outlet threshold?")
-    print("NOTE: This value represents the minimum number of cells that must be flow to a cell to be considered an outlet.")
+    print(
+        "NOTE: This value represents the minimum number of cells that must flow to a cell to be considered an outlet."
+    )
     while True:
         set_choice = input("\nPlease make your choice (y/n): ").strip().lower()
         if set_choice == "y":
@@ -133,7 +149,10 @@ def set_ocean_threshold() -> int:
     Set the ocean threshold for the D-algorithm.
     """
     print("\nWould you like to set a custom ocean threshold?")
-    print("NOTE: This value represents the minimum number of cells that must be grouped at 0 elevation for an area to be considered an ocean.")
+    print(
+        "NOTE: This value represents the minimum number of cells that must be grouped at 0 elevation for an area"
+        " to be considered an ocean."
+    )
     while True:
         set_choice = input("\nPlease make your choice (y/n): ").strip().lower()
         if set_choice == "y":
