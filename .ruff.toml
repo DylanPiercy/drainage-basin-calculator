@@ -1,0 +1,22 @@
+# Managed by precommit.sh (v3) - safe to regenerate, hand edits will be overwritten.
+line-length = 119
+target-version = "py314"
+
+[lint]
+select = [
+    "E",   # pycodestyle errors
+    "W",   # pycodestyle warnings
+    "F",   # pyflakes
+    "I",   # isort
+    "UP",  # pyupgrade
+    "B",   # flake8-bugbear
+    "C4",  # flake8-comprehensions
+    "SIM", # flake8-simplify
+    "RUF", # ruff-specific rules
+]
+ignore = [
+    "SIM112", # env var names are fixed by Lambda's environment config, not renameable
+]
+
+[format]
+docstring-code-format = true
