@@ -26,9 +26,12 @@ def stitch_vrt(vrt_path: Path, out_path: Path, *, config: Config) -> Path:
 
         # GDAL streams the virtual mosaic into a physical raster, preserving its
         # grid, CRS, elevation values and NoData metadata.
-        with rasterio.Env(GDAL_CACHEMAX=cache_bytes, GDAL_TIFF_INTERNAL_MASK=True):
+        with (
+            rasterio.Env(GDAL_CACHEMAX=cache_bytes, GDAL_TIFF_INTERNAL_MASK=True),
+            rasterio.open(vrt_path) as src,
+        ):
             copy_raster(
-                str(vrt_path),
+                src,
                 str(temporary_path),
                 driver="GTiff",
                 strict=True,
