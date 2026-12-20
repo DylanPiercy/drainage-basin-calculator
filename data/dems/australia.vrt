@@ -18,7 +18,7 @@
     <Option name="ERROR_THRESHOLD">0</Option>
     <Option name="INIT_DEST">NO_DATA</Option>
     <Option name="ERROR_OUT_IF_EMPTY_SOURCE_WINDOW">FALSE</Option>
-    <SourceDataset relativeToVRT="1">COP30_hh.vrt</SourceDataset>
+    <SourceDataset relativeToVRT="1">global.vrt</SourceDataset>
     <Transformer>
       <GenImgProjTransformer>
         <SrcGeoTransform>-180.0001389,0.00027777777777777778,0,84.000138899999996,0,-0.00027777777777777778</SrcGeoTransform>
