@@ -9,7 +9,7 @@ import rasterio
 from pyproj import Geod
 
 from config import Config
-from data_processing import stitch_vrt
+from data_processing import apply_ocean_mask, stitch_vrt
 
 DAlgorithm = Literal["d8", "dinf"]
 
@@ -20,7 +20,7 @@ def prepare_dem(
     *,
     reprocess: bool = False,
 ) -> Path:
-    """Reuse a filled DEM or materialise the regional VRT and fill depressions.
+    """Reuse a filled DEM or stitch, mask and fill the regional DEM.
 
     The selected dataset and work directories must already be validated
     and initialised by the caller.
@@ -44,7 +44,10 @@ def prepare_dem(
     else:
         print(f"[DBC]: Using existing stitched DEM: {stitched_dem}")
 
-    # TODO: Implement the regional depression filler. Import it only after stitching.
+    # Apply the WBM in place, or reuse a successfully masked DEM.
+    apply_ocean_mask(stitched_dem, config.wbm_vrt_path(dataset_key), config=config)
+
+    # TODO: Implement the regional depression filler. Import it only after masking.
     from data_processing import fill_dem  # type: ignore
 
     start_time = time.perf_counter()
