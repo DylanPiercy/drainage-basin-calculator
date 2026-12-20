@@ -57,7 +57,6 @@ EXPECTED_COUNT = 26_475
 REQUEST_INTERVAL = 0.25
 MAX_ATTEMPTS = 6
 
-MANIFEST_FILENAME = f"cop30_wbm_{RELEASE}.csv"
 LEGACY_INVENTORY = Path.home() / f"cop30_wbm_{RELEASE}.csv"
 
 # This is an estimate for unknown sizes, rather than a guaranteed file size.
@@ -342,7 +341,7 @@ def main() -> None:
 
     config = load_config(args.config)
     dataset = config.get_dataset(args.region)
-    source = config.paths.dataset_dir
+    source = config.paths.dem_dataset_dir
     if not source.is_dir() or not any(source.rglob("*.tif")):
         raise FileNotFoundError(f"Configured DEM tiles unavailable: {source}")
 
@@ -355,7 +354,7 @@ def main() -> None:
         raise ValueError(f"WBM destination must not be a symbolic link: {destination}")
 
     print(f"COP30 WBM {RELEASE} — {dataset.name}")
-    manifest = args.manifest.expanduser().resolve() if args.manifest else config.paths.wbm_dir / MANIFEST_FILENAME
+    manifest = args.manifest.expanduser().resolve() if args.manifest else config.paths.wbm_manifest_path
     tiles = load_manifest(manifest)
     selected = select_tiles(tiles, dataset.key)
     destination.mkdir(exist_ok=True)

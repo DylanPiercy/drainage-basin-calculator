@@ -36,17 +36,17 @@ class _ConfigModel(BaseModel):
 class PathConfig(_ConfigModel):
     """User-configurable roots and derived directories."""
 
-    dataset_dir: Path
+    dem_dataset_dir: Path
     wbm_dataset_dir: Path
-    vrt_dir: Path = Path("data/vrts")
+    dem_dir: Path = Path("data/dems")
     wbm_dir: Path = Path("data/wbms")
     processing_dir: Path
     output_dir: Path = Path("outputs")
 
     @field_validator(
-        "dataset_dir",
+        "dem_dataset_dir",
         "wbm_dataset_dir",
-        "vrt_dir",
+        "dem_dir",
         "wbm_dir",
         "processing_dir",
         "output_dir",
@@ -80,18 +80,37 @@ class PathConfig(_ConfigModel):
             ("processing_dir", self.processing_dir),
             ("output_dir", self.output_dir),
         ):
-            if directory.is_relative_to(self.dataset_dir):
+            if directory.is_relative_to(self.dem_dataset_dir):
                 raise ValueError(f"{name} must not be inside the original COP30 dataset directory.")
         return self
 
     @property
-    def global_vrt(self) -> Path:
-        return self.vrt_dir / "COP30_hh.vrt"
+    def global_dem_vrt(self) -> Path:
+        return self.dem_dir / "global.vrt"
 
     @property
-    def tile_link(self) -> Path:
+    def dem_tile_link(self) -> Path:
         """Directory referenced by the global VRT's relative source filenames."""
-        return self.vrt_dir / "COP30_hh"
+        return self.dem_dir / "COP30_hh"
+
+    @property
+    def global_wbm_vrt(self) -> Path:
+        return self.wbm_dir / "global.vrt"
+
+    @property
+    def wbm_tile_link(self) -> Path:
+        """Directory referenced by the global WBM VRT's relative source filenames."""
+        return self.wbm_dir / "COP30_wbm"
+
+    @property
+    def dem_manifest_path(self) -> Path:
+        """Location reserved for the future DEM download manifest."""
+        return self.dem_dir / "cop30_hh.csv"
+
+    @property
+    def wbm_manifest_path(self) -> Path:
+        """Manifest containing WBM object keys, byte sizes and regional membership."""
+        return self.wbm_dir / "cop30_wbm_2024_1.csv"
 
     @property
     def stitched_dir(self) -> Path:
@@ -131,12 +150,30 @@ class PathConfig(_ConfigModel):
 
     def validate_source_layout(self) -> None:
         """Check local source paths without modifying them or reading terrain pixels."""
-        if not self.dataset_dir.is_dir():
-            raise FileNotFoundError(f"COP30 dataset directory is unavailable: {self.dataset_dir}")
-        if not self.global_vrt.is_file():
-            raise FileNotFoundError(f"Global VRT not found: {self.global_vrt}")
-        if not self.tile_link.is_dir() or not self.tile_link.samefile(self.dataset_dir):
-            raise ValueError(f"{self.tile_link} must point to the configured COP30 tile directory: {self.dataset_dir}")
+        self._validate_dem_layout()
+        self._validate_wbm_layout()
+
+    def _validate_dem_layout(self) -> None:
+        """Check the DEM source directory, global VRT and relative tile link."""
+        if not self.dem_dataset_dir.is_dir():
+            raise FileNotFoundError(f"COP30 dataset directory is unavailable: {self.dem_dataset_dir}")
+        if not self.global_dem_vrt.is_file():
+            raise FileNotFoundError(f"Global VRT not found: {self.global_dem_vrt}")
+        if not self.dem_tile_link.is_dir() or not self.dem_tile_link.samefile(self.dem_dataset_dir):
+            raise ValueError(
+                f"{self.dem_tile_link} must point to the configured COP30 tile directory: {self.dem_dataset_dir}"
+            )
+
+    def _validate_wbm_layout(self) -> None:
+        """Check the WBM source directory, global VRT and relative tile link."""
+        if not self.wbm_dataset_dir.is_dir():
+            raise FileNotFoundError(f"COP30 WBM dataset directory is unavailable: {self.wbm_dataset_dir}")
+        if not self.global_wbm_vrt.is_file():
+            raise FileNotFoundError(f"Global WBM VRT not found: {self.global_wbm_vrt}")
+        if not self.wbm_tile_link.is_dir() or not self.wbm_tile_link.samefile(self.wbm_dataset_dir):
+            raise ValueError(
+                f"{self.wbm_tile_link} must point to the configured COP30 WBM tile directory: {self.wbm_dataset_dir}"
+            )
 
     def create_work_directories(self) -> None:
         """Create writable processing/output directories, after checking source availability."""
@@ -199,8 +236,13 @@ class Config(_ConfigModel):
                 return dataset
         raise ValueError(f"Unknown dataset: {key!r}. Available: {', '.join(d.key for d in self.datasets)}")
 
-    def vrt_path(self, key: str) -> Path:
-        return self.paths.vrt_dir / self.get_dataset(key).vrt_filename
+    def dem_vrt_path(self, key: str) -> Path:
+        """Resolve the DEM VRT for the selected dataset preset."""
+        return self.paths.dem_dir / self.get_dataset(key).vrt_filename
+
+    def wbm_vrt_path(self, key: str) -> Path:
+        """Resolve the WBM VRT for the selected dataset preset."""
+        return self.paths.wbm_dir / self.get_dataset(key).vrt_filename
 
     def stitched_dem_path(self, key: str) -> Path:
         return self.paths.stitched_dir / f"{self.get_dataset(key).key}_stitched.tif"
@@ -217,6 +259,10 @@ class Config(_ConfigModel):
         if not dataset.processing_enabled:
             raise ValueError(f"Processing dataset {dataset.name!r} is not supported yet.")
         self.paths.validate_source_layout()
-        path = self.vrt_path(key)
+        path = self.dem_vrt_path(key)
         if not path.is_file():
             raise FileNotFoundError(f"Regional VRT not found: {path}")
+
+        wbm_path = self.wbm_vrt_path(key)
+        if not wbm_path.is_file():
+            raise FileNotFoundError(f"Regional WBM VRT not found: {wbm_path}")

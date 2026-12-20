@@ -2,13 +2,13 @@
 
 ## Installation
 
-Extract these eight .vrt files alongside your existing COP30_hh.vrt, not inside the COP30_hh tile directory.
+Keep the eight regional VRTs alongside the global global.vrt in the configured `dem_dir` (by default `data/dems`). The COP30_hh entry is a symbolic link to the original DEM tiles in `dem_dataset_dir` on the data drive.
 
 Expected layout:
 
-    data_drive/
-        COP30_hh.vrt              (your existing global VRT)
-        COP30_hh/                 (your existing GeoTIFFs)
+    data/dems/
+        global.vrt              (your existing global VRT)
+        COP30_hh/                 (symbolic link to your GeoTIFF directory)
         sao_tome_and_principe.vrt
         puerto_rico.vrt
         colorado.vrt
@@ -18,7 +18,7 @@ Expected layout:
         papua_new_guinea.vrt
         australia.vrt
 
-Each file references COP30_hh.vrt by a relative path, so the entire layout can be relocated together. No original elevation tiles are copied or changed. The global preset continues to use COP30_hh.vrt itself.
+Each regional VRT references global.vrt by a relative path. The global VRT references tiles through the COP30_hh link, so VRTs do not need changes when this directory is renamed. No original elevation tiles are copied or changed. The global preset continues to use global.vrt itself.
 
 ## Region definitions
 
@@ -46,7 +46,7 @@ Each file uses a GDAL warped VRT with an embedded polygon cutline, a grid aligne
 
 All eight VRTs were opened with GDAL 3.10.3 against the supplied global VRT to verify dimensions, grid alignment and NoData metadata. Pixel-level tests used a synthetic constant raster on the identical global grid because the real GeoTIFFs were not supplied. Those tests verified the embedded cutlines, including northern France excluded from the UK/Ireland mask. Actual DEM elevation values and tile availability still need local verification.
 
-For example, inspect the UK and Ireland VRT locally:
+For example, inspect the UK and Ireland VRT locally from `data/dems`:
 
     gdalinfo uk_ireland.vrt
     gdallocationinfo -wgs84 -valonly uk_ireland.vrt 1.62 50.72

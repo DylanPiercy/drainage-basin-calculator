@@ -72,7 +72,7 @@ def get_tile_pairs(config: Config, bounds: tuple[float, ...]) -> list[tuple[Path
             continue
         seen.add(name)
 
-        dem = config.paths.dataset_dir / name
+        dem = config.paths.dem_dataset_dir / name
         wbm = config.paths.wbm_dataset_dir / name.replace("_DEM.tif", "_WBM.tif")
         if not dem.is_file() or not wbm.is_file():
             raise FileNotFoundError(f"Missing DEM/WBM pair: {dem} | {wbm}")

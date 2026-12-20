@@ -19,7 +19,7 @@ commit the actual VRTs and CSV, not this machine-specific link.
 
 ## Raster definitions
 
-- `COP30_wbm.vrt`: global mosaic of all 26,475 WBM tiles.
+- `global.vrt`: global mosaic of all 26,475 WBM tiles.
 - The other eight VRTs refer to the global WBM VRT, and use the corresponding
   DEM VRT's exact grid, extent and polygon cutline.
 - All bands use Byte values: 0 = dry land, 1 = ocean, 2 = lake,
