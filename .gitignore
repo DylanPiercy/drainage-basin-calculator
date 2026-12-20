@@ -22,6 +22,7 @@ venv/
 
 # Data directories
 data/vrts/COP30_hh
+data/wbms/COP30_wbm
 
 sao_tome_data_srtm1/
 puerto_rico_data_srtm1/
