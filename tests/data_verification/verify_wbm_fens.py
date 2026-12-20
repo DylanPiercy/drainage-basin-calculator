@@ -152,7 +152,7 @@ def build_rasters(pairs, bounds):
             dem_data = dem.read(1, masked=True).astype(np.float32).filled(np.nan)
             dem_data[~np.isfinite(dem_data)] = np.nan
 
-            # WBM class 0 is valid dry land, not NoData. Treat values outside 0–3 as unknown.
+            # WBM class 0 is valid dry land, not NoData. Treat values outside 0-3 as unknown.
             raw_wbm = wbm.read(1)
             wbm_data = np.where(np.isin(raw_wbm, (LAND, OCEAN, LAKE, RIVER)), raw_wbm, UNKNOWN).astype(np.uint8)
 
