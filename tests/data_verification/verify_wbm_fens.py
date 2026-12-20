@@ -53,7 +53,7 @@ UNKNOWN = 255
 def get_tile_pairs(config: Config, bounds: tuple[float, ...]) -> list[tuple[Path, Path]]:
     """Find the native DEM/WBM tile pairs intersecting the test extent."""
     west, south, east, north = bounds
-    root = ET.parse(config.paths.global_vrt).getroot()
+    root = ET.parse(config.paths.global_dem_vrt).getroot()
     pairs = []
     seen = set()
 
@@ -179,9 +179,18 @@ def build_rasters(pairs, bounds):
 def write_raster(path: Path, data: np.ndarray, transform, nodata) -> None:
     """Save a diagnostic-only GeoTIFF without altering any original data."""
     with rasterio.open(
-        path, "w", driver="GTiff", height=data.shape[0], width=data.shape[1],
-        count=1, dtype=data.dtype, crs=WGS84, transform=transform, nodata=nodata,
-        compress="deflate", tiled=True,
+        path,
+        "w",
+        driver="GTiff",
+        height=data.shape[0],
+        width=data.shape[1],
+        count=1,
+        dtype=data.dtype,
+        crs=WGS84,
+        transform=transform,
+        nodata=nodata,
+        compress="deflate",
+        tiled=True,
     ) as dst:
         dst.write(data, 1)
 
@@ -232,9 +241,14 @@ def preview_grid(elevation, water, transform, maximum_size=2200):
         (water, wbm_preview, UNKNOWN),
     ):
         reproject(
-            source=data, destination=output,
-            src_transform=transform, src_crs=WGS84, src_nodata=nodata,
-            dst_transform=projected, dst_crs="EPSG:3857", dst_nodata=nodata,
+            source=data,
+            destination=output,
+            src_transform=transform,
+            src_crs=WGS84,
+            src_nodata=nodata,
+            dst_transform=projected,
+            dst_crs="EPSG:3857",
+            dst_nodata=nodata,
             resampling=Resampling.nearest,
         )
 
@@ -252,13 +266,22 @@ def create_map(path: Path, elevation, water, transform) -> None:
     terrain = matplotlib.colormaps["terrain"](scaled, bytes=True)
     terrain[~np.isfinite(dem), 3] = 0
     ImageOverlay(
-        terrain, bounds=bounds, name="Raw elevation (-10 to 60 m)", opacity=0.65,
-        pixelated=True, show=True,
+        terrain,
+        bounds=bounds,
+        name="Raw elevation (-10 to 60 m)",
+        opacity=0.65,
+        pixelated=True,
+        show=True,
     ).add_to(map_view)
 
     def overlay(name, image, show=True):
         ImageOverlay(
-            image, bounds=bounds, name=name, opacity=0.85, pixelated=True, show=show,
+            image,
+            bounds=bounds,
+            name=name,
+            opacity=0.85,
+            pixelated=True,
+            show=show,
         ).add_to(map_view)
 
     def color_mask(mask, color):
@@ -310,8 +333,9 @@ def create_map(path: Path, elevation, water, transform) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--config", type=Path, default=PROJECT_ROOT / "config.toml")
-    parser.add_argument("--bounds", nargs=4, type=float, default=FENS_BOUNDS,
-                        metavar=("WEST", "SOUTH", "EAST", "NORTH"))
+    parser.add_argument(
+        "--bounds", nargs=4, type=float, default=FENS_BOUNDS, metavar=("WEST", "SOUTH", "EAST", "NORTH")
+    )
     args = parser.parse_args()
 
     bounds = tuple(args.bounds)

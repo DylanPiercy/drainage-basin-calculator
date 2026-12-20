@@ -36,7 +36,7 @@ def prepare_dem(
 
     if reprocess or not stitched_dem.is_file():
         start_time = time.perf_counter()
-        stitch_vrt(config.vrt_path(key=dataset_key), stitched_dem, config=config)
+        stitch_vrt(config.dem_vrt_path(key=dataset_key), stitched_dem, config=config)
 
         if not stitched_dem.is_file():
             raise RuntimeError(f"Stitching did not produce {stitched_dem}")
