@@ -9,9 +9,7 @@ import rasterio
 from pyproj import Geod
 
 from config import Config
-
-# TODO: Implement imported data processing functions
-from data_processing import fill_dem, stitch_vrt  # type: ignore
+from data_processing import stitch_vrt
 
 DAlgorithm = Literal["d8", "dinf"]
 
@@ -45,6 +43,9 @@ def prepare_dem(
         print(f"[DBC]: Stitching completed in {elapsed:.2f} seconds.")
     else:
         print(f"[DBC]: Using existing stitched DEM: {stitched_dem}")
+
+    # TODO: Implement the regional depression filler. Import it only after stitching.
+    from data_processing import fill_dem  # type: ignore
 
     start_time = time.perf_counter()
     fill_dem(stitched_dem, filled_dem, config=config)

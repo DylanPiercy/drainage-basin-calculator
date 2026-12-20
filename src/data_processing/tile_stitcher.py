@@ -1,38 +1,44 @@
-"""
-tile_stitcher.py
-~ DEM Tile Stitching
-This module provides functionality to stitch multiple GeoTIFF tiles into a single GeoTIFF (mosaic).
-"""
+"""Materialise regional DEM VRTs as physical GeoTIFFs."""
+
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-from .ts_helpers import initialise_directories, merge_tiles
+import rasterio
+from rasterio.shutil import copy as copy_raster
+
+from config import Config
 
 
-def stitch_tiles(tile_paths: list[Path], new_name: str) -> Path | None:
-    """
-    Merges a list of GeoTIFF tiles into a single mosaic.
-    """
-    print("\n[Stitcher]: Starting tile stitcher...")
-    
-    if not tile_paths:
-        raise ValueError("[Stitcher]: No tiles provided to stitch.")
+def stitch_vrt(vrt_path: Path, out_path: Path, *, config: Config) -> Path:
+    """Write a VRT mosaic to a tiled GeoTIFF without loading the entire raster into RAM."""
+    print(f"\n[Stitcher]: Stitching {vrt_path.name}...")
 
-    # Create directories and out path
-    out_path = initialise_directories(new_name)
+    if not vrt_path.is_file():
+        raise FileNotFoundError(f"[Stitcher]: VRT not found: {vrt_path}")
 
-    try:
-        # Merge the tiles
-        print(f"[Stitcher]: Merging {len(tile_paths)} tiles...")
-        merge_tiles(tile_paths, out_path)
-            
-        print(f"[Stitcher]: Successfully created stitched file -> {out_path.name}")
-        return out_path
-    
-    except KeyboardInterrupt:
-        raise KeyboardInterrupt("\n[Stitcher] Process interrupted by user. Exiting...\n")
+    # Use the configured raster cache budget (in bytes).
+    cache_bytes = config.processing.raster_window_mb * 1024**2
 
-    except Exception as e:
-        raise Exception(f"[Stitcher]: ERROR: An error occurred during the stitching process.\n   ERROR: {e}")
+    # Write beside the destination so a successful result can replace it atomically.
+    # A failed or interrupted copy leaves any existing stitched DEM intact.
+    with TemporaryDirectory(prefix="stitch_", dir=out_path.parent) as tmpdir:
+        temporary_path = Path(tmpdir) / out_path.name
 
-    finally:
-        print(f"[Stitcher]: DONE: Finished stitching tiles. Output saved to:\n   - {out_path}\n")
+        # GDAL streams the virtual mosaic into a physical raster, preserving its
+        # grid, CRS, elevation values and NoData metadata.
+        with rasterio.Env(GDAL_CACHEMAX=cache_bytes, GDAL_TIFF_INTERNAL_MASK=True):
+            copy_raster(
+                str(vrt_path),
+                str(temporary_path),
+                driver="GTiff",
+                strict=True,
+                TILED="YES",
+                COMPRESS=config.processing.compression.upper(),
+                BIGTIFF="IF_SAFER",
+                NUM_THREADS=str(config.processing.workers),
+            )
+
+        temporary_path.replace(out_path)
+
+    print(f"[Stitcher]: Stitched DEM saved to: {out_path}")
+    return out_path
