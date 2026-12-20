@@ -2,7 +2,8 @@
 Download Copernicus GLO-30 Water Body Masks (WBMs) for DBC.
 
 Supports global and regional downloads, resumable downloads, storage
-validation, API rate-limit handling, and automatic manifest generation.
+validation and API rate-limit handling. Regional membership and file sizes
+are read from the committed WBM CSV manifest.
 
 Download and manifest directories are defined in config.toml.
 Authentication uses the configured AWS credentials profile.
@@ -28,13 +29,11 @@ import re
 import shutil
 import sys
 import time
-import xml.etree.ElementTree as ET
 from contextlib import closing
 from dataclasses import dataclass
 from pathlib import Path
 
 import boto3
-import requests
 from botocore.config import Config as S3Config
 from botocore.exceptions import (
     ClientError,
@@ -45,8 +44,6 @@ from botocore.exceptions import (
     ReadTimeoutError,
     ResponseStreamingError,
 )
-from shapely import box, from_wkt, prepare
-from shapely.affinity import affine_transform
 from tqdm import tqdm
 
 # --------------------------------------------------------------------------------------------------
@@ -54,7 +51,6 @@ from tqdm import tqdm
 # --------------------------------------------------------------------------------------------------
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
-CATALOGUE = "https://catalogue.dataspace.copernicus.eu/odata/v1/Products"
 ENDPOINT = "https://eodata.dataspace.copernicus.eu/"
 RELEASE = "2024_1"
 EXPECTED_COUNT = 26_475
@@ -69,85 +65,26 @@ DEFAULT_ESTIMATED_BYTES = 1_000_000
 ESTIMATE_MARGIN = 1.25
 DISK_RESERVE_BYTES = 64 * 1024**2
 
-FILTER = (
-    "Collection/Name eq 'CCM' and "
-    "Attributes/OData.CSC.StringAttribute/any("
-    "att:att/Name eq 'dataset' and "
-    f"att/OData.CSC.StringAttribute/Value eq 'COP-DEM_GLO-30-DGED/{RELEASE}')"
-)
 KEY_PREFIX = "CCM/COP-DEM_GLO-30-DGED/SAR_DGE_30_A4AD/"
 TILE_PATTERN = re.compile(r"([NS])(\d{2})_00_([EW])(\d{3})_00")
 
 
 # --------------------------------------------------------------------------------------------------
-# Manifest model and catalogue
+# Manifest model
 # --------------------------------------------------------------------------------------------------
 
 
 @dataclass(slots=True)
 class MaskTile:
-    """One source object and its known size, if available."""
+    """One source object, known size and regional memberships."""
 
     key: str
     size: int | None = None
+    regions: tuple[str, ...] = ()
 
     @property
     def filename(self) -> str:
         return Path(self.key).name
-
-    @property
-    def bounds(self) -> tuple[float, float, float, float]:
-        """Return the native one-degree tile bounds in WGS84."""
-        match = TILE_PATTERN.search(self.filename)
-        if match is None:
-            raise ValueError(f"Unrecognised tile filename: {self.filename}")
-
-        hemisphere, latitude, meridian, longitude = match.groups()
-        south = int(latitude) * (-1 if hemisphere == "S" else 1)
-        west = int(longitude) * (-1 if meridian == "W" else 1)
-        return west, south, west + 1, south + 1
-
-
-def fetch_catalogue() -> list[MaskTile]:
-    """Retrieve one release of global WBM object paths, without raster data."""
-    keys: set[str] = set()
-
-    with requests.Session() as session, tqdm(total=7, desc="Catalogue", unit="year") as progress:
-        for year in (2010, 2011, 2012, 2013, 2014, 2019, 2020):
-            for month in range(1, 13):
-                next_year = year + (month == 12)
-                next_month = month % 12 + 1
-                params = {
-                    "$filter": (
-                        f"{FILTER} and "
-                        f"ContentDate/Start ge {year}-{month:02d}-01T00:00:00.000Z and "
-                        f"ContentDate/Start lt {next_year}-{next_month:02d}-01T00:00:00.000Z"
-                    ),
-                    "$expand": "Attributes",
-                    "$top": 1000,
-                }
-
-                url = CATALOGUE
-                while url:
-                    response = session.get(url, params=params, timeout=120)
-                    response.raise_for_status()
-                    data = response.json()
-
-                    for product in data["value"]:
-                        attrs = {a["Name"]: a["Value"] for a in product["Attributes"]}
-                        tile = attrs["eopIdentifier"].split(":")[-2]
-                        path = product["S3Path"].removeprefix("/eodata/").rstrip("/")
-                        keys.add(f"{path}/{tile}/AUXFILES/{tile}_WBM.tif")
-
-                    url = data.get("@odata.nextLink")
-                    params = None
-
-            progress.update(1)
-
-    if len(keys) != EXPECTED_COUNT:
-        raise RuntimeError(f"Expected {EXPECTED_COUNT:,} WBMs, found {len(keys):,}.")
-
-    return [MaskTile(key) for key in sorted(keys)]
 
 
 def validate_manifest(tiles: list[MaskTile]) -> None:
@@ -163,29 +100,43 @@ def validate_manifest(tiles: list[MaskTile]) -> None:
             raise ValueError(f"Invalid WBM object path: {tile.key}")
         if tile.size is not None and tile.size <= 0:
             raise ValueError(f"Invalid WBM file size: {tile.key}")
-        _ = tile.bounds  # Validate the coordinate-bearing filename.
+        if TILE_PATTERN.search(tile.filename) is None:
+            raise ValueError(f"Unrecognised tile filename: {tile.filename}")
 
 
 def save_manifest(path: Path, tiles: list[MaskTile]) -> None:
-    """Persist paths and known sizes atomically so subsequent runs can resume."""
+    """Persist paths, known sizes and regional memberships atomically."""
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(".tmp")
 
     with temporary.open("w", newline="", encoding="utf-8") as file:
         writer = csv.writer(file, lineterminator="\n")
-        writer.writerow(["key", "bytes"])
-        writer.writerows((tile.key, tile.size if tile.size is not None else "") for tile in tiles)
+        writer.writerow(["key", "bytes", "regions"])
+        writer.writerows(
+            (tile.key, tile.size if tile.size is not None else "", ";".join(tile.regions)) for tile in tiles
+        )
 
     temporary.replace(path)
 
 
 def load_manifest(path: Path) -> list[MaskTile]:
-    """Load the reusable manifest or generate it on the first run."""
-    if path.is_file():
-        with path.open(newline="", encoding="utf-8") as file:
-            tiles = [MaskTile(row["key"], int(row["bytes"]) if row["bytes"] else None) for row in csv.DictReader(file)]
-    else:
-        tiles = fetch_catalogue()
+    """Load the committed manifest, preserving its regional membership column."""
+    if not path.is_file():
+        raise FileNotFoundError(f"WBM manifest not found: {path}. Restore the committed CSV before downloading.")
+
+    with path.open(newline="", encoding="utf-8") as file:
+        reader = csv.DictReader(file)
+        if reader.fieldnames != ["key", "bytes", "regions"]:
+            raise ValueError("Expected WBM manifest columns: key,bytes,regions. Restore the updated CSV.")
+
+        tiles = [
+            MaskTile(
+                key=row["key"],
+                size=int(row["bytes"]) if row["bytes"] else None,
+                regions=tuple(row["regions"].split(";")) if row["regions"] else (),
+            )
+            for row in reader
+        ]
 
     validate_manifest(tiles)
 
@@ -213,28 +164,14 @@ def load_manifest(path: Path) -> list[MaskTile]:
 # --------------------------------------------------------------------------------------------------
 
 
-def select_tiles(tiles: list[MaskTile], vrt: Path | None) -> list[MaskTile]:
-    """Select native tiles intersecting the exact cutline of a DBC regional VRT."""
-    if vrt is None:
+def select_tiles(tiles: list[MaskTile], region: str) -> list[MaskTile]:
+    """Select all global tiles or those with the requested preset in the CSV."""
+    if region == "global":
         return tiles
 
-    root = ET.parse(vrt).getroot()
-    cutline = root.findtext(".//GDALWarpOptions/Cutline")
-    source_transform = root.findtext(".//GenImgProjTransformer/SrcGeoTransform")
-    if not cutline or not source_transform:
-        raise ValueError(f"Expected a DBC warped regional VRT with a polygon cutline: {vrt}")
-
-    # GDAL stores the cutline in source raster pixel coordinates.
-    # Convert into WGS84 using the source affine transform, not the destination grid.
-    x, a, b, y, d, e = map(float, source_transform.split(","))
-    region = affine_transform(from_wkt(cutline), [a, b, d, e, x, y])
-    if region.is_empty or not region.is_valid:
-        raise ValueError(f"Invalid regional cutline: {vrt}")
-    prepare(region)
-
-    selected = [tile for tile in tiles if region.intersects(box(*tile.bounds))]
+    selected = [tile for tile in tiles if region in tile.regions]
     if not selected:
-        raise ValueError(f"No WBM tiles intersect the regional VRT: {vrt}")
+        raise ValueError(f"No WBM tiles listed for region: {region}")
     return selected
 
 
@@ -399,8 +336,7 @@ def main() -> None:
     parser.add_argument("--manifest", type=Path, help="Override the manifest path in the configured WBM directory.")
     args = parser.parse_args()
 
-    # Standalone UV scripts have their own environment. Import DBC's actual configuration
-    # implementation from its source directory, rather than duplicating TOML parsing.
+    # Import DBC's configuration from the source directory.
     sys.path.insert(0, str(PROJECT_ROOT / "src"))
     from config import load_config
 
@@ -418,14 +354,10 @@ def main() -> None:
     if destination.is_symlink():
         raise ValueError(f"WBM destination must not be a symbolic link: {destination}")
 
-    vrt = config.vrt_path(dataset.key) if dataset.key != "global" else None
-    if vrt is not None and not vrt.is_file():
-        raise FileNotFoundError(f"Regional VRT unavailable: {vrt}")
-
     print(f"COP30 WBM {RELEASE} — {dataset.name}")
     manifest = args.manifest.expanduser().resolve() if args.manifest else config.paths.wbm_dir / MANIFEST_FILENAME
     tiles = load_manifest(manifest)
-    selected = select_tiles(tiles, vrt)
+    selected = select_tiles(tiles, dataset.key)
     destination.mkdir(exist_ok=True)
     download_tiles(tiles, selected, destination, manifest, args.profile)
 
@@ -433,9 +365,9 @@ def main() -> None:
 if __name__ == "__main__":
     try:
         main()
-    except KeyboardInterrupt:
+    except KeyboardInterrupt as exc:
         print("\nStopped. Run again to resume.")
-        raise SystemExit(130)
+        raise SystemExit(130) from exc
     except Exception as exc:
         print(f"Download failed: {exc}", file=sys.stderr)
         raise SystemExit(1) from exc
