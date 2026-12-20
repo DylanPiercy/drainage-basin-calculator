@@ -5,10 +5,12 @@
 [paths]
 # Existing directory containing the original Copernicus GeoTIFF tiles.
 dataset_dir = "/path/to/data_drive/COP30_hh"
+wbm_dataset_dir = "/path/to/data_drive/COP30_wbm"
 
 # Directory containing the global and regional VRT files.
 # Relative paths are resolved relative to this TOML file.
 vrt_dir = "data/vrts"
+wbm_dir = "data/wbms"
 
 # Location for reusable stitched/filled DEMs and temporary files.
 processing_dir = "/path/to/data_drive/dbc"

@@ -37,11 +37,21 @@ class PathConfig(_ConfigModel):
     """User-configurable roots and derived directories."""
 
     dataset_dir: Path
+    wbm_dataset_dir: Path
     vrt_dir: Path = Path("data/vrts")
+    wbm_dir: Path = Path("data/wbms")
     processing_dir: Path
     output_dir: Path = Path("outputs")
 
-    @field_validator("dataset_dir", "vrt_dir", "processing_dir", "output_dir", mode="before")
+    @field_validator(
+        "dataset_dir",
+        "wbm_dataset_dir",
+        "vrt_dir",
+        "wbm_dir",
+        "processing_dir",
+        "output_dir",
+        mode="before",
+    )
     @classmethod
     def resolve_path(cls, value: object, info: ValidationInfo) -> Path:
         """Resolve paths relative to the containing TOML file, not the working directory."""
@@ -64,7 +74,12 @@ class PathConfig(_ConfigModel):
     @model_validator(mode="after")
     def protect_source_directory(self) -> Self:
         """Prevent generated files from being stored inside the original dataset."""
-        for name, directory in (("processing_dir", self.processing_dir), ("output_dir", self.output_dir)):
+        for name, directory in (
+            ("wbm_dataset_dir", self.wbm_dataset_dir),
+            ("wbm_dir", self.wbm_dir),
+            ("processing_dir", self.processing_dir),
+            ("output_dir", self.output_dir),
+        ):
             if directory.is_relative_to(self.dataset_dir):
                 raise ValueError(f"{name} must not be inside the original COP30 dataset directory.")
         return self
