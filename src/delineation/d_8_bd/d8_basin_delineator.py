@@ -28,7 +28,7 @@ def delineate_d8_basins(r_rows: np.ndarray, r_cols: np.ndarray, acc_tif: Path, d
     # Print accumulation range
     acc_min = np.nanmin(accumulations[accumulations > 0])
     acc_max = np.nanmax(accumulations[accumulations > 0])
-    print(f"[Delineator]: Accumulation range: {acc_min} – {acc_max}")
+    print(f"[Delineator]: Accumulation range: {acc_min} - {acc_max}")
 
     # Identify outlet cells
     outlets, endorheic_count = identify_outlets_d8(r_rows, r_cols, accumulations, mask, nodata, config=config)
