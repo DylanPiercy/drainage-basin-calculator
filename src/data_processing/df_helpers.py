@@ -4,6 +4,8 @@ df_helpers.py
 This module contains helper functions for depression_filler.py.
 """
 
+import signal
+import subprocess
 from pathlib import Path
 
 import whitebox
@@ -39,10 +41,41 @@ def init_wbt(config: Config) -> whitebox.WhiteboxTools:
 
 
 def wbt_fill(wbt: whitebox.WhiteboxTools, dem_path: Path, out_path: Path) -> None:
-    """Run the existing WhiteboxTools depression-filling algorithm."""
+    """Run depression filling and check the actual process exit status."""
     print(f"[Depression Filler]: Filling depressions in {dem_path.name}...")
 
-    status = wbt.fill_depressions(dem=str(dem_path), output=str(out_path), callback=_wbt_callback)
+    executable = Path(wbt.exe_path).resolve() / wbt.exe_name
+    args = [
+        str(executable),
+        "--run=FillDepressions",
+        f"--dem={dem_path.resolve()}",
+        f"--output={out_path.resolve()}",
+        "--fix_flats",
+        "-v",
+        f"--compress_rasters={wbt.get_compress_rasters()}",
+    ]
+
+    # Run the executable directly so a process killed by the OS cannot report success.
+    with subprocess.Popen(
+        args,
+        cwd=executable.parent,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+    ) as process:
+        assert process.stdout is not None
+
+        for line in process.stdout:
+            _wbt_callback(line.strip())
+
+        status = process.wait()
+
+    # SIGKILL may indicate an out-of-memory kill, but other causes are possible.
+    if status < 0 and -status == getattr(signal, "SIGKILL", None):
+        raise RuntimeError(
+            "[Depression Filler]: WhiteboxTools was killed (SIGKILL). "
+            "Possible insufficient RAM or swap space. Check the system logs."
+        )
 
     if status != 0:
-        raise RuntimeError(f"[Depression Filler]: WhiteboxTools filling failed (status {status}).")
+        raise RuntimeError(f"[Depression Filler]: WhiteboxTools filling failed (exit code {status}).")
