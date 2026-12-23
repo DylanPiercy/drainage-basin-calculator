@@ -25,12 +25,12 @@ def _load_geojson_data(geojson_path: Path) -> tuple[dict | None, list[float] | N
     try:
         with open(geojson_path) as f:
             data = json.load(f)
-    except json.JSONDecodeError:
-        raise OSError(f"Failed to read GeoJSON file:\n   - {geojson_path}")
-    except Exception as e:
+    except json.JSONDecodeError as exc:
+        raise OSError(f"Failed to read GeoJSON file:\n   - {geojson_path}") from exc
+    except Exception as exc:
         raise RuntimeError(
-            f"An unexpected error occurred while loading the GeoJSON file:\n   - {geojson_path}\nError: {e}"
-        )
+            f"An unexpected error occurred while loading the GeoJSON file:\n   - {geojson_path}\nError: {exc}"
+        ) from exc
 
     # Check if the GeoJSON contains features
     features = data.get("features", [])
@@ -63,10 +63,7 @@ def _build_neighbours(features: list, num_basins: int) -> dict[int, set[int]]:
 
     for i, geom in enumerate(geoms):
         for other in tree.query(geom):
-            if isinstance(other, (int, np.integer)):
-                j = int(other)
-            else:
-                j = wkb_map.get(other.wkb)
+            j = int(other) if isinstance(other, (int, np.integer)) else wkb_map.get(other.wkb)
             if j is None:
                 continue
             if i != j and geom.touches(geoms[j]):
@@ -75,17 +72,17 @@ def _build_neighbours(features: list, num_basins: int) -> dict[int, set[int]]:
     return neighbours
 
 
-def _assign_hues(neighbours: dict[int, set[int]], num_basins: int) -> list[float] | list[None]:
+def _assign_hues(neighbours: dict[int, set[int]], num_basins: int) -> list[float | None]:
     """
     Assigns hues to each feature to maximise contrast with neighbours.
     """
     # Greedy hue assignment from a fixed candidate set
     num_hues = min(max(10, num_basins), 100)
-    candidate_hues = np.linspace(0, 1, num_hues, endpoint=False)
+    candidate_hues = [float(h) for h in np.linspace(0, 1, num_hues, endpoint=False)]
 
     # Order basins by degree (high first)
     order = sorted(range(num_basins), key=lambda i: len(neighbours[i]), reverse=True)
-    hues = [None] * num_basins
+    hues: list[float | None] = [None] * num_basins
     for i in order:
         used = [h for j, h in enumerate(hues) if j in neighbours[i] and h is not None]
         if not used:
@@ -101,7 +98,7 @@ def _assign_hues(neighbours: dict[int, set[int]], num_basins: int) -> list[float
     return hues
 
 
-def _convert_hues_to_hex(hues: list[float] | list[None]) -> list[str]:
+def _convert_hues_to_hex(hues: list[float | None]) -> list[str]:
     """
     Converts HSV hues (saturation=1, value=1) to hex colour codes.
     """
@@ -143,7 +140,7 @@ def create_basins_layer(geojson_path: Path, name: str = "Basins"):
     colour_list = _convert_hues_to_hex(hues)
 
     # Assign colour property
-    for feat, color in zip(features, colour_list):
+    for feat, color in zip(features, colour_list, strict=True):
         feat.setdefault("properties", {})["_color"] = color
 
     # Create the basins layer
