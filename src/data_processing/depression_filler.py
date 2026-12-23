@@ -26,16 +26,25 @@ def _validate_filled_dem(dem_path: Path, out_path: Path) -> None:
         ):
             raise ValueError("[Depression Filler]: Filled DEM does not match the input raster grid.")
 
-        if filled.nodata is None:
-            raise ValueError("[Depression Filler]: Filled DEM has no NoData value.")
+        # Keep NoData distinct from valid flow directions and NaN self-receivers.
+        nodata = filled.nodata
+        if nodata is None or not np.isfinite(nodata) or nodata >= 0:
+            raise ValueError("[Depression Filler]: Filled DEM must define a finite negative NoData value.")
 
         # Check that filling has not changed the ocean or regional NoData mask.
         for _, window in dem.block_windows(1):
-            if not np.array_equal(
-                dem.read_masks(1, window=window),
-                filled.read_masks(1, window=window),
-            ):
+            filled_mask = filled.read_masks(1, window=window)
+            if not np.array_equal(dem.read_masks(1, window=window), filled_mask):
                 raise ValueError("[Depression Filler]: Filled DEM does not preserve the input NoData mask.")
+
+            # Verify the raster mask agrees exactly with its stored NoData values.
+            values = filled.read(1, window=window)
+            if not np.array_equal(filled_mask == 0, values == nodata):
+                raise ValueError("[Depression Filler]: Filled DEM contains inconsistent NoData values.")
+
+            # Reject NaN or infinite elevations before downstream flow calculations.
+            if not np.isfinite(values).all():
+                raise ValueError("[Depression Filler]: Filled DEM contains non-finite elevations.")
 
 
 def fill_dem(dem_path: Path, out_path: Path, *, config: Config) -> Path:
