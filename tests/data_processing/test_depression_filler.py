@@ -27,7 +27,7 @@ def stitched_dem(tmp_path: Path) -> tuple[Config, Path, Path]:
     dem_path.parent.mkdir(parents=True)
     out_path.parent.mkdir(parents=True)
 
-    values = np.full((7, 7), 10, dtype=np.float32)
+    values = np.tile(np.arange(14, 7, -1, dtype=np.float32)[:, None], (1, 7))
     values[0, :] = -9999
     values[3, 3] = 0
 
