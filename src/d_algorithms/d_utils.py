@@ -49,7 +49,7 @@ def read_dem(path: Path):
         profile = src.profile.copy()
 
     data = dem.data
-    mask = dem.mask
+    mask = np.ma.getmaskarray(dem)  # Always return a full-size Boolean mask.
 
     return data, nodata, transform, profile, mask
 
