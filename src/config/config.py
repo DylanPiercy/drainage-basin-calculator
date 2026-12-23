@@ -217,12 +217,19 @@ class ProcessingConfig(_ConfigModel):
         return value.lower() if isinstance(value, str) else value
 
 
+class MappingConfig(_ConfigModel):
+    """Settings for the generated HTML map previews."""
+
+    max_raster_dimension: int = Field(default=4096, ge=1)
+
+
 class Config(_ConfigModel):
     """Central configuration shared explicitly by DBC components."""
 
     paths: PathConfig
     hydrology: HydrologyConfig = Field(default_factory=HydrologyConfig)
     processing: ProcessingConfig = Field(default_factory=ProcessingConfig)
+    mapping: MappingConfig = Field(default_factory=MappingConfig)
 
     # Presets are code-defined, not accepted as a user-configurable TOML field.
     datasets: ClassVar[tuple[DatasetConfig, ...]] = PRESET_DATASETS

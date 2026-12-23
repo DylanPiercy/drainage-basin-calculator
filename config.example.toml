@@ -40,3 +40,11 @@ cluster_radius_cells = 12
 workers = 6
 compression = "deflate"
 raster_window_mb = 512
+
+# --------------------------------------------------------------------------------------------------
+# Mapping
+# --------------------------------------------------------------------------------------------------
+
+[mapping]
+# Maximum pixel dimension of raster map previews.
+max_raster_dimension = 4096
