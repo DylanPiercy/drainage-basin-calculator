@@ -3,10 +3,11 @@ shared_bd_helpers.py
 ~ Shared Basin Delineator Helpers
 This module contains shared helper functions for D8 and D-Infinity basin delineation.
 """
-import rasterio
-import numpy as np
 
 from pathlib import Path
+
+import numpy as np
+import rasterio
 
 
 def load_geotiffs(acc_tif: Path) -> tuple:
@@ -16,7 +17,7 @@ def load_geotiffs(acc_tif: Path) -> tuple:
     with rasterio.open(acc_tif) as src:
         acc_ma = src.read(1, masked=True)
         acc_dem = acc_ma.data
-        mask = acc_ma.mask
+        mask = np.ma.getmaskarray(acc_ma)  # Always return a full-size Boolean mask.
         nodata = src.nodata
         transform = src.transform
         crs = src.crs

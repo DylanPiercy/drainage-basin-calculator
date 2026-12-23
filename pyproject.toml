@@ -1,0 +1,81 @@
+# --------------------------------------------------------------------------------------------------
+# Project Metadata
+# --------------------------------------------------------------------------------------------------
+
+[project]
+name = "drainage-basin-calculator"
+version = "2.0.0"
+description = "Delineate drainage basins from digital elevation models."
+readme = "README.md"
+authors = [
+    { name = "Dylan Piercy", email = "dylanpiercy.3@gmail.com" }
+]
+requires-python = "~=3.15.0"
+
+# Runtime dependencies required by the application.
+dependencies = [
+    "branca>=0.8.2,<1",
+    "folium>=1.0.0,<2",
+    "geopandas>=1.2.1,<2",
+    "matplotlib>=3.11.2,<4",
+    "numba>=0.68.1,<1",
+    "numpy>=2.5.5,<3",
+    "pillow>=13.0.0,<14",
+    "pydantic>=2.14.0,<3",
+    "rasterio>=1.5.2,<2",
+    "scikit-image>=0.26.0,<1",
+    "scipy>=1.18.1,<2",
+    "shapely>=2.2.0,<3",
+    "whitebox>=2.3.6,<3",
+    "boto3>=1,<2",
+    "botocore>=1,<2",
+    "requests>=2,<3",
+    "tqdm>=4,<5",
+]
+
+
+# --------------------------------------------------------------------------------------------------
+# Entry Points
+# --------------------------------------------------------------------------------------------------
+
+# Expose the application as a command-line executable.
+[project.scripts]
+dbc = "main:main"
+
+
+# --------------------------------------------------------------------------------------------------
+# Development Dependencies
+# --------------------------------------------------------------------------------------------------
+
+# Dependencies required for development and testing only.
+[dependency-groups]
+dev = ["pytest>=9.2.0,<10"]
+
+
+# --------------------------------------------------------------------------------------------------
+# Build and Packaging
+# --------------------------------------------------------------------------------------------------
+
+# Define the build backend used to package the application.
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+# Define the source directory and standalone entry point module.
+[tool.setuptools]
+package-dir = {"" = "src"}
+py-modules = ["main"]
+
+# Discover Python packages within the source directory.
+[tool.setuptools.packages.find]
+where = ["src"]
+
+
+# --------------------------------------------------------------------------------------------------
+# Testing
+# --------------------------------------------------------------------------------------------------
+
+# Configure source imports and test discovery.
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

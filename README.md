@@ -12,10 +12,7 @@
     - [Pre-Computed Maps Statistics](#pre-computed-maps-statistics)
   - [Project Setup](#project-setup)
     - [Prerequisites](#prerequisites)
-    - [Setup Virtual Environment](#setup-virtual-environment)
-      - [Step 1: Create the virtual environment](#step-1-create-the-virtual-environment)
-      - [Step 2: Activate the virtual environment](#step-2-activate-the-virtual-environment)
-      - [Step 3: Install dependencies](#step-3-install-dependencies)
+    - [Install Dependencies](#install-dependencies)
     - [Sign Up to NASA Earthdata Search](#sign-up-to-nasa-earthdata-search)
     - [GDAL \& Unzip Library Install](#gdal--unzip-library-install)
       - [🪟 Windows GDAL and Unzip Install](#-windows-gdal-and-unzip-install)
@@ -170,44 +167,21 @@ These statistics are from executions from a Desktop PC running Windows 11. Below
 
 ### Prerequisites
 
-- **Python 3.10+** installed on your system
+- **Python 3.13**
+- **uv** installed ([installation instructions](https://docs.astral.sh/uv/getting-started/installation/))
 - **Internet connection** for downloading dependencies and datasets
 
 ---
 
-### Setup Virtual Environment
+### Install Dependencies
 
-#### Step 1: Create the virtual environment
-
-```bash
-python -m venv drainage_env
-```
-
-#### Step 2: Activate the virtual environment
-
-**🐧 Linux / MacOS:**
+From the project directory, run:
 
 ```bash
-source drainage_env/bin/activate
+uv sync
 ```
 
-**🪟 Windows:**
-
-```bash
-# CMD
-drainage_env\Scripts\activate
-
-# PowerShell
-drainage_env/Scripts/Activate.ps1
-```
-
-#### Step 3: Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-> **💡 Tip:** To deactivate the virtual environment later, simply run `deactivate`
+uv creates and manages the `.venv` environment and installs the dependencies declared in `pyproject.toml`, including the development dependencies. Commit the generated `uv.lock` file to keep dependency resolution reproducible.
 
 ---
 
@@ -481,22 +455,15 @@ Once you have completed the setup process, you can run the drainage basin calcul
 # Navigate to the project directory
 cd drainage-basin-calculator
 
-# Activate the virtual environment (if not already active)
-source drainage_env/bin/activate  # Linux/MacOS
-
-drainage_env\Scripts\activate     # Windows CMD
-
-drainage_env/Scripts/Activate.ps1 # Windows PowerShell
-
 # Run the application
-python src/main.py
+uv run drainage-basin-calculator
 
 # Run tests
-pytest
+uv run pytest
 
-python debug_dinf.py <dem_dataset_name> <data_processing_order>
-
-python compare_algorithms.py <dem_dataset_name> <data_processing_order>
+# Optional diagnostic scripts
+uv run python tests/debug_dinf.py <dem_dataset_name> <data_processing_order>
+uv run python tests/compare_algorithms.py <dem_dataset_name> <data_processing_order>
 ```
 
 ---

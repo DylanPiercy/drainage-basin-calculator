@@ -1,0 +1,21 @@
+# Managed by precommit.sh (v4) - safe to regenerate, hand edits will be overwritten.
+repos:
+  # Ruff
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.16.7
+    hooks:
+      - id: ruff
+        name: Ruff Lint
+        args: [--fix, --exit-zero]
+        exclude: ^(tests|local|docs)/
+      - id: ruff-format
+        name: Ruff Format
+        exclude: ^(tests|local|docs)/
+
+  # Basedpyright
+  # - repo: https://github.com/detachhead/basedpyright-pre-commit-mirror
+  #   rev: 1.40.2
+  #   hooks:
+  #     - id: basedpyright
+  #       name: Basedpyright
+  #       exclude: ^(tests|local|docs)/

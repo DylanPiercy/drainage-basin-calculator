@@ -3,26 +3,29 @@ dinf_basin_delineator.py
 ~ D-Infinity Basin Delineator
 This module contains the main function to delineate basins using the D-Infinity algorithm.
 """
+
 import json
+
 import numpy as np
 
-from utils.paths import BASINS_DIR, DINF_BASIN_SUF
-from .dinf_bd_helpers import (
-    identify_outlets_dinf,
-    cluster_outlets,
-    pick_representative_outlets,
-    build_reverse_adjacency_dinf
-)
-from ..shared_bd_helpers import load_geotiffs, flood_fill_upstream
+from config import Config
+
 from ..polygoniser import polygonise_features_parallel
+from ..shared_bd_helpers import flood_fill_upstream, load_geotiffs
+from .dinf_bd_helpers import (
+    build_reverse_adjacency_dinf,
+    cluster_outlets,
+    identify_outlets_dinf,
+    pick_representative_outlets,
+)
 
 
-def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
+def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str, *, config: Config):
     """
     Delineate a basin using a given D-algorithm flow-direction and accumulation GeoTIFFs.
     """
 
-    print(f"\n[Delineator]: Delineating D-Infinity basins...")
+    print("\n[Delineator]: Delineating D-Infinity basins...")
 
     # Load flow accumulation GeoTIFF data
     accumulations, transform, crs, mask, nodata = load_geotiffs(acc_tif)
@@ -30,7 +33,7 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     # Print accumulation range
     acc_min = np.nanmin(accumulations[accumulations > 0])
     acc_max = np.nanmax(accumulations[accumulations > 0])
-    print(f"[Delineator]: Accumulation range: {acc_min} – {acc_max}")
+    print(f"[Delineator]: Accumulation range: {acc_min} - {acc_max}")
 
     # Get the receiver arrays
     r1_rows, r1_cols, _ = recs1
@@ -40,13 +43,13 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
     nrows, ncols = accumulations.shape
 
     # Identify outlet cells
-    all_outlets = identify_outlets_dinf(r1_rows, r1_cols, r2_rows, r2_cols, accumulations, mask)
+    all_outlets = identify_outlets_dinf(r1_rows, r1_cols, r2_rows, r2_cols, accumulations, mask, config=config)
 
     # Cluster outlets
-    clustered_outlets = cluster_outlets(all_outlets, nrows, ncols)
+    clustered_outlets = cluster_outlets(all_outlets, nrows, ncols, config=config)
 
     # Pick representative outlets from clusters
-    outlets, endorheic_count = pick_representative_outlets(clustered_outlets, accumulations, nodata)
+    outlets, endorheic_count = pick_representative_outlets(clustered_outlets, accumulations, nodata, config=config)
 
     # Unpack the tuples into separate lists
     outlet_indices, outlet_max_accs = zip(*outlets) if outlets else ([], [])
@@ -68,17 +71,21 @@ def delineate_dinf_basins(recs1, recs2, acc_tif, dem_name: str):
 
     # Polygonise features
     geojson = polygonise_features_parallel(
-        labels, transform, crs, accumulations, list(outlet_indices), ncols, outlet_max_accs=list(outlet_max_accs)
+        labels,
+        transform,
+        crs,
+        accumulations,
+        list(outlet_indices),
+        ncols,
+        outlet_max_accs=list(outlet_max_accs),
+        config=config,
     )
 
-    # Ensure output directory exists
-    BASINS_DIR.mkdir(parents=True, exist_ok=True)
-
     # Define output GeoJSON path
-    basin_geojson = BASINS_DIR / f"{dem_name}{DINF_BASIN_SUF}"
+    basin_geojson = config.paths.basins_dir / f"{dem_name}_dinf_basin.geojson"
 
     # Write output
-    with open(basin_geojson, 'w') as f:
+    with open(basin_geojson, "w") as f:
         json.dump(geojson, f)
 
     # Print summary

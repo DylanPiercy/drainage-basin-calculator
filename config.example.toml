@@ -1,0 +1,50 @@
+# --------------------------------------------------------------------------------------------------
+# Paths
+# --------------------------------------------------------------------------------------------------
+
+[paths]
+# Existing directories containing the original DEM and WBM GeoTIFF tiles.
+dem_dataset_dir = "/path/to/data_drive/COP30_hh"
+wbm_dataset_dir = "/path/to/data_drive/COP30_wbm"
+
+# Directories containing the global and regional VRTs and download manifests.
+# Relative paths are resolved relative to this TOML file.
+dem_dir = "data/dems"
+wbm_dir = "data/wbms"
+
+# Location for reusable stitched/filled DEMs and temporary files.
+processing_dir = "/path/to/data_drive/dbc"
+
+# Location for generated flow rasters, basin polygons and maps.
+output_dir = "outputs"
+
+
+# --------------------------------------------------------------------------------------------------
+# Hydrology
+# --------------------------------------------------------------------------------------------------
+
+[hydrology]
+# These are the existing cell-based defaults, pending COP30 recalibration.
+# The new processing pipeline will interpret them when integrated.
+outlet_threshold_cells = 2700
+dinf_outlet_threshold_cells = 900
+cluster_radius_cells = 12
+
+
+# --------------------------------------------------------------------------------------------------
+# Processing
+# --------------------------------------------------------------------------------------------------
+
+[processing]
+# Intended worker count and raster extraction settings (not yet applied by the old pipeline).
+workers = 6
+compression = "deflate"
+raster_window_mb = 512
+
+# --------------------------------------------------------------------------------------------------
+# Mapping
+# --------------------------------------------------------------------------------------------------
+
+[mapping]
+# Maximum pixel dimension of raster map previews.
+max_raster_dimension = 4096

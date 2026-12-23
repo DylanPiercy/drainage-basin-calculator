@@ -3,29 +3,32 @@ flow_dir_dinf.py
 ~ D-Infinity Flow Direction
 This module contains the D-Infinity flow direction algorithm.
 """
-import math
-import numpy as np
 
+import math
+
+import numpy as np
 from numba import njit, prange
 
-from utils.constants import nbr_offsets, nbr_angles
+from utils.constants import nbr_angles, nbr_offsets
 
 
 @njit
-def _compute_dinf_gradient(dem: np.ndarray, i: int, j: int, nodata: float, cellsize_x: float, cellsize_y: float) -> tuple:
+def _compute_dinf_gradient(
+    dem: np.ndarray, i: int, j: int, nodata: float, cellsize_x: float, cellsize_y: float
+) -> tuple:
     """
     Computes the slope magnitude and direction angle in radians over a 3x3 window.
     """
     # Extract the 3x3 window around the cell (i, j)
-    z = dem[i-1:i+2, j-1:j+2]
+    z = dem[i - 1 : i + 2, j - 1 : j + 2]
 
     # If any value in the window is nodata, mark as self-receiving
     if np.any(np.isnan(z)) or np.any(z == nodata):
         return 0.0, np.nan
 
     # Find gradient in x and y directions
-    zx = ((z[0,2] + 2*z[1,2] + z[2,2]) - (z[0,0] + 2*z[1,0] + z[2,0])) / (nbr_offsets.shape[0] * cellsize_x)
-    zy = ((z[2,0] + 2*z[2,1] + z[2,2]) - (z[0,0] + 2*z[0,1] + z[0,2])) / (nbr_offsets.shape[0] * cellsize_y)
+    zx = ((z[0, 2] + 2 * z[1, 2] + z[2, 2]) - (z[0, 0] + 2 * z[1, 0] + z[2, 0])) / (nbr_offsets.shape[0] * cellsize_x)
+    zy = ((z[2, 0] + 2 * z[2, 1] + z[2, 2]) - (z[0, 0] + 2 * z[0, 1] + z[0, 2])) / (nbr_offsets.shape[0] * cellsize_y)
 
     # Compute the down-slope direction angle in radians
     alpha = math.atan2(zy, zx)
@@ -47,14 +50,14 @@ def _map_alpha_to_neighbours(alpha: float) -> tuple:
     # For each neighbour, compute angle to next (clockwise)
     for k in range(nbr_offsets.shape[0]):
         a1 = nbr_angles[k]
-        a2 = nbr_angles[(k+1) % nbr_offsets.shape[0]]
+        a2 = nbr_angles[(k + 1) % nbr_offsets.shape[0]]
 
         # Ensure sector runs correctly across -pi/pi boundary
         if a2 < a1:
-            a2 += 2*np.pi
+            a2 += 2 * np.pi
         a = wrapped_alpha
         if a < a1:
-            a += 2*np.pi
+            a += 2 * np.pi
 
         if a1 <= a < a2:
             # Compute weightings for the two neighbours
@@ -62,7 +65,7 @@ def _map_alpha_to_neighbours(alpha: float) -> tuple:
             w2 = (a - a1) / total
             w1 = 1 - w2
             idx1 = k
-            idx2 = (k+1)%8
+            idx2 = (k + 1) % 8
             return (nbr_offsets[idx1], nbr_offsets[idx2]), (w1, w2)
 
     # If alpha matches exactly North
@@ -70,7 +73,16 @@ def _map_alpha_to_neighbours(alpha: float) -> tuple:
 
 
 @njit
-def _calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.ndarray, nodata: float) -> tuple:
+def _calc_backup_flow(
+    z: np.ndarray,
+    i: int,
+    j: int,
+    dem_shape: tuple,
+    mask: np.ndarray,
+    nodata: float,
+    cellsize_x: float,
+    cellsize_y: float,
+) -> tuple:
     """
     Computes the backup flow direction for a cell (i, j) using the steepest slope method.
     Checks if the cell has any lower neighbours.
@@ -98,11 +110,12 @@ def _calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.
                 # Only use neighbor if it's not masked
                 if mask[ni, nj] or zi == nodata or np.isnan(zi):
                     continue
-                slope = z0 - zi
+                distance = math.hypot(dj * cellsize_x, di * cellsize_y)
+                slope = (z0 - zi) / distance
                 if slope > 0:
                     lower_offsets.append((di, dj))
                     slopes.append(slope)
-    
+
     if len(lower_offsets) == 0:
         # No lower neighbours, self-receive
         angle = np.nan
@@ -117,7 +130,7 @@ def _calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.
         r2_row, r2_col, w2 = i, j, 0.0  # Dummy receiver
 
     else:
-        # Split flow proportionally to the 2 lowest neighbours
+        # Split flow proportionally to the 2 steepest neighbours
         max1 = -1.0
         max2 = -1.0
         idx1 = -1
@@ -161,8 +174,9 @@ def _calc_backup_flow(z: np.ndarray, i: int, j: int, dem_shape: tuple, mask: np.
 
 
 @njit(parallel=True)
-def _calc_flow_direction_dinf_parallel(dem: np.ndarray, mask: np.ndarray, nodata: float,
-                                    cellsize_x: float, cellsize_y: float) -> tuple:
+def _calc_flow_direction_dinf_parallel(
+    dem: np.ndarray, mask: np.ndarray, nodata: float, cellsize_x: np.ndarray, cellsize_y: np.ndarray
+) -> tuple:
     """
     Full D-Infinity flow direction with an uphill sanity check.
     Computes direction angle and receivers, overriding D-inf result if it points uphill.
@@ -172,24 +186,23 @@ def _calc_flow_direction_dinf_parallel(dem: np.ndarray, mask: np.ndarray, nodata
 
     # Initialize output arrays
     angles = np.full((nrows, ncols), nodata, dtype=np.float64)  # flow direction angles
-    r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)       # primary receiver rows
-    r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)       # primary receiver columns
-    r1_wts  = np.zeros((nrows, ncols), dtype=np.float32)        # primary receiver weights
-    r2_rows = np.full((nrows, ncols), -1, dtype=np.int32)       # secondary receiver rows
-    r2_cols = np.full((nrows, ncols), -1, dtype=np.int32)       # secondary receiver columns
-    r2_wts  = np.zeros((nrows, ncols), dtype=np.float32)        # secondary receiver weights
+    r1_rows = np.full((nrows, ncols), -1, dtype=np.int32)  # primary receiver rows
+    r1_cols = np.full((nrows, ncols), -1, dtype=np.int32)  # primary receiver columns
+    r1_wts = np.zeros((nrows, ncols), dtype=np.float32)  # primary receiver weights
+    r2_rows = np.full((nrows, ncols), -1, dtype=np.int32)  # secondary receiver rows
+    r2_cols = np.full((nrows, ncols), -1, dtype=np.int32)  # secondary receiver columns
+    r2_wts = np.zeros((nrows, ncols), dtype=np.float32)  # secondary receiver weights
 
     # Iterate over interior cells (skips borders as they don't have 3x3 neighbours)
     for i in prange(1, nrows - 1):
         for j in range(1, ncols - 1):
-
             # Skip nodata cells
             z0 = dem[i, j]
             if z0 == nodata or math.isnan(z0):
                 continue
 
             # Compute slope magnitude and angle in radians
-            slope, alpha = _compute_dinf_gradient(dem, i, j, nodata, cellsize_x, cellsize_y)
+            slope, alpha = _compute_dinf_gradient(dem, i, j, nodata, cellsize_x[i], cellsize_y[i])
 
             # Set the backup to be used by default
             use_backup = True
@@ -231,10 +244,12 @@ def _calc_flow_direction_dinf_parallel(dem: np.ndarray, mask: np.ndarray, nodata
 
             if use_backup:
                 # Extract the 3x3 window around the cell (i, j)
-                z = dem[i-1:i+2, j-1:j+2]
+                z = dem[i - 1 : i + 2, j - 1 : j + 2]
 
                 # Use the backup flow direction calculation
-                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = _calc_backup_flow(z, i, j, dem.shape, mask, nodata)
+                angle, (r1_row, r1_col, w1), (r2_row, r2_col, w2) = _calc_backup_flow(
+                    z, i, j, dem.shape, mask, nodata, cellsize_x[i], cellsize_y[i]
+                )
 
                 # Set the angle and receivers
                 angles[i, j] = angle
@@ -244,9 +259,13 @@ def _calc_flow_direction_dinf_parallel(dem: np.ndarray, mask: np.ndarray, nodata
     return angles, (r1_rows, r1_cols, r1_wts), (r2_rows, r2_cols, r2_wts)
 
 
-def calc_flow_direction_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float,
-                                    cellsize_x: float, cellsize_y: float) -> tuple:
+def calc_flow_direction_dinf(
+    dem: np.ndarray, mask: np.ndarray, nodata: float, cellsize_x: float | np.ndarray, cellsize_y: float | np.ndarray
+) -> tuple:
     """
     Wrapper function for Numba accelerated D-Infinity flow direction algorithm.
     """
-    return _calc_flow_direction_dinf_parallel(dem, mask, nodata, cellsize_x, cellsize_y)
+    # Accept constant dimensions as well as per-row dimensions (in metres).
+    widths = np.broadcast_to(np.asarray(cellsize_x, dtype=np.float64), (dem.shape[0],))
+    heights = np.broadcast_to(np.asarray(cellsize_y, dtype=np.float64), (dem.shape[0],))
+    return _calc_flow_direction_dinf_parallel(dem, mask, nodata, widths, heights)
