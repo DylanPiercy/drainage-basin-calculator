@@ -3,12 +3,13 @@ map_basins.py
 ~ Map Basin Polygons to Folium Layer
 This module provides functionality to create a Folium layer from a basins GeoJSON.
 """
-import json
-import folium
-import colorsys
-import numpy as np
 
+import colorsys
+import json
 from pathlib import Path
+
+import folium
+import numpy as np
 from shapely.geometry import shape
 from shapely.strtree import STRtree
 
@@ -25,12 +26,14 @@ def _load_geojson_data(geojson_path: Path) -> tuple[dict | None, list[float] | N
         with open(geojson_path) as f:
             data = json.load(f)
     except json.JSONDecodeError:
-        raise IOError(f"Failed to read GeoJSON file:\n   - {geojson_path}")
+        raise OSError(f"Failed to read GeoJSON file:\n   - {geojson_path}")
     except Exception as e:
-        raise RuntimeError(f"An unexpected error occurred while loading the GeoJSON file:\n   - {geojson_path}\nError: {e}")
+        raise RuntimeError(
+            f"An unexpected error occurred while loading the GeoJSON file:\n   - {geojson_path}\nError: {e}"
+        )
 
     # Check if the GeoJSON contains features
-    features = data.get('features', [])
+    features = data.get("features", [])
     if not features:
         print(f"No features found in GeoJSON: {geojson_path}.")
         return None, None
@@ -38,7 +41,7 @@ def _load_geojson_data(geojson_path: Path) -> tuple[dict | None, list[float] | N
     # Compute centre from feature centroids
     xs, ys = [], []
     for feat in features:
-        cent = shape(feat['geometry']).centroid
+        cent = shape(feat["geometry"]).centroid
         xs.append(cent.y)
         ys.append(cent.x)
     center = [sum(xs) / len(xs), sum(ys) / len(ys)]
@@ -51,7 +54,7 @@ def _build_neighbours(features: list, num_basins: int) -> dict[int, set[int]]:
     Builds adjacency mapping between geometries where they touch.
     """
     # Build spatial index for neighbours
-    geoms = [shape(feat['geometry']) for feat in features]
+    geoms = [shape(feat["geometry"]) for feat in features]
     tree = STRtree(geoms)
 
     # Map WKB(Well-Known Binary) to index for reliable lookup
@@ -107,12 +110,12 @@ def _convert_hues_to_hex(hues: list[float] | list[None]) -> list[str]:
         if h is None:
             raise ValueError("Hue assignment failed for a basin")
         r, g, b = colorsys.hsv_to_rgb(h, 1.0, 1.0)
-        colour_list.append('#{:02x}{:02x}{:02x}'.format(int(r*255), int(g*255), int(b*255)))
+        colour_list.append(f"#{int(r * 255):02x}{int(g * 255):02x}{int(b * 255):02x}")
 
     return colour_list
 
 
-def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
+def create_basins_layer(geojson_path: Path, name: str = "Basins"):
     """
     Creates a Folium GeoJson layer where each basin is given a distinct colour.
     Uses a greedy adjacency-based hue assignment to maximise contrast between neighbours.
@@ -127,9 +130,9 @@ def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
         return None, None
 
     # Get features
-    features = geojson_data['features']
+    features = geojson_data["features"]
     num_basins = len(features)
-    
+
     # Build neighbours
     neighbours = _build_neighbours(features, num_basins)
 
@@ -141,24 +144,24 @@ def create_basins_layer(geojson_path: Path, name: str = 'Basins'):
 
     # Assign colour property
     for feat, color in zip(features, colour_list):
-        feat.setdefault('properties', {})['_color'] = color
+        feat.setdefault("properties", {})["_color"] = color
 
     # Create the basins layer
     layer = folium.GeoJson(
         geojson_data,
         name=name,
         style_function=lambda feat: {
-            'fillColor': feat['properties']['_color'],
-            'color': feat['properties']['_color'],
-            'weight': 1,
-            'fillOpacity': 0.6
+            "fillColor": feat["properties"]["_color"],
+            "color": feat["properties"]["_color"],
+            "weight": 1,
+            "fillOpacity": 0.6,
         },
         # Add tooltips for each basin
         tooltip=folium.GeoJsonTooltip(
-            fields=['basin_id', 'outlet_accum', 'basin_area'],
-            aliases=['Basin ID:', 'Outlet Accumulation:', 'Basin Area (Km²):'],
-            localize=True
-        )
+            fields=["basin_id", "outlet_accum", "basin_area"],
+            aliases=["Basin ID:", "Outlet Accumulation:", "Basin Area (Km²):"],
+            localize=True,
+        ),
     )
 
     return layer, center

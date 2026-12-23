@@ -3,13 +3,15 @@ flow_acc_dinf.py
 ~ D-Infinity Flow Accumulation
 This module contains the D-Infinity flow accumulation algorithm.
 """
-import numpy as np
 
 from collections import deque
 
+import numpy as np
 
-def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float,
-                        recs1: tuple, recs2: tuple) -> np.ndarray:
+
+def calc_flow_accumulation_dinf(
+    dem: np.ndarray, mask: np.ndarray, nodata: float, recs1: tuple, recs2: tuple
+) -> np.ndarray:
     """
     Compute D-Infinity flow accumulation by topological order.
     Each cell starts with 1 unit of flow, then adds its flow to 2 neighbours based on its split-weights.
@@ -40,7 +42,7 @@ def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float
                 # Check to ignore self-loops and ensure valid receiver
                 if (ri, rj) != (i, j) and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj]:
                     inflow_count[ri, rj] += 1
-            
+
             # Check secondary receiver
             if r2_wts[i, j] > 0:
                 ri, rj = r2_rows[i, j], r2_cols[i, j]
@@ -61,12 +63,9 @@ def calc_flow_accumulation_dinf(dem: np.ndarray, mask: np.ndarray, nodata: float
         flow = acc[i, j]
 
         # Distribute flow to both potential receivers based on their weights
-        for (ri, rj, w) in [(r1_rows[i, j], r1_cols[i, j], r1_wts[i, j]),
-                            (r2_rows[i, j], r2_cols[i, j], r2_wts[i, j])]:
-
+        for ri, rj, w in [(r1_rows[i, j], r1_cols[i, j], r1_wts[i, j]), (r2_rows[i, j], r2_cols[i, j], r2_wts[i, j])]:
             # Check if the receiver is valid and has a weight
-            if (w > 0 and 0 <= ri < nrows and 0 <= rj < ncols and 
-                not mask[ri, rj] and (ri != i or rj != j)):
+            if w > 0 and 0 <= ri < nrows and 0 <= rj < ncols and not mask[ri, rj] and (ri != i or rj != j):
                 acc[ri, rj] += flow * w
                 inflow_count[ri, rj] -= 1
 
