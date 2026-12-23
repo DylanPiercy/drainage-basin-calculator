@@ -8,7 +8,8 @@ import math
 
 import numpy as np
 from numba import njit, prange
-from utils.constants import nbr_angles, nbr_offsets
+
+from ..d_utils import nbr_angles, nbr_offsets
 
 
 @njit

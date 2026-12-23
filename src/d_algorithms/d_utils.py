@@ -11,6 +11,36 @@ import rasterio
 
 from config import Config
 
+# The offsets to the eight neighbouring cells relative to a central cell
+nbr_offsets = np.array(
+    [
+        (-1, 0),  # North
+        (-1, +1),  # Northeast
+        (0, +1),  # East
+        (+1, +1),  # Southeast
+        (+1, 0),  # South
+        (+1, -1),  # Southwest
+        (0, -1),  # West
+        (-1, -1),  # Northwest
+    ],
+    dtype=np.int64,
+)
+
+# The angles corresponding to the neighbour offsets in radians (D-Infinity)
+nbr_angles = np.array(
+    [
+        np.pi / 2,  # North
+        np.pi / 4,  # Northeast
+        0,  # East
+        -np.pi / 4,  # Southeast
+        -np.pi / 2,  # South
+        -3 * np.pi / 4,  # Southwest
+        np.pi,  # West (also -np.pi)
+        3 * np.pi / 4,  # Northwest
+    ],
+    dtype=np.float64,
+)
+
 
 def setup_output_dirs(stem: str, method: str = "dinf", *, config: Config) -> tuple[Path, Path]:
     """
