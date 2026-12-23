@@ -13,9 +13,9 @@ repos:
         exclude: ^(tests|local|docs)/
 
   # Basedpyright
-  # - repo: https://github.com/detachhead/basedpyright-pre-commit-mirror
-  #   rev: 1.40.2
-  #   hooks:
-  #     - id: basedpyright
-  #       name: Basedpyright
-  #       exclude: ^(tests|local|docs)/
+  - repo: https://github.com/detachhead/basedpyright-pre-commit-mirror
+    rev: 1.40.2
+    hooks:
+      - id: basedpyright
+        name: Basedpyright
+        exclude: ^(tests|local|docs)/
