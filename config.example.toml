@@ -26,10 +26,9 @@ output_dir = "outputs"
 [hydrology]
 # These are the existing cell-based defaults, pending COP30 recalibration.
 # The new processing pipeline will interpret them when integrated.
-fill_padding_cells = 50
-ocean_threshold_cells = 300
-outlet_threshold_cells = 300
-cluster_radius_cells = 4
+outlet_threshold_cells = 2700
+dinf_outlet_threshold_cells = 900
+cluster_radius_cells = 12
 
 
 # --------------------------------------------------------------------------------------------------

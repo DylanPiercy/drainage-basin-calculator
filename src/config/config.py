@@ -193,17 +193,15 @@ class PathConfig(_ConfigModel):
 
 
 class HydrologyConfig(_ConfigModel):
-    """Hydrology settings in cells, retaining existing defaults until recalibration."""
+    """Hydrology settings calibrated for COP30 resolution."""
 
-    fill_padding_cells: int = Field(default=50, ge=0)
-    ocean_threshold_cells: int = Field(default=300, ge=1)
-    outlet_threshold_cells: int = Field(default=300, ge=1)
-    cluster_radius_cells: int = Field(default=4, ge=0)
+    outlet_threshold_cells: int = Field(default=2700, ge=1)
+    dinf_outlet_threshold_cells: int = Field(default=900, ge=1)
+    cluster_radius_cells: int = Field(default=12, ge=0)
 
     @property
     def dinf_outlet_divisor(self) -> float:
-        """Preserve the existing D-Infinity threshold relationship."""
-        return self.outlet_threshold_cells / 100
+        return self.outlet_threshold_cells / self.dinf_outlet_threshold_cells
 
 
 class ProcessingConfig(_ConfigModel):
