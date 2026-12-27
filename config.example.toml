@@ -36,13 +36,13 @@ cluster_radius_cells = 12
 # --------------------------------------------------------------------------------------------------
 
 [processing]
-# Intended worker count and raster extraction settings (not yet applied by the old pipeline).
+# Worker count for RichDEM conditioning; depression filling uses an additional coordinator.
 workers = 6
 compression = "deflate"
 raster_window_mb = 512
-# Tile width and height for RichDEM Parallel Priority-Flood.
+# Target tile width and height for RichDEM conditioning.
 richdem_tile_size = 1024
-# Use "richdem" for the native in-memory resolver or "dbc" for the disk-backed resolver.
+# Use "richdem" for native disk-backed conditioning or "dbc" for the existing DBC flat resolver.
 flat_resolver = "dbc"
 
 # --------------------------------------------------------------------------------------------------

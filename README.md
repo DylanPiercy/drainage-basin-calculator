@@ -66,10 +66,10 @@ cmake -S external/richdem -B external/richdem/build \
     -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=OFF
 
 cmake --build external/richdem/build \
-    --target parallel_pf.exe rd_resolve_flats.exe -j 6
+    --target parallel_pf.exe rd_resolve_flats.exe rd_condition_dem.exe -j 6
 ```
 
-The two executables perform depression filling and flat resolution respectively.
+The conditioning executable coordinates the depression filler and flat resolver. All three executables must be built.
 No DBC-specific C++ wrapper or separate compilation command is required.
 
 ---
@@ -98,13 +98,13 @@ The original DEM and WBM files can reside on a separate drive. The processing di
 
 Relative paths are resolved relative to the TOML file. Settings are validated using Pydantic. The map dimension setting limits the size of displayed raster previews without changing the analytical data.
 
-To try RichDEM's native flat resolver, set the following in the existing `[processing]` section of `config.toml`:
+To enable RichDEM's disk-backed conditioning pipeline, set the following in the existing `[processing]` section of `config.toml`:
 
 ```toml
 flat_resolver = "richdem"
 ```
 
-The default, `"dbc"`, retains the original disk-backed resolver for larger regions.
+The default, `"dbc"`, retains the original DBC disk-backed flat resolver. The `"richdem"` option runs depression filling and disk-backed flat resolution through one native command.
 Reprocess from the VRT when switching resolvers to avoid reusing an older filled DEM.
 
 > **💡 Note:** Do not commit your local `config.toml`, credentials or machine-specific symbolic links. The configuration example uses generic paths.
@@ -237,7 +237,11 @@ The original DEMs and WBMs are not modified. Previously stitched and filled DEMs
 
 > **💡 Note:** COP30 regions can require substantially more RAM and disk space than the legacy dataset. The D8 workflow completed successfully for São Tomé and Príncipe in 23.21 seconds on a desktop with 32 GB RAM, detecting 66 basins. On the same machine, legacy WhiteboxTools depression filling for UK and Ireland failed due to insufficient RAM. The compressed stitched file size is not indicative of peak processing memory.
 
-RichDEM now performs depression filling in tiles. Its native flat resolver uses 64-bit indexing, but still allocates the whole raster and working arrays in RAM (at least 25 bytes per raster cell, plus queues and overhead). For larger regions, use the disk-backed DBC flat resolver. Further memory optimisation, larger-scale and global processing, refinements to D-Infinity angle calculations and weighting, and WBM-based outlet verification remain areas for future work.
+RichDEM performs depression filling in tiles. The disk-backed flat resolver uses 64-bit indexing, reconciles connected flats across tile boundaries and computes global drainage gradients. In the combined workflow, a temporary VRT references the filled tiles instead of creating a second stitched intermediate DEM. MPI processing is limited to ranks on a single Linux machine.
+
+Allow substantial scratch space on the processing drive: a conservative preflight estimate is 80 bytes per raster cell plus 256 MiB for combined conditioning (and space for the final output). Disk-backed arrays reduce explicit in-memory allocations but the operating system still caches file pages, and the parallel depression filler has its own memory requirements. Increase workers only after verifying resource usage. The new workflow has been tested on synthetic cross-tile rasters; UK, Australia and global processing performance has not yet been established.
+
+Further memory optimisation, larger-scale and global processing, refinements to D-Infinity angle calculations and weighting, and WBM-based outlet verification remain areas for future work.
 
 The current regional cutlines can truncate cross-border catchments. Statistics are taken from the processed DEM and are not independently validated survey measurements.
 
