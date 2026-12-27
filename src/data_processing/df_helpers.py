@@ -11,11 +11,12 @@ from pathlib import Path
 
 import numpy as np
 import rasterio
+from rasterio.profiles import Profile
 from rasterio.windows import Window
 
 from config import Config
 
-from .flat_resolver import resolve_flats
+from .flat_resolver import _validate_gradients, resolve_flats
 
 
 def _tile_size(length: int, target: int) -> int:
@@ -66,8 +67,90 @@ def _run_richdem(dem_path: Path, tile_dir: Path, width: int, height: int, config
         raise RuntimeError(message)
 
 
+def _resolve_flats_richdem(
+    elevations: np.memmap, nodata: float, tile_dir: Path, profile: Profile, config: Config
+) -> np.memmap:
+    """Resolve flats via RichDEM's standalone GeoTIFF executable."""
+    input_path = tile_dir / "flat_input.tif"
+    resolved_path = tile_dir / "flat_resolved.tif"
+    native_profile = profile.copy()
+    native_profile.update(dtype="float64", compress="none", BIGTIFF="IF_SAFER")
+
+    # Materialise the ungraded elevations as a Float64 GeoTIFF for RichDEM.
+    with rasterio.open(input_path, "w", **native_profile) as ungraded:
+        for _, window in ungraded.block_windows(1):
+            r, c = int(window.row_off), int(window.col_off)
+            ungraded.write(elevations[r : r + int(window.height), c : c + int(window.width)], 1, window=window)
+
+    # Float64 elevations, Int64 labels and masks, and Int8 flat indicators.
+    minimum_ram = elevations.size * 25 / 1024**3
+    print(f"[Flat Resolver]: RichDEM requires at least {minimum_ram:.2f} GiB of RAM, plus queues and overhead.")
+    env = os.environ.copy()
+    env["GDAL_CACHEMAX"] = str(config.processing.raster_window_mb)
+    env["OMP_NUM_THREADS"] = str(config.processing.workers)
+    result = subprocess.run(
+        [
+            str(config.paths.richdem_flat_executable),
+            str(input_path),
+            str(resolved_path),
+            "--zero-increment",
+            "1e-12",
+        ],
+        cwd=tile_dir,
+        env=env,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise RuntimeError(
+            f"[Flat Resolver]: RichDEM failed (exit code {result.returncode}). "
+            "If killed, check system logs for insufficient RAM."
+        )
+    if not resolved_path.is_file():
+        raise RuntimeError("[Flat Resolver]: RichDEM did not create a resolved DEM.")
+
+    # Retain the existing disk-backed gradient validation, without changing the
+    # original elevations or holding the resolved raster entirely in RAM.
+    print("[Flat Resolver]: Validating drainage gradients...")
+    with rasterio.open(input_path) as ungraded, rasterio.open(resolved_path) as filled:
+        if (
+            filled.count != 1
+            or filled.dtypes != ("float64",)
+            or filled.shape != elevations.shape
+            or filled.crs != ungraded.crs
+            or not filled.transform.almost_equals(ungraded.transform, precision=1e-9)
+            or filled.nodata != nodata
+        ):
+            raise ValueError("[Flat Resolver]: RichDEM output does not match the input DEM grid or NoData.")
+
+        resolved = np.memmap(tile_dir / "resolved.dat", mode="w+", dtype=np.float64, shape=elevations.shape)
+        for _, window in ungraded.block_windows(1):
+            r, c = int(window.row_off), int(window.col_off)
+            region = (slice(r, r + int(window.height)), slice(c, c + int(window.width)))
+            original = elevations[region]
+            values = filled.read(1, window=window)
+            if (
+                not np.isfinite(values).all()
+                or not np.array_equal(values == nodata, original == nodata)
+                or np.any(values < original)
+            ):
+                raise ValueError("[Flat Resolver]: RichDEM altered NoData or lowered terrain.")
+            resolved[region] = values
+
+    if not _validate_gradients(elevations, resolved, nodata):
+        raise RuntimeError("[Flat Resolver]: RichDEM flat resolution could not preserve drainage gradients.")
+    resolved.flush()
+    input_path.unlink()
+    resolved_path.unlink()
+    return resolved
+
+
 def richdem_fill(dem_path: Path, out_path: Path, *, config: Config) -> None:
-    """Fill the entire DEM across tile boundaries, then resolve flats on disk."""
+    """Fill the entire DEM across tile boundaries, then resolve flats."""
+    if config.processing.flat_resolver == "richdem":
+        executable = config.paths.richdem_flat_executable
+        if not executable.is_file() or not os.access(executable, os.X_OK):
+            raise RuntimeError(f"[Flat Resolver]: Compile the RichDEM flat resolver first: {executable}")
+
     tile_dir = out_path.parent / "richdem"
     tile_dir.mkdir()
 
@@ -144,15 +227,20 @@ def richdem_fill(dem_path: Path, out_path: Path, *, config: Config) -> None:
                 tile_path.unlink()
 
         elevations.flush()
-        print("[Depression Filler]: Resolving flat surfaces...")
-        resolved = resolve_flats(elevations, nodata, tile_dir)
-
         # Float64 preserves small gradients needed by D8 and D-Infinity.
         profile = dem.profile.copy()
         profile.update(dtype="float64", compress=config.processing.compression, BIGTIFF="IF_SAFER")
+
+        print(f"[Depression Filler]: Resolving flat surfaces using {config.processing.flat_resolver}...")
+        if config.processing.flat_resolver == "richdem":
+            resolved = _resolve_flats_richdem(elevations, nodata, tile_dir, profile, config)
+        else:
+            resolved = resolve_flats(elevations, nodata, tile_dir)
         with rasterio.open(out_path, "w", **profile) as filled:
             for _, window in filled.block_windows(1):
                 r, c = int(window.row_off), int(window.col_off)
                 filled.write(resolved[r : r + int(window.height), c : c + int(window.width)], 1, window=window)
-            filled.update_tags(**(dem.tags() | {"depression_filler": "richdem"}))
+            filled.update_tags(
+                **(dem.tags() | {"depression_filler": "richdem", "flat_resolver": config.processing.flat_resolver})
+            )
         del resolved, elevations

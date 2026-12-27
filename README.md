@@ -33,10 +33,6 @@ The Drainage Basin Calculator is a Python application developed as part of an MS
 
 ## Project Setup
 
-> **Important:** Clone the repository into a directory whose absolute path
-> contains no spaces. WhiteboxTools may fail when processing paths
-> containing spaces.
-
 ### Prerequisites
 
 - **Python 3.15**
@@ -45,8 +41,9 @@ The Drainage Basin Calculator is a Python application developed as part of an MS
 - **Copernicus GLO-30 DEM and Water Body Mask datasets** (download instructions provided below).
 - **AWS CLI**
 - **Sufficient RAM and disk space**
+- **C++17 compiler, CMake, GDAL development libraries and Open MPI** for building RichDEM
 
-WhiteboxTools is installed through the Python dependencies and may download its executable on first use. QGIS and GDAL command-line tools are optional for inspecting rasters.
+RichDEM is included as a Git submodule. QGIS and GDAL command-line tools are optional for inspecting rasters.
 
 ---
 
@@ -59,6 +56,21 @@ uv sync
 ```
 
 uv creates and manages the `.venv` environment and installs the dependencies declared in `pyproject.toml`, including the development dependencies.
+
+Initialise the pinned RichDEM submodule and build the native executables:
+
+```bash
+git submodule update --init --recursive
+
+cmake -S external/richdem -B external/richdem/build \
+    -DCMAKE_BUILD_TYPE=Release -DWITH_TESTS=OFF
+
+cmake --build external/richdem/build \
+    --target parallel_pf.exe rd_resolve_flats.exe -j 6
+```
+
+The two executables perform depression filling and flat resolution respectively.
+No DBC-specific C++ wrapper or separate compilation command is required.
 
 ---
 
@@ -85,6 +97,15 @@ output_dir = "outputs"
 The original DEM and WBM files can reside on a separate drive. The processing directory stores the stitched and filled DEMs, while the output directory stores the flow GeoTIFFs, basin GeoJSON files and HTML maps.
 
 Relative paths are resolved relative to the TOML file. Settings are validated using Pydantic. The map dimension setting limits the size of displayed raster previews without changing the analytical data.
+
+To try RichDEM's native flat resolver, set the following in the existing `[processing]` section of `config.toml`:
+
+```toml
+flat_resolver = "richdem"
+```
+
+The default, `"dbc"`, retains the original disk-backed resolver for larger regions.
+Reprocess from the VRT when switching resolvers to avoid reusing an older filled DEM.
 
 > **💡 Note:** Do not commit your local `config.toml`, credentials or machine-specific symbolic links. The configuration example uses generic paths.
 
@@ -207,16 +228,16 @@ Version 2 follows the processing order below:
 
 1. Stitch the regional DEM using its VRT.
 2. Apply the ocean mask to the stitched DEM in place, preserving zero and negative land elevations.
-3. Fill depressions using WhiteboxTools and save a separate filled DEM.
+3. Fill depressions using RichDEM Parallel Priority-Flood, resolve flats using the configured resolver and save a separate filled DEM.
 4. Calculate flow direction and accumulation using D8 or D-Infinity.
 5. Delineate and polygonise drainage basins.
 6. Generate the interactive map.
 
 The original DEMs and WBMs are not modified. Previously stitched and filled DEMs can be reused. Basin and land area calculations account for the physical variation in pixel dimensions with latitude.
 
-> **💡 Note:** COP30 regions can require substantially more RAM and disk space than the legacy dataset. The D8 workflow completed successfully for São Tomé and Príncipe in 23.21 seconds on a desktop with 32 GB RAM, detecting 66 basins. On the same machine, UK and Ireland depression filling failed due to insufficient RAM. The compressed stitched file size is not indicative of peak processing memory.
+> **💡 Note:** COP30 regions can require substantially more RAM and disk space than the legacy dataset. The D8 workflow completed successfully for São Tomé and Príncipe in 23.21 seconds on a desktop with 32 GB RAM, detecting 66 basins. On the same machine, legacy WhiteboxTools depression filling for UK and Ireland failed due to insufficient RAM. The compressed stitched file size is not indicative of peak processing memory.
 
-Memory-efficient filling, larger-scale and global processing, refinements to D-Infinity angle calculations and weighting, and WBM-based outlet verification remain areas for future work.
+RichDEM now performs depression filling in tiles. Its native flat resolver uses 64-bit indexing, but still allocates the whole raster and working arrays in RAM (at least 25 bytes per raster cell, plus queues and overhead). For larger regions, use the disk-backed DBC flat resolver. Further memory optimisation, larger-scale and global processing, refinements to D-Infinity angle calculations and weighting, and WBM-based outlet verification remain areas for future work.
 
 The current regional cutlines can truncate cross-border catchments. Statistics are taken from the processed DEM and are not independently validated survey measurements.
 

@@ -91,6 +91,11 @@ class PathConfig(_ConfigModel):
         return root / "external/richdem/build/programs/parallel_priority_flood/parallel_pf.exe"
 
     @property
+    def richdem_flat_executable(self) -> Path:
+        """Locate the standalone RichDEM flat resolver in the repository submodule."""
+        return self.richdem_executable.parents[2] / "apps" / "rd_resolve_flats.exe"
+
+    @property
     def global_dem_vrt(self) -> Path:
         return self.dem_dir / "global.vrt"
 
@@ -217,6 +222,7 @@ class ProcessingConfig(_ConfigModel):
     compression: Literal["none", "lzw", "deflate", "zstd"] = "deflate"
     raster_window_mb: int = Field(default=512, ge=1)
     richdem_tile_size: int = Field(default=1024, ge=300, le=4096)
+    flat_resolver: Literal["dbc", "richdem"] = "dbc"
 
     @field_validator("compression", mode="before")
     @classmethod
