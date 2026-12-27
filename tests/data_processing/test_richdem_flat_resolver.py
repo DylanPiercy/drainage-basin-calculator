@@ -6,7 +6,6 @@ from pathlib import Path
 import numpy as np
 import pytest
 import rasterio
-from rasterio.profiles import Profile
 from rasterio.transform import from_origin
 
 from config import Config, PathConfig, ProcessingConfig
@@ -29,10 +28,26 @@ def config(tmp_path: Path) -> Config:
 @pytest.fixture
 def native_config(config: Config) -> Config:
     """Skip native integration tests if the RichDEM executable has not been built."""
-    executable = config.paths.richdem_flat_executable
+    executable = config.paths.richdem_conditioning_executable
     if not executable.is_file() or not os.access(executable, os.X_OK):
-        pytest.skip("Build rd_resolve_flats.exe to run native integration tests.")
+        pytest.skip("Build rd_condition_dem.exe and its native dependencies to run native integration tests.")
     return config
+
+
+def _resolve(tmp_path: Path, values: np.ndarray, config: Config) -> np.ndarray:
+    """Exercise the flats-only mode of the combined native executable."""
+    source, output = tmp_path / "ungraded.tif", tmp_path / "resolved.tif"
+    with rasterio.open(
+        source, "w", driver="GTiff", width=values.shape[1], height=values.shape[0],
+        count=1, dtype="float64", transform=from_origin(0, 2, 1 / 3600, 1 / 3600),
+        crs="EPSG:4326", nodata=-9999,
+    ) as raster:
+        raster.write(values, 1)
+    original = source.read_bytes()
+    df_helpers._run_conditioning(source, output, config, mode="flats")
+    assert source.read_bytes() == original
+    with rasterio.open(output) as raster:
+        return raster.read(1)
 
 
 @pytest.mark.parametrize("height", [-5.0, 0.0, 10.0])
@@ -44,19 +59,13 @@ def test_richdem_flat_resolution(tmp_path: Path, native_config: Config, height: 
     elevations[0, :] = -9999
     elevations[8, 0] = height - 1
     original = elevations.copy()
-    profile = Profile(
-        driver="GTiff", width=19, height=17, count=1, dtype="float64",
-        transform=from_origin(0, 2, 1 / 3600, 1 / 3600), crs="EPSG:4326", nodata=-9999,
-    )
-
-    resolved = df_helpers._resolve_flats_richdem(elevations, -9999, tmp_path, profile, native_config)
+    resolved = _resolve(tmp_path, elevations, native_config)
 
     np.testing.assert_array_equal(elevations, original)
     np.testing.assert_array_equal(resolved == -9999, original == -9999)
     assert resolved[8, 0] == height - 1
     assert (resolved[8, 14] - resolved[8, 1]) / 30 > 0
-    assert not (tmp_path / "flat_input.tif").exists()
-    assert not (tmp_path / "flat_resolved.tif").exists()
+    assert not list(tmp_path.glob("richdem-*"))
 
 
 def test_richdem_interior_nodata(tmp_path: Path, native_config: Config) -> None:
@@ -65,12 +74,7 @@ def test_richdem_interior_nodata(tmp_path: Path, native_config: Config) -> None:
     elevations[:] = 20
     elevations[1:-1, 1:-1] = 5
     elevations[15, 15] = -9999
-    profile = Profile(
-        driver="GTiff", width=31, height=31, count=1, dtype="float64",
-        transform=from_origin(0, 2, 1 / 3600, 1 / 3600), crs="EPSG:4326", nodata=-9999,
-    )
-
-    resolved = df_helpers._resolve_flats_richdem(elevations, -9999, tmp_path, profile, native_config)
+    resolved = _resolve(tmp_path, elevations, native_config)
 
     assert resolved[15, 15] == -9999
     assert resolved[15, 4] > resolved[15, 14]
@@ -122,15 +126,17 @@ def test_failed_richdem_flat_resolution(
     tmp_path: Path, stitched_dem: tuple[Path, Path, np.ndarray], config: Config, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """Verify the CLI arguments and atomic failure handling without a native build."""
-    executable = tmp_path / "rd_resolve_flats.exe"
+    executable = tmp_path / "rd_condition_dem.exe"
     executable.touch()
     executable.chmod(0o755)
-    monkeypatch.setattr(PathConfig, "richdem_flat_executable", property(lambda self: executable))
+    monkeypatch.setattr(PathConfig, "richdem_conditioning_executable", property(lambda self: executable))
 
     def failed_run(args, *, cwd, env, check):
         assert args[0] == str(executable)
-        assert args[-2:] == ["--zero-increment", "1e-12"]
-        assert env["OMP_NUM_THREADS"] == "2"
+        assert args[3:5] == ["--mode", "both"]
+        assert args[args.index("--zero-increment") + 1] == "1e-12"
+        assert args[args.index("--workers") + 1] == "2"
+        assert env["OMP_NUM_THREADS"] == "1"
         assert Path(args[1]).is_file()
         assert Path(args[2]).parent == cwd
         assert not check

@@ -91,9 +91,9 @@ class PathConfig(_ConfigModel):
         return root / "external/richdem/build/programs/parallel_priority_flood/parallel_pf.exe"
 
     @property
-    def richdem_flat_executable(self) -> Path:
-        """Locate the standalone RichDEM flat resolver in the repository submodule."""
-        return self.richdem_executable.parents[2] / "apps" / "rd_resolve_flats.exe"
+    def richdem_conditioning_executable(self) -> Path:
+        """Locate the combined RichDEM conditioning executable in the submodule."""
+        return self.richdem_executable.parents[2] / "apps" / "rd_condition_dem.exe"
 
     @property
     def global_dem_vrt(self) -> Path:
