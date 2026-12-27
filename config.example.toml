@@ -40,6 +40,8 @@ cluster_radius_cells = 12
 workers = 6
 compression = "deflate"
 raster_window_mb = 512
+# Tile width and height for RichDEM Parallel Priority-Flood.
+richdem_tile_size = 1024
 
 # --------------------------------------------------------------------------------------------------
 # Mapping

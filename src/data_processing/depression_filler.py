@@ -1,6 +1,5 @@
-"""Fill depressions in stitched, ocean-masked DEMs using WhiteboxTools."""
+"""Fill depressions in stitched, ocean-masked DEMs using RichDEM."""
 
-from contextlib import chdir
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
@@ -9,7 +8,7 @@ import rasterio
 
 from config import Config
 
-from .df_helpers import init_wbt, wbt_fill
+from .df_helpers import richdem_fill
 
 
 def _validate_filled_dem(dem_path: Path, out_path: Path) -> None:
@@ -51,7 +50,7 @@ def fill_dem(dem_path: Path, out_path: Path, *, config: Config) -> Path:
     """Fill a stitched DEM and save a separate validated filled GeoTIFF."""
     print(f"\n[Depression Filler]: Processing {dem_path.name}...")
 
-    # Use absolute paths because WhiteboxTools may change the working directory.
+    # Use absolute paths for the external RichDEM process.
     dem_path = dem_path.resolve()
     out_path = out_path.resolve()
 
@@ -69,9 +68,7 @@ def fill_dem(dem_path: Path, out_path: Path, *, config: Config) -> Path:
     with TemporaryDirectory(prefix="fill_", dir=out_path.parent) as tmpdir:
         temporary_path = Path(tmpdir) / out_path.name
 
-        with chdir(Path.cwd()):
-            wbt = init_wbt(config)
-            wbt_fill(wbt, dem_path, temporary_path)
+        richdem_fill(dem_path, temporary_path, config=config)
 
         _validate_filled_dem(dem_path, temporary_path)
         temporary_path.replace(out_path)
