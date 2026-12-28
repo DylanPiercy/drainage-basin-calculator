@@ -1,48 +1,231 @@
 """
 df_helpers.py
 ~ Depression Filler Helpers
-This module contains helper functions for depression_filler.py.
+Run RichDEM's tiled Parallel Priority-Flood and assemble its output.
 """
 
+import os
+import shutil
+import subprocess
+from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
-import whitebox
+import numpy as np
+import rasterio
+from rasterio.windows import Window
 
 from config import Config
 
-
-def _wbt_callback(msg: str) -> None:
-    """
-    A custom callback function for WhiteboxTools to handle progress messages.
-    Limits the output to avoid flooding the console.
-    Only has an effect if verbose is set to True in WhiteboxTools initialisation.
-    """
-    if "%" not in msg:
-        print(msg, flush=True)
+from .flat_resolver import resolve_flats
+from .richdem_logging import run_conditioning_logged
 
 
-def init_wbt(config: Config) -> whitebox.WhiteboxTools:
-    """Initialise WhiteboxTools using the configured worker count."""
-    print("[Depression Filler]: Initialising WhiteboxTools...")
-
-    try:
-        wbt = whitebox.WhiteboxTools()
-    except Exception as exc:
-        raise RuntimeError("[Depression Filler]: Failed to initialise WhiteboxTools") from exc
-
-    wbt.verbose = True
-
-    if wbt.set_max_procs(config.processing.workers) != 0:
-        raise RuntimeError("[Depression Filler]: Failed to configure WhiteboxTools workers.")
-
-    return wbt
+def _tile_size(length: int, target: int) -> int:
+    """Avoid a final tile smaller than RichDEM's 100-cell minimum."""
+    while length % target in range(1, 100):
+        target += 1
+    return target
 
 
-def wbt_fill(wbt: whitebox.WhiteboxTools, dem_path: Path, out_path: Path) -> None:
-    """Run the existing WhiteboxTools depression-filling algorithm."""
-    print(f"[Depression Filler]: Filling depressions in {dem_path.name}...")
+def _run_richdem(dem_path: Path, tile_dir: Path, width: int, height: int, config: Config) -> None:
+    """Run RichDEM without retaining tile data in memory between passes."""
+    executable = config.paths.richdem_executable
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise RuntimeError(f"[Depression Filler]: Compile the RichDEM submodule first: {executable}")
 
-    status = wbt.fill_depressions(dem=str(dem_path), output=str(out_path), callback=_wbt_callback)
+    mpirun = shutil.which("mpirun")
+    if mpirun is None:
+        raise RuntimeError("[Depression Filler]: Install Open MPI first.")
 
-    if status != 0:
-        raise RuntimeError(f"[Depression Filler]: WhiteboxTools filling failed (status {status}).")
+    args = [
+        mpirun,
+        "--oversubscribe",
+        "-n",
+        str(config.processing.workers + 1),  # One master plus configured workers.
+        str(executable),
+        "one",
+        "@evict",
+        str(dem_path),
+        str(tile_dir / "filled-%n.tif"),
+        "-w",
+        str(width),
+        "-h",
+        str(height),
+    ]
+
+    # Limit GDAL's cache per MPI process; do not allow nested OpenMP workers.
+    env = os.environ.copy()
+    env["GDAL_CACHEMAX"] = str(max(1, config.processing.raster_window_mb // (config.processing.workers + 1)))
+    env["OMP_NUM_THREADS"] = "1"
+    print(f"[Depression Filler]: Filling depressions in {dem_path.name} using RichDEM...")
+    result = subprocess.run(args, cwd=tile_dir, env=env, check=False)
+
+    if result.returncode != 0:
+        message = (
+            f"[Depression Filler]: RichDEM failed (exit code {result.returncode}). "
+            "If an MPI worker was killed, check system logs for insufficient RAM."
+        )
+        raise RuntimeError(message)
+
+
+def _run_conditioning(dem_path: Path, out_path: Path, config: Config, *, mode: str = "both") -> None:
+    """Run RichDEM's disk-backed native conditioning pipeline."""
+    executable = config.paths.richdem_conditioning_executable
+    if not executable.is_file() or not os.access(executable, os.X_OK):
+        raise RuntimeError(f"[Depression Filler]: Compile the RichDEM conditioning executable first: {executable}")
+
+    env = os.environ.copy()
+    env["GDAL_CACHEMAX"] = str(max(1, config.processing.raster_window_mb // (config.processing.workers + 1)))
+    env["OMP_NUM_THREADS"] = "1"
+    # Keep the final output on its original filesystem for atomic publication.
+    # A separate, owned temporary directory on the scratch drive is cleaned on exit.
+    scratch_root = config.paths.richdem_scratch_dir
+    if scratch_root is not None:
+        scratch_root.mkdir(parents=True, exist_ok=True)
+    scratch_context = (
+        TemporaryDirectory(prefix="dbc-richdem-", dir=scratch_root)
+        if scratch_root is not None
+        else nullcontext(out_path.parent)
+    )
+    with scratch_context as scratch_dir:
+        print(f"[Depression Filler]: RichDEM scratch directory: {scratch_dir}", flush=True)
+        returncode = run_conditioning_logged(
+            [
+                str(executable),
+                str(dem_path),
+                str(out_path),
+                "--mode",
+                mode,
+                "--work-dir",
+                str(scratch_dir),
+                "--workers",
+                str(config.processing.workers),
+                "--tile-size",
+                str(config.processing.richdem_tile_size),
+                "--io-block-size",
+                str(config.processing.richdem_io_block_size),
+                "--log-format",
+                "jsonl",
+                "--log-level",
+                "debug",
+                "--zero-increment",
+                "1e-12",
+                "--compression",
+                config.processing.compression,
+            ],
+            cwd=out_path.parent,
+            env=env,
+            config=config,
+        )
+        if returncode != 0:
+            raise RuntimeError(
+                f"[Depression Filler]: RichDEM conditioning failed (exit code {returncode}). "
+                "Check available memory, disk space and the native process logs."
+            )
+    if not out_path.is_file():
+        raise RuntimeError("[Depression Filler]: RichDEM did not create a conditioned DEM.")
+
+    # The native executable verifies numerical NoData and drainage gradients.
+    # The caller also validates the final raster grid/mask before publication.
+    with rasterio.open(out_path, "r+") as filled:
+        filled.update_tags(depression_filler="richdem", flat_resolver="richdem")
+
+
+def richdem_fill(dem_path: Path, out_path: Path, *, config: Config) -> None:
+    """Fill the entire DEM across tile boundaries, then resolve flats."""
+    if config.processing.flat_resolver == "richdem":
+        print(f"[Depression Filler]: Conditioning {dem_path.name} using scalable RichDEM...")
+        _run_conditioning(dem_path, out_path, config)
+        return
+
+    tile_dir = out_path.parent / "richdem"
+    tile_dir.mkdir()
+
+    with rasterio.open(dem_path) as dem:
+        shape = dem.shape
+        # Reserve space for the native tiles, disk-backed arrays and Float64 output.
+        required = max(100, dem.height) * max(100, dem.width) * 40 + 64 * 1024**2
+        if shutil.disk_usage(tile_dir).free < required:
+            raise RuntimeError(f"[Depression Filler]: Allow at least {required / 1024**3:.1f} GiB of free disk space.")
+        nodata = dem.nodata
+        if nodata is None or not np.isfinite(nodata) or nodata >= 0:
+            raise ValueError("[Depression Filler]: Expected finite negative NoData.")
+        # RichDEM must be given a numerical marker below every valid elevation.
+        for _, window in dem.block_windows(1):
+            values = dem.read(1, window=window)
+            valid = dem.read_masks(1, window=window) != 0
+            if not np.isfinite(values).all() or not np.array_equal(~valid, values == nodata):
+                raise ValueError("[Depression Filler]: Input DEM has inconsistent NoData.")
+            if np.any(values[valid] <= nodata):
+                raise ValueError("[Depression Filler]: NoData must be below all valid elevations.")
+
+        # The native executable requires both dimensions to be >= 100.
+        input_path = dem_path
+        rows, cols = max(100, dem.height), max(100, dem.width)
+        if (rows, cols) != shape:
+            input_path = tile_dir / "padded.tif"
+            profile = dem.profile.copy()
+            profile.update(height=rows, width=cols)
+            with rasterio.open(input_path, "w", **profile) as padded:
+                for _, window in padded.block_windows(1):
+                    padded.write(dem.read(1, window=window, boundless=True, fill_value=nodata), 1, window=window)
+
+    width = _tile_size(cols, config.processing.richdem_tile_size)
+    height = _tile_size(rows, config.processing.richdem_tile_size)
+    _run_richdem(input_path, tile_dir, width, height, config)
+
+    # Read each completed tile into a disk-backed elevation array, not a RAM mosaic.
+    with rasterio.Env(GDAL_CACHEMAX=config.processing.raster_window_mb * 1024**2), rasterio.open(dem_path) as dem:
+        elevations = np.memmap(tile_dir / "elevations.dat", mode="w+", dtype=np.float64, shape=shape)
+        for y, row in enumerate(range(0, rows, height)):
+            for x, col in enumerate(range(0, cols, width)):
+                tile_path = tile_dir / f"filled-{x}_{y}.tif"
+                tile_rows, tile_cols = min(height, rows - row), min(width, cols - col)
+                window = Window.from_slices(
+                    (row, min(row + tile_rows, dem.height)),
+                    (col, min(col + tile_cols, dem.width)),
+                )
+                with rasterio.open(tile_path) as tile:
+                    if (
+                        tile.shape != (tile_rows, tile_cols)
+                        or tile.crs != dem.crs
+                        or not tile.transform.almost_equals(dem.window_transform(window), precision=1e-9)
+                        or tile.nodata != nodata
+                    ):
+                        raise ValueError(f"[Depression Filler]: Invalid RichDEM tile: {tile_path.name}")
+                    values = tile.read(
+                        1,
+                        window=Window.from_slices(
+                            (0, int(window.height)),
+                            (0, int(window.width)),
+                        ),
+                    )
+                    original = dem.read(1, window=window)
+                    valid = original != nodata
+                    if (
+                        not np.array_equal(values == nodata, ~valid)
+                        or not np.isfinite(values).all()
+                        or np.any(values[valid] < original[valid])
+                    ):
+                        raise ValueError(
+                            f"[Depression Filler]: RichDEM altered NoData or lowered terrain: {tile_path.name}"
+                        )
+                    elevations[row : row + int(window.height), col : col + int(window.width)] = values
+                tile_path.unlink()
+
+        elevations.flush()
+        # Float64 preserves small gradients needed by D8 and D-Infinity.
+        profile = dem.profile.copy()
+        profile.update(dtype="float64", compress=config.processing.compression, BIGTIFF="IF_SAFER")
+
+        print("[Depression Filler]: Resolving flat surfaces using dbc...")
+        resolved = resolve_flats(elevations, nodata, tile_dir)
+        with rasterio.open(out_path, "w", **profile) as filled:
+            for _, window in filled.block_windows(1):
+                r, c = int(window.row_off), int(window.col_off)
+                filled.write(resolved[r : r + int(window.height), c : c + int(window.width)], 1, window=window)
+            filled.update_tags(
+                **(dem.tags() | {"depression_filler": "richdem", "flat_resolver": config.processing.flat_resolver})
+            )
+        del resolved, elevations

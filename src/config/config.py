@@ -41,7 +41,9 @@ class PathConfig(_ConfigModel):
     dem_dir: Path = Path("data/dems")
     wbm_dir: Path = Path("data/wbms")
     processing_dir: Path
+    richdem_scratch_dir: Path | None = None
     output_dir: Path = Path("outputs")
+    richdem_log_dir: Path = Path("logs")
 
     @field_validator(
         "dem_dataset_dir",
@@ -49,12 +51,16 @@ class PathConfig(_ConfigModel):
         "dem_dir",
         "wbm_dir",
         "processing_dir",
+        "richdem_scratch_dir",
+        "richdem_log_dir",
         "output_dir",
         mode="before",
     )
     @classmethod
-    def resolve_path(cls, value: object, info: ValidationInfo) -> Path:
+    def resolve_path(cls, value: object, info: ValidationInfo) -> Path | None:
         """Resolve paths relative to the containing TOML file, not the working directory."""
+        if value is None and info.field_name == "richdem_scratch_dir":
+            return None
         if isinstance(value, str):
             if not value.strip():
                 raise ValueError("Path value must not be empty.")
@@ -82,7 +88,25 @@ class PathConfig(_ConfigModel):
         ):
             if directory.is_relative_to(self.dem_dataset_dir):
                 raise ValueError(f"{name} must not be inside the original COP30 dataset directory.")
+        if any(self.richdem_log_dir.is_relative_to(source) for source in (self.dem_dataset_dir, self.wbm_dataset_dir)):
+            raise ValueError("richdem_log_dir must not be inside the original DEM or WBM dataset directory.")
+        scratch = self.richdem_scratch_dir
+        if scratch is not None and (
+            scratch.is_relative_to(self.dem_dataset_dir) or scratch.is_relative_to(self.wbm_dataset_dir)
+        ):
+            raise ValueError("richdem_scratch_dir must not be inside the original DEM or WBM dataset directory.")
         return self
+
+    @property
+    def richdem_executable(self) -> Path:
+        """Locate the compiled RichDEM executable in the repository submodule."""
+        root = Path(__file__).resolve().parents[2]
+        return root / "external/richdem/build/programs/parallel_priority_flood/parallel_pf.exe"
+
+    @property
+    def richdem_conditioning_executable(self) -> Path:
+        """Locate the combined RichDEM conditioning executable in the submodule."""
+        return self.richdem_executable.parents[2] / "apps" / "rd_condition_dem.exe"
 
     @property
     def global_dem_vrt(self) -> Path:
@@ -191,6 +215,9 @@ class PathConfig(_ConfigModel):
         ):
             path.mkdir(parents=True, exist_ok=True)
 
+        if self.richdem_scratch_dir is not None:
+            self.richdem_scratch_dir.mkdir(parents=True, exist_ok=True)
+
 
 class HydrologyConfig(_ConfigModel):
     """Hydrology settings calibrated for COP30 resolution."""
@@ -210,6 +237,11 @@ class ProcessingConfig(_ConfigModel):
     workers: int = Field(default=6, ge=1)
     compression: Literal["none", "lzw", "deflate", "zstd"] = "deflate"
     raster_window_mb: int = Field(default=512, ge=1)
+    richdem_tile_size: int = Field(default=1024, ge=300, le=4096)
+    richdem_io_block_size: int = Field(default=512, ge=16, le=2048)
+    richdem_log_level: Literal["debug", "info", "warning", "error"] = "info"
+    richdem_progress: bool = True
+    flat_resolver: Literal["dbc", "richdem"] = "dbc"
 
     @field_validator("compression", mode="before")
     @classmethod

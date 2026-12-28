@@ -1,0 +1,4 @@
+[submodule "external/richdem"]
+	path = external/richdem
+	url = https://github.com/DylanPiercy/richdem.git
+	branch = master

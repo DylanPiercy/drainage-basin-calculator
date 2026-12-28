@@ -74,3 +74,9 @@ config.toml
 
 # Precommit script
 precommit.sh
+
+# Temporary files
+temp/
+
+# Logs
+logs/
