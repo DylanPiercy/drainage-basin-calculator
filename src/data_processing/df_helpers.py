@@ -18,6 +18,7 @@ from rasterio.windows import Window
 from config import Config
 
 from .flat_resolver import resolve_flats
+from .richdem_logging import run_conditioning_logged
 
 
 def _tile_size(length: int, target: int) -> int:
@@ -89,7 +90,7 @@ def _run_conditioning(dem_path: Path, out_path: Path, config: Config, *, mode: s
     )
     with scratch_context as scratch_dir:
         print(f"[Depression Filler]: RichDEM scratch directory: {scratch_dir}", flush=True)
-        result = subprocess.run(
+        returncode = run_conditioning_logged(
             [
                 str(executable),
                 str(dem_path),
@@ -102,6 +103,12 @@ def _run_conditioning(dem_path: Path, out_path: Path, config: Config, *, mode: s
                 str(config.processing.workers),
                 "--tile-size",
                 str(config.processing.richdem_tile_size),
+                "--io-block-size",
+                str(config.processing.richdem_io_block_size),
+                "--log-format",
+                "jsonl",
+                "--log-level",
+                "debug",
                 "--zero-increment",
                 "1e-12",
                 "--compression",
@@ -109,11 +116,11 @@ def _run_conditioning(dem_path: Path, out_path: Path, config: Config, *, mode: s
             ],
             cwd=out_path.parent,
             env=env,
-            check=False,
+            config=config,
         )
-        if result.returncode != 0:
+        if returncode != 0:
             raise RuntimeError(
-                f"[Depression Filler]: RichDEM conditioning failed (exit code {result.returncode}). "
+                f"[Depression Filler]: RichDEM conditioning failed (exit code {returncode}). "
                 "Check available memory, disk space and the native process logs."
             )
     if not out_path.is_file():

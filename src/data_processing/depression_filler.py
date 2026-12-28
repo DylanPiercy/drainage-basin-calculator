@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from time import perf_counter
 
 import numpy as np
 import rasterio
@@ -70,7 +71,9 @@ def fill_dem(dem_path: Path, out_path: Path, *, config: Config) -> Path:
 
         richdem_fill(dem_path, temporary_path, config=config)
 
+        start = perf_counter()
         _validate_filled_dem(dem_path, temporary_path)
+        print(f"[Depression Filler]: Final DBC raster validation completed in {perf_counter() - start:.2f} seconds.")
         temporary_path.replace(out_path)
 
     print(f"[Depression Filler]: Filled DEM saved to: {out_path}")

@@ -144,7 +144,7 @@ def test_failed_richdem_flat_resolution(
     executable.chmod(0o755)
     monkeypatch.setattr(PathConfig, "richdem_conditioning_executable", property(lambda self: executable))
 
-    def failed_run(args, *, cwd, env, check):
+    def failed_run(args, *, cwd, env, config):
         assert args[0] == str(executable)
         assert args[3:5] == ["--mode", "both"]
         assert args[args.index("--zero-increment") + 1] == "1e-12"
@@ -159,10 +159,12 @@ def test_failed_richdem_flat_resolution(
             (scratch / "temporary.dat").write_bytes(b"temporary data")
         else:
             assert scratch == cwd
-        assert not check
-        return df_helpers.subprocess.CompletedProcess(args, -9)
+        assert args[args.index("--io-block-size") + 1] == "512"
+        assert args[args.index("--log-format") + 1] == "jsonl"
+        assert args[args.index("--log-level") + 1] == "debug"
+        return -9
 
-    monkeypatch.setattr(df_helpers.subprocess, "run", failed_run)
+    monkeypatch.setattr(df_helpers, "run_conditioning_logged", failed_run)
     dem_path, out_path, _ = stitched_dem
     original = dem_path.read_bytes()
     out_path.write_bytes(b"existing output")

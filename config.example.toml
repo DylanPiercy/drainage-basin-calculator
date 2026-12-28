@@ -21,6 +21,8 @@ processing_dir = "/path/to/data_drive/dbc"
 
 # Location for generated flow rasters, basin polygons and maps.
 output_dir = "outputs"
+# Preserve the full native log stream for each conditioning run.
+richdem_log_dir = "logs/richdem"
 
 
 # --------------------------------------------------------------------------------------------------
@@ -46,6 +48,11 @@ compression = "deflate"
 raster_window_mb = 512
 # Target tile width and height for RichDEM conditioning.
 richdem_tile_size = 1024
+# Independent raster read/write and validation block width/height (pixels).
+richdem_io_block_size = 512
+# Console verbosity only; full debug-level native events are always saved.
+richdem_log_level = "info"
+richdem_progress = true
 # Use "richdem" for native disk-backed conditioning or "dbc" for the existing DBC flat resolver.
 flat_resolver = "dbc"
 

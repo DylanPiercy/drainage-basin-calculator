@@ -43,6 +43,7 @@ class PathConfig(_ConfigModel):
     processing_dir: Path
     richdem_scratch_dir: Path | None = None
     output_dir: Path = Path("outputs")
+    richdem_log_dir: Path = Path("logs")
 
     @field_validator(
         "dem_dataset_dir",
@@ -51,6 +52,7 @@ class PathConfig(_ConfigModel):
         "wbm_dir",
         "processing_dir",
         "richdem_scratch_dir",
+        "richdem_log_dir",
         "output_dir",
         mode="before",
     )
@@ -86,6 +88,8 @@ class PathConfig(_ConfigModel):
         ):
             if directory.is_relative_to(self.dem_dataset_dir):
                 raise ValueError(f"{name} must not be inside the original COP30 dataset directory.")
+        if any(self.richdem_log_dir.is_relative_to(source) for source in (self.dem_dataset_dir, self.wbm_dataset_dir)):
+            raise ValueError("richdem_log_dir must not be inside the original DEM or WBM dataset directory.")
         scratch = self.richdem_scratch_dir
         if scratch is not None and (
             scratch.is_relative_to(self.dem_dataset_dir) or scratch.is_relative_to(self.wbm_dataset_dir)
@@ -234,6 +238,9 @@ class ProcessingConfig(_ConfigModel):
     compression: Literal["none", "lzw", "deflate", "zstd"] = "deflate"
     raster_window_mb: int = Field(default=512, ge=1)
     richdem_tile_size: int = Field(default=1024, ge=300, le=4096)
+    richdem_io_block_size: int = Field(default=512, ge=16, le=2048)
+    richdem_log_level: Literal["debug", "info", "warning", "error"] = "info"
+    richdem_progress: bool = True
     flat_resolver: Literal["dbc", "richdem"] = "dbc"
 
     @field_validator("compression", mode="before")
