@@ -8,7 +8,7 @@ import pytest
 import rasterio
 from rasterio.transform import from_origin
 
-from config import Config, PathConfig, ProcessingConfig
+from config import Config, PathConfig, ProcessingConfig, load_config
 from data_processing import df_helpers, fill_dem
 
 
@@ -107,8 +107,15 @@ def stitched_dem(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> tuple[Path,
     return dem_path, out_path, values
 
 
-def test_richdem_flat_pipeline(stitched_dem: tuple[Path, Path, np.ndarray], native_config: Config) -> None:
-    """Exercise selection of the native resolver and final GeoTIFF output."""
+@pytest.mark.parametrize("separate_scratch", [False, True])
+def test_richdem_flat_pipeline(
+    stitched_dem: tuple[Path, Path, np.ndarray], native_config: Config, tmp_path: Path, separate_scratch: bool
+) -> None:
+    """Exercise native conditioning with the default or an independent scratch root."""
+    if separate_scratch:
+        native_config = native_config.with_updates(
+            paths=native_config.paths.with_updates(richdem_scratch_dir=tmp_path / "ssd")
+        )
     dem_path, out_path, values = stitched_dem
     original = dem_path.read_bytes()
     assert fill_dem(dem_path, out_path, config=native_config) == out_path
@@ -120,12 +127,18 @@ def test_richdem_flat_pipeline(stitched_dem: tuple[Path, Path, np.ndarray], nati
         np.testing.assert_array_equal(filled.read(1) == -9999, values == -9999)
         assert filled.read(1)[50, 80] > filled.read(1)[50, 1]
     assert dem_path.read_bytes() == original
+    if separate_scratch:
+        assert not list((tmp_path / "ssd").iterdir())
 
 
+@pytest.mark.parametrize("separate_scratch", [False, True])
 def test_failed_richdem_flat_resolution(
-    tmp_path: Path, stitched_dem: tuple[Path, Path, np.ndarray], config: Config, monkeypatch: pytest.MonkeyPatch
+    tmp_path: Path, stitched_dem: tuple[Path, Path, np.ndarray], config: Config,
+    monkeypatch: pytest.MonkeyPatch, separate_scratch: bool,
 ) -> None:
-    """Verify the CLI arguments and atomic failure handling without a native build."""
+    """Verify the scratch location, CLI arguments and atomic failure handling."""
+    if separate_scratch:
+        config = config.with_updates(paths=config.paths.with_updates(richdem_scratch_dir=tmp_path / "ssd"))
     executable = tmp_path / "rd_condition_dem.exe"
     executable.touch()
     executable.chmod(0o755)
@@ -139,6 +152,13 @@ def test_failed_richdem_flat_resolution(
         assert env["OMP_NUM_THREADS"] == "1"
         assert Path(args[1]).is_file()
         assert Path(args[2]).parent == cwd
+        scratch = Path(args[args.index("--work-dir") + 1])
+        if separate_scratch:
+            assert scratch.parent == tmp_path / "ssd"
+            assert scratch.is_dir()
+            (scratch / "temporary.dat").write_bytes(b"temporary data")
+        else:
+            assert scratch == cwd
         assert not check
         return df_helpers.subprocess.CompletedProcess(args, -9)
 
@@ -151,6 +171,25 @@ def test_failed_richdem_flat_resolution(
     assert dem_path.read_bytes() == original
     assert out_path.read_bytes() == b"existing output"
     assert not list(tmp_path.glob("fill_*"))
+    if separate_scratch:
+        assert not list((tmp_path / "ssd").iterdir())
+
+
+def test_richdem_scratch_config(tmp_path: Path) -> None:
+    """Resolve relative scratch paths against TOML and protect original datasets."""
+    toml = tmp_path / "config.toml"
+    base = (
+        '[paths]\ndem_dataset_dir = "dems"\nwbm_dataset_dir = "wbms"\n'
+        'processing_dir = "processing"\n'
+    )
+    toml.write_text(base, encoding="utf-8")
+    assert load_config(toml).paths.richdem_scratch_dir is None
+    toml.write_text(base + 'richdem_scratch_dir = "ssd/scratch"\n', encoding="utf-8")
+    assert load_config(toml).paths.richdem_scratch_dir == tmp_path / "ssd/scratch"
+    for protected in ("dems/scratch", "wbms/scratch"):
+        toml.write_text(base + f'richdem_scratch_dir = "{protected}"\n', encoding="utf-8")
+        with pytest.raises(ValueError, match="must not be inside"):
+            load_config(toml)
 
 
 def test_dbc_flat_pipeline(stitched_dem: tuple[Path, Path, np.ndarray], config: Config) -> None:

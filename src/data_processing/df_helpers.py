@@ -7,7 +7,9 @@ Run RichDEM's tiled Parallel Priority-Flood and assemble its output.
 import os
 import shutil
 import subprocess
+from contextlib import nullcontext
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 import rasterio
@@ -75,33 +77,45 @@ def _run_conditioning(dem_path: Path, out_path: Path, config: Config, *, mode: s
     env = os.environ.copy()
     env["GDAL_CACHEMAX"] = str(max(1, config.processing.raster_window_mb // (config.processing.workers + 1)))
     env["OMP_NUM_THREADS"] = "1"
-    result = subprocess.run(
-        [
-            str(executable),
-            str(dem_path),
-            str(out_path),
-            "--mode",
-            mode,
-            "--work-dir",
-            str(out_path.parent),
-            "--workers",
-            str(config.processing.workers),
-            "--tile-size",
-            str(config.processing.richdem_tile_size),
-            "--zero-increment",
-            "1e-12",
-            "--compression",
-            config.processing.compression,
-        ],
-        cwd=out_path.parent,
-        env=env,
-        check=False,
+    # Keep the final output on its original filesystem for atomic publication.
+    # A separate, owned temporary directory on the scratch drive is cleaned on exit.
+    scratch_root = config.paths.richdem_scratch_dir
+    if scratch_root is not None:
+        scratch_root.mkdir(parents=True, exist_ok=True)
+    scratch_context = (
+        TemporaryDirectory(prefix="dbc-richdem-", dir=scratch_root)
+        if scratch_root is not None
+        else nullcontext(out_path.parent)
     )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"[Depression Filler]: RichDEM conditioning failed (exit code {result.returncode}). "
-            "Check available memory, disk space and the native process logs."
+    with scratch_context as scratch_dir:
+        print(f"[Depression Filler]: RichDEM scratch directory: {scratch_dir}", flush=True)
+        result = subprocess.run(
+            [
+                str(executable),
+                str(dem_path),
+                str(out_path),
+                "--mode",
+                mode,
+                "--work-dir",
+                str(scratch_dir),
+                "--workers",
+                str(config.processing.workers),
+                "--tile-size",
+                str(config.processing.richdem_tile_size),
+                "--zero-increment",
+                "1e-12",
+                "--compression",
+                config.processing.compression,
+            ],
+            cwd=out_path.parent,
+            env=env,
+            check=False,
         )
+        if result.returncode != 0:
+            raise RuntimeError(
+                f"[Depression Filler]: RichDEM conditioning failed (exit code {result.returncode}). "
+                "Check available memory, disk space and the native process logs."
+            )
     if not out_path.is_file():
         raise RuntimeError("[Depression Filler]: RichDEM did not create a conditioned DEM.")
 

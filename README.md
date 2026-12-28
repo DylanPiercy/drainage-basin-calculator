@@ -91,10 +91,13 @@ wbm_dataset_dir = "/path/to/data_drive/COP30_wbm"
 dem_dir = "data/dems"
 wbm_dir = "data/wbms"
 processing_dir = "/path/to/data_drive/dbc"
+# richdem_scratch_dir = "/path/to/fast_ssd/dbc-richdem"
 output_dir = "outputs"
 ```
 
 The original DEM and WBM files can reside on a separate drive. The processing directory stores the stitched and filled DEMs, while the output directory stores the flow GeoTIFFs, basin GeoJSON files and HTML maps.
+
+Optionally set `richdem_scratch_dir` to a fast SSD with enough free space. With `flat_resolver = "richdem"`, temporary filled tiles, the temporary VRT and disk-backed flat-resolution arrays are stored there; the final filled DEM stays in the processing directory. When omitted, scratch files remain beside the staged filled DEM. The original DBC flat resolver is unaffected. A per-run scratch directory is removed when the conditioning call exits normally or raises an exception; an abrupt system or process termination may leave temporary files.
 
 Relative paths are resolved relative to the TOML file. Settings are validated using Pydantic. The map dimension setting limits the size of displayed raster previews without changing the analytical data.
 
@@ -239,7 +242,7 @@ The original DEMs and WBMs are not modified. Previously stitched and filled DEMs
 
 RichDEM performs depression filling in tiles. The disk-backed flat resolver uses 64-bit indexing, reconciles connected flats across tile boundaries and computes global drainage gradients. In the combined workflow, a temporary VRT references the filled tiles instead of creating a second stitched intermediate DEM. MPI processing is limited to ranks on a single Linux machine.
 
-Allow substantial scratch space on the processing drive: a conservative preflight estimate is 80 bytes per raster cell plus 256 MiB for combined conditioning (and space for the final output). Disk-backed arrays reduce explicit in-memory allocations but the operating system still caches file pages, and the parallel depression filler has its own memory requirements. Increase workers only after verifying resource usage. The new workflow has been tested on synthetic cross-tile rasters; UK, Australia and global processing performance has not yet been established.
+Allow substantial scratch space on the configured scratch drive (or processing drive when omitted): a conservative preflight estimate is 80 bytes per raster cell plus 256 MiB for combined conditioning (and space for the final output). Disk-backed arrays reduce explicit in-memory allocations but the operating system still caches file pages, and the parallel depression filler has its own memory requirements. Increase workers only after verifying resource usage. The new workflow has been tested on synthetic cross-tile rasters; UK, Australia and global processing performance has not yet been established.
 
 Further memory optimisation, larger-scale and global processing, refinements to D-Infinity angle calculations and weighting, and WBM-based outlet verification remain areas for future work.
 
